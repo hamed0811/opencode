@@ -97,27 +97,31 @@ function createCouncilOrchestrator(options = {}) {
   async function continueRun(snapshot, settings = {}) {
     if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
     const model = String(settings.model || snapshot.model || '').trim();
+    const provider = String(settings.provider || snapshot.provider || 'omniroute').trim().toLowerCase();
     if (!model) throw new TypeError('orchestrator_model_required');
+    if (!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(provider)) throw new TypeError('orchestrator_provider_invalid');
+    snapshot.provider = provider;
     activeRuns.add(snapshot.id);
     snapshot.model = model;
     snapshot.status = 'running';
     snapshot.lastError = null;
     try {
-      await emit(snapshot, 'run_resumed', { model, fromStage: snapshot.stageIndex });
+      await emit(snapshot, 'run_resumed', { model, provider, fromStage: snapshot.stageIndex });
       await persist(snapshot);
       while (snapshot.stageIndex < STAGES.length) {
         const stage = STAGES[snapshot.stageIndex];
         if (stage.id === 'synthesis') await emit(snapshot, 'synthesis_started', { agentCount: snapshot.messages.length });
         const context = buildContext(snapshot);
         const agent = agents.get(stage.agentId) || { id: stage.agentId, name: stage.agentName, instructions: 'گزارش‌های قبلی را ترکیب کن.' };
-        await emit(snapshot, 'agent_started', { agentId: stage.agentId, agentName: stage.agentName, stage: stage.id, model });
+        await emit(snapshot, 'agent_started', { agentId: stage.agentId, agentName: stage.agentName, stage: stage.id, model, provider });
         const result = await options.chat(messagesFor(stage, context), {
-          model, agentId: stage.agentId, stage: stage.id, runId: snapshot.id, projectId: snapshot.projectId
+          model, provider, agentId: stage.agentId, stage: stage.id, runId: snapshot.id, projectId: snapshot.projectId
         });
         const text = clip(typeof result === 'string' ? result : result?.text, 24000).trim();
         if (!text) throw new Error('agent_empty_response:' + stage.agentId);
         snapshot.reports[stage.id] = text;
         snapshot.agentModels[stage.id] = result?.model || model;
+        snapshot.agentProviders[stage.id] = provider;
         snapshot.messages.push({
           id: randomUUID(), from: stage.agentId, fromName: agent.name,
           to: stage.recipient, stage: stage.id, model: result?.model || model,
@@ -125,7 +129,7 @@ function createCouncilOrchestrator(options = {}) {
         });
         await emit(snapshot, 'agent_message', {
           from: stage.agentId, fromName: agent.name, to: stage.recipient,
-          stage: stage.id, model: result?.model || model, text
+          stage: stage.id, model: result?.model || model, provider, text
         });
         snapshot.stageIndex += 1;
         await persist(snapshot);
@@ -134,7 +138,7 @@ function createCouncilOrchestrator(options = {}) {
       snapshot.final = snapshot.reports.synthesis || '';
       snapshot.status = 'completed';
       snapshot.completedAt = Date.now();
-      await emit(snapshot, 'run_completed', { model, stages: STAGES.length });
+      await emit(snapshot, 'run_completed', { model, provider, stages: STAGES.length });
       await persist(snapshot);
       if (typeof options.store.getMemory === 'function' && typeof options.store.saveMemory === 'function') {
         const prior = await options.store.getMemory(snapshot.projectId);
@@ -143,6 +147,7 @@ function createCouncilOrchestrator(options = {}) {
           'Updated: ' + new Date().toISOString(),
           'Last run: ' + snapshot.id,
           'Task: ' + snapshot.task,
+          'Current provider: ' + provider,
           'Current provider model: ' + model,
           '## Decisions and progress',
           clip(snapshot.reports.architect, 5000),
@@ -175,12 +180,12 @@ function createCouncilOrchestrator(options = {}) {
     const memory = typeof options.store.getMemory === 'function' ? await options.store.getMemory(selectedProject) : '';
     const snapshot = {
       id: randomUUID(), projectId: selectedProject, task: prompt, status: 'queued',
-      model: String(settings.model || ''), createdAt: Date.now(), updatedAt: Date.now(),
-      stageIndex: 0, reports: {}, agentModels: {}, messages: [], events: [],
+      model: String(settings.model || ''), provider: String(settings.provider || 'omniroute').trim().toLowerCase(), createdAt: Date.now(), updatedAt: Date.now(),
+      stageIndex: 0, reports: {}, agentModels: {}, agentProviders: {}, messages: [], events: [],
       memory: clip(memory, 12000), final: '', lastError: null
     };
     await persist(snapshot);
-    await emit(snapshot, 'run_created', { task: prompt, model: snapshot.model });
+    await emit(snapshot, 'run_created', { task: prompt, model: snapshot.model, provider: snapshot.provider });
     return continueRun(snapshot, settings);
   }
 
