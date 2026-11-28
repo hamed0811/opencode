@@ -508,11 +508,13 @@ const omniModelHint = document.getElementById('omniModelHint');
 const workspaceRunSelect = document.getElementById('workspaceRunSelect');
 const workspaceResume = document.getElementById('workspaceResume');
 const workspacePrompt = document.getElementById('workspacePrompt');
+const workspaceProjectSelect = document.getElementById('workspaceProjectSelect');
 const liveAgentBoard = document.getElementById('liveAgentBoard');
 const liveEventTimeline = document.getElementById('liveEventTimeline');
 const workspaceMemory = document.getElementById('workspaceMemory');
 const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
 let activeRunId = null;
+let activeProjectId = 'default';
 let runClockActive = false;
 let omniConfigured = false;
 let ollamaConfigured = false;
@@ -643,9 +645,40 @@ function applyCouncilEvent(event) {
   addLiveEvent(event);
   renderLiveAgents();
 }
+async function refreshWorkspaceProjects(selectId = activeProjectId) {
+ const response = await window.councilCompanion.listWorkspaceProjects();
+ if (!response?.ok) throw new Error(response?.error || 'workspace_projects_failed');
+ const projects = response.projects || [];
+ workspaceProjectSelect.innerHTML = '';
+ for (const project of projects) {
+  const option = document.createElement('option');
+  option.value = project.id; option.textContent = project.name; workspaceProjectSelect.append(option);
+ }
+ if (!projects.length) throw new Error('workspace_project_list_empty');
+ activeProjectId = projects.some(project => project.id === selectId) ? selectId : projects[0].id;
+ workspaceProjectSelect.value = activeProjectId;
+ const label = document.querySelector('.session-id strong');
+ if (label) label.textContent = projects.find(project => project.id === activeProjectId)?.name || activeProjectId;
+}
+workspaceProjectSelect.addEventListener('change', async () => {
+ activeProjectId = workspaceProjectSelect.value || 'default';
+ activeRunId = null; resetLiveRun(); workspaceMemory.hidden = true;
+ await refreshWorkspaceRuns();
+});
+document.getElementById('workspaceCreateProject').addEventListener('click', async () => {
+ const name = window.prompt('نام پروژهٔ جدید را وارد کنید:');
+ if (name === null) return;
+ try {
+  const response = await window.councilCompanion.createWorkspaceProject(name);
+  if (!response?.ok) throw new Error(response?.error || 'workspace_project_create_failed');
+  await refreshWorkspaceProjects(response.project.id);
+  await refreshWorkspaceRuns();
+  showToast('پروژه ساخته شد.');
+ } catch (error) { showToast('ساخت پروژه ناموفق بود: ' + error.message); }
+});
 async function refreshWorkspaceRuns(selectRunId = null) {
   if (!window.councilCompanion?.listWorkspaceRuns) return;
-  const response = await window.councilCompanion.listWorkspaceRuns();
+  const response = await window.councilCompanion.listWorkspaceRuns(activeProjectId);
   if (!response?.ok) return;
   const runs = response.runs || [];
   workspaceRunSelect.innerHTML = '';
@@ -666,12 +699,12 @@ async function refreshWorkspaceRuns(selectRunId = null) {
 }
 async function loadWorkspaceRun(runId) {
   if (!runId || !window.councilCompanion?.getWorkspaceRun) return;
-  const response = await window.councilCompanion.getWorkspaceRun(runId);
+  const response = await window.councilCompanion.getWorkspaceRun(runId, activeProjectId);
   if (!response?.ok || !response.run) return;
   const run = response.run;
   activeRunId = run.id;
   resetLiveRun();
-  const events = await window.councilCompanion.getWorkspaceEvents(run.id);
+  const events = await window.councilCompanion.getWorkspaceEvents(run.id, activeProjectId);
   if (events?.ok) for (const event of events.events || []) applyCouncilEvent(event);
   if (run.status === 'paused') {
     document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
@@ -756,7 +789,7 @@ document.getElementById('workspaceStart').addEventListener('click', async event 
   resetLiveRun();
   document.getElementById('omniRunState').textContent = 'در حال اجرا';
   try {
-    const response = await window.councilCompanion.runCouncilTask({ task, ...selectedCouncilSettings(), projectId: 'default' });
+    const response = await window.councilCompanion.runCouncilTask({ task, ...selectedCouncilSettings(), projectId: activeProjectId });
     if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
     activeRunId = response.result.id;
     workspacePrompt.value = '';
@@ -785,7 +818,7 @@ workspaceResume.addEventListener('click', async () => {
 });
 workspaceRunSelect.addEventListener('change', () => loadWorkspaceRun(workspaceRunSelect.value));
 document.getElementById('workspaceMemoryBtn').addEventListener('click', async () => {
-  const response = await window.councilCompanion.getWorkspaceMemory();
+  const response = await window.councilCompanion.getWorkspaceMemory(activeProjectId);
   if (!response?.ok) { showToast('خواندن حافظه پروژه ناموفق بود.'); return; }
   workspaceMemory.textContent = response.memory || 'هنوز حافظه‌ای برای این پروژه ثبت نشده است.';
   workspaceMemory.hidden = !workspaceMemory.hidden;
@@ -799,7 +832,7 @@ if (window.councilCompanion?.onCouncilEvent) {
   });
 }
 loadOmniStatus();
-refreshWorkspaceRuns();
+refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
 
 refreshConnectors();
 
@@ -843,7 +876,7 @@ ollamaConnectBtn.addEventListener('click',async()=>{
 restoreOllamaConnection();
 async function exportCurrentRun(type){
  if(!activeRunId)throw new Error('اول یک کار را اجرا یا از فهرست انتخاب کنید.');
- const response=await window.councilCompanion.getWorkspaceRun(activeRunId);
+ const response=await window.councilCompanion.getWorkspaceRun(activeRunId, activeProjectId);
  if(!response?.ok||!response.run)throw new Error(response?.error||'workspace_run_not_found');
  const run=response.run;
  const names={architect:'معمار',builder:'مجری',critic:'منتقد',builder_revision:'اصلاح مجری',synthesis:'جمع‌بندی نهایی'};
