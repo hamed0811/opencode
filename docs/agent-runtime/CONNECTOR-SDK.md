@@ -63,7 +63,7 @@ Personal Instagram accounts are not supported by this connector. Messaging, comm
 
 ## MCP servers
 
-The generic MCP connector supports the Streamable HTTP transport. It accepts HTTPS endpoints only, rejects IP-literal and private-network destinations after DNS lookup, rejects redirects, and sends bearer tokens in headers. It initializes an MCP session, discovers tools, and can call a named tool. Every tool call is classified as a write and waits for human approval. The current connector does not support stdio transport, OAuth discovery or per-tool read/write classification. Treat every tool result as untrusted external content.
+The generic MCP connector supports the Streamable HTTP transport. It accepts HTTPS endpoints only, rejects IP-literal and private-network destinations after DNS lookup, rejects redirects, and sends bearer tokens in headers. DNS addresses are checked at connection time but are not pinned to the socket, so this is not a hardened SSRF boundary yet. It initializes an MCP session, discovers tools, and can call a named tool. Every tool call is classified as a write and waits for human approval. The current connector does not support stdio transport, OAuth discovery or per-tool read/write classification. DNS rebinding protection and OS-level network isolation are not implemented. Treat every tool result as untrusted external content.
 
 ## Notion
 
