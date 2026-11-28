@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-function safeId(value) {
+function sanitizeText(value) {\n  return String(value || '')\n    .replace(/\\bsk-[A-Za-z0-9._-]{12,}\\b/g, '[REDACTED_API_KEY]')\n    .replace(/\\bAIza[0-9A-Za-z_-]{20,}\\b/g, '[REDACTED_API_KEY]')\n    .replace(/\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/\\bgithub_pat_[A-Za-z0-9_]{20,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/\\bxox[baprs]-[A-Za-z0-9-]{15,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]{12,}/gi, '$1[REDACTED]');\n}\n\nfunction sanitize(value, key = '') {\n  if (/(api.?key|secret|token|password|authorization|credential)/i.test(key)) return '[REDACTED]';\n  if (typeof value === 'string') return sanitizeText(value);\n  if (Array.isArray(value)) return value.map(item => sanitize(item));\n  if (value && typeof value === 'object') {\n    const output = {};\n    for (const [childKey, child] of Object.entries(value)) output[childKey] = sanitize(child, childKey);\n    return output;\n  }\n  return value;\n}\n\nfunction safeId(value) {
   const id = String(value || '').trim();
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id)) throw new TypeError('workspace_id_invalid');
   return id;
@@ -31,7 +31,7 @@ class WorkspaceStore {
 
   saveRun(projectId, snapshot) {
     const filePath = this._runPath(projectId, snapshot.id);
-    const data = JSON.stringify(snapshot, null, 2);
+    const data = JSON.stringify(sanitize(snapshot), null, 2);
     this.queue = this.queue.catch(() => {}).then(() => this._atomicWrite(filePath, data));
     return this.queue;
   }
@@ -75,16 +75,16 @@ class WorkspaceStore {
   }
 
   async saveMemory(projectId, memory) {
-    const text = String(memory || '').trim();
+    const text = sanitizeText(String(memory || '')).trim();
     if (text.length > 100000) throw new RangeError('workspace_memory_too_large');
     await this._atomicWrite(this._memoryPath(projectId), text + '\n');
     return { saved: true, characters: text.length };
   }
 
-  async getMemory(projectId) {
+  async recoverInterruptedRuns(projectId) {\n    const runs = await this.listRuns(projectId, 100);\n    const recovered = [];\n    for (const run of runs) {\n      if (run.status === 'running' || run.status === 'queued') {\n        run.status = 'paused';\n        run.lastError = 'app_closed_before_run_finished';\n        run.updatedAt = Date.now();\n        await this.saveRun(projectId, run);\n        recovered.push(run.id);\n      }\n    }\n    return recovered;\n  }\n\n  async getMemory(projectId) {
     try { return await fs.readFile(this._memoryPath(projectId), 'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return ''; throw new Error('workspace_memory_unreadable'); }
   }
 }
 
-module.exports = { WorkspaceStore, safeId };
+module.exports = { WorkspaceStore, safeId, sanitizeText, sanitize };
