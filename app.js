@@ -671,7 +671,7 @@ async function refreshOmniModels() {
   try {
     const response = await window.councilCompanion.listOmniRouteModels();
     if (!response?.ok) throw new Error(response?.error || 'omniroute_models_failed');
-    const current = omniModel.value || 'auto';
+    const current = localStorage.getItem('council-omni-model') || omniModel.value || 'auto';
     const models = response.result?.models || [];
     omniModel.innerHTML = '';
     const auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = 'auto (انتخاب خودکار)'; omniModel.append(auto);
@@ -679,8 +679,7 @@ async function refreshOmniModels() {
       const option = document.createElement('option'); option.value = model.id; option.textContent = model.id; omniModel.append(option);
     }
     omniModel.value = [...omniModel.options].some(option => option.value === current) ? current : (models[0]?.id || 'auto');
-    omniModel.disabled = false;
-    omniModelHint.textContent = toPersianDigits(models.length) + ' مدل از OmniRoute دریافت شد.';
+    omniModel.disabled = false;\n    localStorage.setItem('council-omni-model', omniModel.value);\n    omniModelHint.textContent = toPersianDigits(models.length) + ' مدل از OmniRoute دریافت شد.';
     showToast('فهرست مدل‌های OmniRoute به‌روز شد.');
   } catch (error) {
     omniModelHint.textContent = error.message || 'خطا در دریافت مدل‌ها';
@@ -691,7 +690,7 @@ async function loadOmniStatus() {
   if (!window.councilCompanion?.getOmniRouteStatus) { setOmniStatus(false, 'فقط نسخه دسکتاپ'); return; }
   const response = await window.councilCompanion.getOmniRouteStatus();
   if (!response?.ok) { setOmniStatus(false, 'وضعیت نامشخص'); return; }
-  setOmniStatus(response.result.configured && response.result.secureStorage, response.result.configured ? 'کلید ذخیره شده' : 'نیازمند کلید');
+  setOmniStatus(response.result.configured && response.result.secureStorage, response.result.configured ? 'کلید ذخیره شده' : 'نیازمند کلید');\n  if (response.result.model && !localStorage.getItem('council-omni-model')) localStorage.setItem('council-omni-model', response.result.model);
   if (response.result.configured && response.result.secureStorage) await refreshOmniModels();
 }
 omniSetup.addEventListener('submit', async event => {
@@ -711,7 +710,7 @@ omniSetup.addEventListener('submit', async event => {
     showToast('اتصال OmniRoute انجام نشد: ' + (error.message || 'unknown'));
   } finally { button.disabled = false; button.textContent = 'ذخیره امن و اتصال'; }
 });
-document.getElementById('omniRefreshModels').addEventListener('click', refreshOmniModels);
+omniModel.addEventListener('change', () => localStorage.setItem('council-omni-model', omniModel.value));\ndocument.getElementById('omniRefreshModels').addEventListener('click', refreshOmniModels);
 document.getElementById('workspaceStart').addEventListener('click', async event => {
   event.preventDefault();
   const task = workspacePrompt.value.trim();
