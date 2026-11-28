@@ -11,12 +11,31 @@ function createGeminiClient(options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
 
   return Object.freeze({
+    async listModels() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models', {
+          method: 'GET', headers: { 'x-goog-api-key': apiKey }, signal: controller.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) throw new Error('gemini_key_rejected');
+          if (response.status === 429) throw new Error('gemini_rate_limited');
+          throw new Error(`gemini_http_${response.status}`);
+        }
+        return (data.models || []).map(item => ({ id: String(item.name || '').replace(/^models\\//, ''), displayName: item.displayName || '' })).filter(item => item.id);
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('gemini_timeout');
+        throw error;
+      } finally { clearTimeout(timer); }
+    },
     async generateContent(messages, model = DEFAULT_MODEL) {
       if (!Array.isArray(messages) || messages.length === 0) throw new TypeError('gemini_message_required');
       const modelId = String(model || DEFAULT_MODEL).trim();
       if (!/^[a-zA-Z0-9._-]{2,100}$/.test(modelId)) throw new TypeError('invalid_gemini_model');
       const boundedMessages = messages.slice(-21);
-      const systemText = boundedMessages.filter(message => message.role === 'system').map(message => String(message.text || '').slice(0, 12000)).filter(Boolean).join('\\n\\n');
+      const systemText = boundedMessages.filter(message => message.role === 'system').map(message => String(message.text || '').slice(0, 12000)).filter(Boolean).join('\n\n');
       const contents = boundedMessages.filter(message => message.role !== 'system').map(message => ({
         role: message.role === 'model' || message.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: String(message.text || '').slice(0, 12000) }]
