@@ -87,6 +87,14 @@ function createWorkspaceCouncil() {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
     },
     chat: async (messages, context) => {
+      const provider = String(context.provider || 'omniroute').toLowerCase();
+      if (provider === 'ollama') {
+        const credentials = await getOllamaConfig();
+        const model = String(context.model || credentials.model || '').trim();
+        if (!model) throw new Error('ollama_model_required');
+        return createOllamaClient({ ...credentials, model }).chat(messages, { model });
+      }
+      if (provider !== 'omniroute') throw new Error('council_provider_unsupported');
       const credentials = await getOmniRouteCredentials();
       const client = createOmniRouteClient({ ...credentials, model: context.model });
       return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25 });
@@ -98,8 +106,18 @@ async function runCouncilTask(payload = {}) {
   if (activeProjectRun) throw new Error('project_run_already_active');
   activeProjectRun = true;
   try {
-    const model = String(payload.model || OMNIROUTE_MODEL).trim();
-    return await createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });
+    const provider = String(payload.provider || 'omniroute').trim().toLowerCase();
+    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    let model = String(payload.model || '').trim();
+    if (provider === 'ollama') {
+      const config = await getOllamaConfig();
+      model = model || config.model;
+      if (!model) throw new Error('ollama_model_required');
+      await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else {
+      model = model || OMNIROUTE_MODEL;
+    }
+    return await createWorkspaceCouncil().run(payload.task, { model, provider, projectId: payload.projectId || 'default' });
   } finally { activeProjectRun = false; }
 }
 
@@ -107,8 +125,21 @@ async function resumeCouncilTask(payload = {}) {
   if (activeProjectRun) throw new Error('project_run_already_active');
   activeProjectRun = true;
   try {
-    const model = String(payload.model || OMNIROUTE_MODEL).trim();
-    return await createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });
+    const projectId = payload.projectId || 'default';
+    const prior = await workspaceStore.getRun(projectId, String(payload.runId || ''));
+    if (!prior) throw new Error('run_not_found');
+    const provider = String(payload.provider || prior.provider || 'omniroute').trim().toLowerCase();
+    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    let model = String(payload.model || prior.model || '').trim();
+    if (provider === 'ollama') {
+      const config = await getOllamaConfig();
+      model = model || config.model;
+      if (!model) throw new Error('ollama_model_required');
+      await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else {
+      model = model || OMNIROUTE_MODEL;
+    }
+    return await createWorkspaceCouncil().resume(payload.runId, { model, provider, projectId });
   } finally { activeProjectRun = false; }
 }
 
