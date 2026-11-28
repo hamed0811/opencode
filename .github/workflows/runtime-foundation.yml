@@ -28,9 +28,12 @@ jobs:
         run: node --check runtime/providers/gemini-rest.cjs && node --check runtime/providers/ollama.cjs && node --check runtime/artifacts/file-generator.cjs && node --check runtime/connectors/cloud-browser.cjs && node --check runtime/providers/omniroute.cjs && node --check runtime/workspace-store.cjs && node --check runtime/connectors/connector-host.cjs && node --check runtime/connectors/instagram.cjs && node --check runtime/connectors/notion.cjs && node --check runtime/connectors/github.cjs && node --check runtime/connectors/mcp-http.cjs && node --check runtime/orchestrator.cjs && node --check desktop/secret-vault.cjs
       - name: Run runtime foundation tests
         run: npm test
+      - name: Install desktop dependencies and verify file exports
+        if: runner.os == 'Windows'
+        run: npm install --no-audit --no-fund && node --test runtime/tests/artifact-generation.integration.cjs
       - name: Build unpacked Windows desktop app
         if: runner.os == 'Windows'
-        run: npm install --no-audit --no-fund && npm run desktop:dir
+        run: npm run desktop:dir
       - name: Upload Windows desktop build
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
