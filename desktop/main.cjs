@@ -10,6 +10,7 @@ const { EncryptedSecretVault } = require('./secret-vault.cjs');
 const instagramConnector = require('../runtime/connectors/instagram.cjs');
 const notionConnector = require('../runtime/connectors/notion.cjs');
 const githubConnector = require('../runtime/connectors/github.cjs');
+const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 
 let mainWindow;
 let tray;
@@ -34,6 +35,22 @@ async function saveGeminiKey(value) {
   await fs.mkdir(app.getPath('userData'), { recursive: true });
   await fs.writeFile(GEMINI_KEY_FILE(), safeStorage.encryptString(key), { mode: 0o600 });
   return { configured: true };
+}
+
+
+async function runCouncilTask(payload = {}) {
+  const key = await readGeminiKey();
+  if (!key) throw new Error('gemini_api_key_missing');
+  const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
+  const client = createGeminiClient({ apiKey: key });
+  const orchestrator = createCouncilOrchestrator({
+    concurrency: 3,
+    chat: async messages => client.generateContent(
+      messages.map(message => ({ role: message.role, text: message.content })),
+      model
+    )
+  });
+  return orchestrator.run(payload.task, { model });
 }
 
 async function geminiChat(payload = {}) {
@@ -157,6 +174,7 @@ app.whenReady().then(() => {
   ipcMain.handle('gemini:save-key', async (_event, key) => { try { return { ok: true, result: await saveGeminiKey(key) }; } catch (error) { return { ok: false, error: error.message || 'gemini_key_save_failed' }; } });
   ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
   ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
+  ipcMain.handle('council:run', async (_event, payload) => { try { return { ok: true, result: await runCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_run_failed' }; } });
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
