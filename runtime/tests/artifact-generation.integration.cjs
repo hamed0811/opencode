@@ -34,6 +34,15 @@ test('XLSX, DOCX and PDF exports create non-empty readable files', async t => {
     paragraphs: ['A report produced by the council.']
   });
 
+  const persianPdf = await writePdf({
+    outputDir,
+    name: 'persian-report',
+    title: 'گزارش شورای ایجنت‌ها',
+    paragraphs: ['درخواست: بررسی گزارش مالی 2026', 'مبلغ نهایی: 1,234.50']
+  });
+  assert.equal(persianPdf.rtl, true);
+  assert.ok((await fs.stat(persianPdf.file)).size > 200);
+
   for (const artifact of [xlsx, docx, pdf]) {
     const stat = await fs.stat(artifact.file);
     assert.ok(stat.isFile());
