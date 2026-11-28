@@ -19,7 +19,7 @@ function isPrivateAddress(address) {
   if (family === 6) {
     const value = address.toLowerCase();
     return value === '::1' || value === '::' || value.startsWith('fc') ||
-      value.startsWith('fd') || value.startsWith('fe80:') || value.startsWith('::ffff:127.');
+      value.startsWith('fd') || value.startsWith('fe80:') || value.startsWith('ff') || value.startsWith('::ffff:');
   }
   return true;
 }
@@ -47,7 +47,7 @@ function createMcpHttpConnector(options = {}) {
   async function post(credentials, payload, sessionId) {
     const headers = { accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
     if (credentials.token) headers.authorization = 'Bearer ' + credentials.token;
-    if (sessionId) headers['mcp-session-id'] = sessionId;
+    if (sessionId) { headers['mcp-session-id'] = sessionId; headers['mcp-protocol-version'] = DEFAULT_PROTOCOL_VERSION; }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -59,6 +59,7 @@ function createMcpHttpConnector(options = {}) {
       if (response.status === 429) throw new Error('mcp_rate_limited');
       if (!response.ok) throw new Error('mcp_http_' + response.status);
       const returnedSession = response.headers?.get?.('mcp-session-id') || sessionId || null;
+      if (response.status === 202 || response.status === 204) return { result: null, sessionId: returnedSession };
       const type = response.headers?.get?.('content-type') || '';
       if (type.includes('text/event-stream')) {
         const raw = await response.text();
@@ -84,13 +85,13 @@ function createMcpHttpConnector(options = {}) {
           clientInfo: { name: 'Council Room', version: '0.1.0' }
         }
       });
-      if (initialized.result?.error) throw new Error('mcp_initialize_failed');
+      if (initialized.error || initialized.result?.error) throw new Error('mcp_initialize_failed');
       session = { sessionId: initialized.sessionId };
       sessions.set(credentials.serverUrl, session);
       await post(credentials, { jsonrpc: '2.0', method: 'notifications/initialized' }, session.sessionId);
     }
     const response = await post(credentials, { jsonrpc: '2.0', id: nextId++, method, params }, session.sessionId);
-    if (response.result?.error) throw new Error('mcp_tool_error');
+    if (response.error || response.result?.error) throw new Error('mcp_tool_error');
     return response.result?.result ?? response.result;
   }
 
