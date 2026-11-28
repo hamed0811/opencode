@@ -52,7 +52,7 @@ function createMcpHttpConnector(options = {}) {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetchImpl(credentials.serverUrl, {
-        method: 'POST', headers, body: JSON.stringify(payload), signal: controller.signal
+        method: 'POST', headers, body: JSON.stringify(payload), signal: controller.signal, redirect: 'error'
       });
       if (response.status === 401 || response.status === 403) throw new Error('mcp_authentication_failed');
       if (response.status === 404 || response.status === 405) throw new Error('mcp_http_transport_not_supported');
@@ -91,8 +91,9 @@ function createMcpHttpConnector(options = {}) {
       await post(credentials, { jsonrpc: '2.0', method: 'notifications/initialized' }, session.sessionId);
     }
     const response = await post(credentials, { jsonrpc: '2.0', id: nextId++, method, params }, session.sessionId);
-    if (response.error || response.result?.error) throw new Error('mcp_tool_error');
-    return response.result?.result ?? response.result;
+    const envelope = response.result;
+    if (envelope?.error) throw new Error('mcp_tool_error');
+    return envelope?.result ?? envelope;
   }
 
   return {
