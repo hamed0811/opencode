@@ -16,6 +16,13 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 - Project text is filtered for common API-key and token patterns before it is written to run files, event logs or memory.
 - Existing Gemini BYOK support remains available as a secondary integration, but OmniRoute is the primary workspace provider.
 
+## Additional desktop tools (foundation)
+
+- Local Ollama endpoint discovery is available at http://127.0.0.1:11434. Council Room restricts this connector to loopback addresses. Model discovery and chat are implemented through Ollama's native API. Ollama selection is not yet wired into the five-stage council runtime.
+- Document export primitives for XLSX, DOCX and PDF are added. UI sample export actions are included. Agent-driven artifact creation and richer templates remain to be integrated.
+- The user can configure a self-hosted Browser Worker URL. The connection checks the Worker health and capabilities and stores its token in the encrypted vault. This is only a connection foundation: remote browser actions, isolation guarantees and the approval workflow are not implemented yet.
+- Image generation, motion graphics, video/GIF output and additional connectors are still planned.
+
 ## Connect OmniRoute
 
 1. Start OmniRoute on the same computer.
