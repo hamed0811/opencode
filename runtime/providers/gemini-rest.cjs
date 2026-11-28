@@ -24,7 +24,7 @@ function createGeminiClient(options = {}) {
           if (response.status === 429) throw new Error('gemini_rate_limited');
           throw new Error(`gemini_http_${response.status}`);
         }
-        return (data.models || []).map(item => ({ id: String(item.name || '').replace(/^models\\//, ''), displayName: item.displayName || '' })).filter(item => item.id);
+        return (data.models || []).map(item => ({ id: String(item.name || '').replace(/^models\//, ''), displayName: item.displayName || '' })).filter(item => item.id);
       } catch (error) {
         if (error.name === 'AbortError') throw new Error('gemini_timeout');
         throw error;
