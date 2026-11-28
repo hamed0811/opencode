@@ -181,7 +181,7 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
   workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
   await workspaceStore.recoverInterruptedRuns('default');
