@@ -107,6 +107,7 @@ function createCouncilOrchestrator(options = {}) {
       await persist(snapshot);
       while (snapshot.stageIndex < STAGES.length) {
         const stage = STAGES[snapshot.stageIndex];
+        if (stage.id === 'synthesis') await emit(snapshot, 'synthesis_started', { agentCount: snapshot.messages.length });
         const context = buildContext(snapshot);
         const agent = agents.get(stage.agentId) || { id: stage.agentId, name: stage.agentName, instructions: 'گزارش‌های قبلی را ترکیب کن.' };
         await emit(snapshot, 'agent_started', { agentId: stage.agentId, agentName: stage.agentName, stage: stage.id, model });
