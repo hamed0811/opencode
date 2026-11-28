@@ -68,7 +68,7 @@ Each project has:
 
 A paused run resumes from the first unfinished stage. The user can select another model before resuming. Completed stages are not repeated. The new model receives the prior reports and project memory.
 
-The current release uses one default local project workspace. Multi-project management and cloud synchronization are not included yet.
+The desktop app supports multiple named local projects. Each project has separate runs, event history and persistent memory. Project switching and project creation are available in the workspace UI. Cloud synchronization and project deletion are not included.
 
 ## Connector system
 
