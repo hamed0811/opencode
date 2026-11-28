@@ -93,9 +93,10 @@ function createConnectorHost(options = {}) {
   async function listPending() {
     const current = now();
     for (const [id, request] of pending) if (request.expiresAt <= current) pending.delete(id);
-    return [...pending.values()].map(({ requestId, connectorId, operationId, operationName, risk, createdAt, expiresAt }) => ({
-      requestId, connectorId, operationId, operation: operationName, risk, createdAt, expiresAt,
-      details: connectors.get(connectorId)?.implementation.describeApproval?.(operationId, request.input) || {}
+    return [...pending.values()].map(request => ({
+      requestId: request.requestId, connectorId: request.connectorId, operationId: request.operationId,
+      operation: request.operationName, risk: request.risk, createdAt: request.createdAt, expiresAt: request.expiresAt,
+      details: connectors.get(request.connectorId)?.implementation.describeApproval?.(request.operationId, request.input) || {}
     }));
   }
 
