@@ -255,7 +255,8 @@ function createWindow() {
 app.whenReady().then(async () => {
   secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
   workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
-  await workspaceStore.recoverInterruptedRuns('default');
+  await workspaceStore.listProjects();
+  for (const project of await workspaceStore.listProjects()) await workspaceStore.recoverInterruptedRuns(project.id);
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
   connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
@@ -308,10 +309,12 @@ app.whenReady().then(async () => {
   ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
   ipcMain.handle('omniroute:save-key', async (_event, payload) => { try { return { ok: true, result: await saveOmniRouteKey(payload) }; } catch (error) { return { ok: false, error: error.message || 'omniroute_key_save_failed' }; } });
   ipcMain.handle('omniroute:models', async () => { try { return { ok: true, result: await listOmniRouteModels() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_models_failed' }; } });
-  ipcMain.handle('workspace:list-runs', async () => { try { return { ok: true, runs: await workspaceStore.listRuns('default', 50) }; } catch (error) { return { ok: false, error: error.message || 'workspace_runs_failed' }; } });
-  ipcMain.handle('workspace:get-run', async (_event, runId) => { try { return { ok: true, run: await workspaceStore.getRun('default', String(runId || '')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_run_failed' }; } });
-  ipcMain.handle('workspace:get-events', async (_event, runId) => { try { return { ok: true, events: await workspaceStore.listEvents('default', { runId: String(runId || ''), limit: 500 }) }; } catch (error) { return { ok: false, error: error.message || 'workspace_events_failed' }; } });
-  ipcMain.handle('workspace:get-memory', async () => { try { return { ok: true, memory: await workspaceStore.getMemory('default') }; } catch (error) { return { ok: false, error: error.message || 'workspace_memory_failed' }; } });
+  ipcMain.handle('workspace:list-projects', async () => { try { return { ok: true, projects: await workspaceStore.listProjects() }; } catch (error) { return { ok: false, error: error.message || 'workspace_projects_failed' }; } });
+  ipcMain.handle('workspace:create-project', async (_event, name) => { try { return { ok: true, project: await workspaceStore.createProject(name) }; } catch (error) { return { ok: false, error: error.message || 'workspace_project_create_failed' }; } });
+  ipcMain.handle('workspace:list-runs', async (_event, projectId = 'default') => { try { return { ok: true, runs: await workspaceStore.listRuns(String(projectId || 'default'), 50) }; } catch (error) { return { ok: false, error: error.message || 'workspace_runs_failed' }; } });
+  ipcMain.handle('workspace:get-run', async (_event, payload = {}) => { try { return { ok: true, run: await workspaceStore.getRun(String(payload.projectId || 'default'), String(payload.runId || '')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_run_failed' }; } });
+  ipcMain.handle('workspace:get-events', async (_event, payload = {}) => { try { return { ok: true, events: await workspaceStore.listEvents(String(payload.projectId || 'default'), { runId: String(payload.runId || ''), limit: 500 }) }; } catch (error) { return { ok: false, error: error.message || 'workspace_events_failed' }; } });
+  ipcMain.handle('workspace:get-memory', async (_event, projectId = 'default') => { try { return { ok: true, memory: await workspaceStore.getMemory(String(projectId || 'default')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_memory_failed' }; } });
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
