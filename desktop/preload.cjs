@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   sendGeminiMessage: (payload) => ipcRenderer.invoke('gemini:chat', payload),
   runCouncilTask: (payload) => ipcRenderer.invoke('council:run', payload),
   resumeCouncilTask: (payload) => ipcRenderer.invoke('council:resume', payload),
-  getOmniRouteStatus: () => ipcRenderer.invoke('omniroute:status'),
+  getOmniRouteStatus: () => ipcRenderer.invoke('omniroute:status'),\n  ollamaStatus: () => ipcRenderer.invoke('ollama:status'),\n  connectOllama: (config) => ipcRenderer.invoke('ollama:connect', config),\n  listOllamaModels: () => ipcRenderer.invoke('ollama:models'),\n  ollamaChat: (payload) => ipcRenderer.invoke('ollama:chat', payload),\n  exportArtifact: (payload) => ipcRenderer.invoke('artifacts:export', payload),\n  cloudBrowserStatus: () => ipcRenderer.invoke('browser-worker:status'),\n  connectCloudBrowser: (payload) => ipcRenderer.invoke('browser-worker:connect', payload),
   saveOmniRouteKey: (payload) => ipcRenderer.invoke('omniroute:save-key', payload),
   listOmniRouteModels: () => ipcRenderer.invoke('omniroute:models'),
   listWorkspaceRuns: () => ipcRenderer.invoke('workspace:list-runs'),
