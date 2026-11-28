@@ -38,7 +38,7 @@ async function writePdf({outputDir,name,title='',paragraphs=[],fontPath}) {
  await fs.mkdir(outputDir,{recursive:true});
  const file=path.join(outputDir,safeName(name,'.pdf'));
  const content=[title,...paragraphs].filter(Boolean).join('\n');
- const hasRtl=/[\\u0590-\\u08FF\\uFB1D-\\uFEFF]/u.test(content);
+ const hasRtl=/[\u0590-\u08FF\uFB1D-\uFEFF]/u.test(content);
  const rtlFont=hasRtl?await findRtlFont(fontPath):null;
  if(hasRtl&&!rtlFont)throw new Error('pdf_rtl_font_not_found_set_COUNCIL_PDF_FONT');
  await new Promise((resolve,reject)=>{
@@ -47,13 +47,13 @@ async function writePdf({outputDir,name,title='',paragraphs=[],fontPath}) {
   stream.on('finish',resolve);stream.on('error',reject);doc.on('error',reject);doc.pipe(stream);
   if(rtlFont)doc.font(rtlFont);else doc.font('Helvetica');
   if(title){
-   if(/[\\u0590-\\u08FF\\uFB1D-\\uFEFF]/u.test(title))textBidi(doc,title,{align:'right',width:495});
+   if(/[\u0590-\u08FF\uFB1D-\uFEFF]/u.test(title))textBidi(doc,title,{align:'right',width:495});
    else doc.fontSize(20).text(title);
    doc.moveDown();
   }
   for(const paragraph of paragraphs){
    const text=String(paragraph);
-   if(/[\\u0590-\\u08FF\\uFB1D-\\uFEFF]/u.test(text))textBidi(doc,text,{align:'right',width:495});
+   if(/[\u0590-\u08FF\uFB1D-\uFEFF]/u.test(text))textBidi(doc,text,{align:'right',width:495});
    else doc.text(text,{width:495,align:'left'});
    doc.moveDown();
   }
