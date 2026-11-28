@@ -170,3 +170,10 @@
 [hidden]{display:none!important}
 @media(max-width:900px){.live-agent-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.omniroute-workspace{padding:13px}.omni-key-row{flex-direction:column}.omni-key-row button{align-self:flex-start}.workspace-composer{flex-direction:column;align-items:stretch}.workspace-composer button{align-self:flex-start}.live-agent-board{grid-template-columns:1fr 1fr}.omni-controls select,.omni-history select{max-width:none}}
+
+/* Product shell: replace the old sample dashboard with the live workspace */
+.workspace{grid-template-columns:minmax(0,1fr);max-width:1180px}
+.workspace>.sidebar,.workspace .progress-strip,.workspace .gateway-panel,.workspace .gemini-workspace,.workspace .discussion,.workspace>.right-rail{display:none!important}
+.main-column{width:100%;gap:16px}
+.project-header{min-height:110px}
+@media(max-width:900px){.workspace{display:block}.main-column{display:flex}}
