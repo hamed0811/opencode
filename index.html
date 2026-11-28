@@ -51,6 +51,25 @@
             </form>
           </section>
 
+          <section class="gemini-workspace panel" id="geminiWorkspace">
+            <div class="gemini-head">
+              <div><div class="eyebrow">دستیار هوش مصنوعی</div><h3>Gemini <span class="gemini-status" id="geminiStatus">در انتظار اتصال</span></h3><p>کلید API را وارد کنید و گفتگو را شروع کنید.</p></div>
+              <span class="gemini-mark" aria-hidden="true">✦</span>
+            </div>
+            <form id="geminiSetup" class="gemini-setup" autocomplete="off">
+              <label for="geminiApiKey">کلید API گوگل</label>
+              <div class="gemini-key-row"><input id="geminiApiKey" type="password" placeholder="کلید Gemini را وارد کنید" autocomplete="new-password" spellcheck="false" required /><button type="submit" id="geminiConnectBtn">ذخیره و اتصال</button></div>
+              <div class="gemini-model-row"><label for="geminiModel">مدل</label><input id="geminiModel" value="gemini-2.5-flash" spellcheck="false" /></div>
+              <p class="gemini-privacy">کلید با قابلیت رمزگذاری امن Electron ذخیره می‌شود. کلید به صفحه وب یا تاریخچه گفتگو فرستاده نمی‌شود.</p>
+              <button type="button" class="gemini-clear" id="geminiClearBtn" hidden>حذف کلید ذخیره‌شده</button>
+            </form>
+            <div class="gemini-chat" id="geminiChat" hidden>
+              <div class="gemini-messages" id="geminiMessages" aria-live="polite"><div class="gemini-empty">اتصال برقرار شد. سؤال یا درخواست خود را بنویسید.</div></div>
+              <form id="geminiComposer" class="gemini-composer"><textarea id="geminiPrompt" rows="2" placeholder="پیام خود را برای Gemini بنویسید…"></textarea><button type="submit" id="geminiSendBtn">ارسال</button></form>
+              <div class="gemini-chat-footer"><span>مدل: <b id="geminiActiveModel">gemini-2.5-flash</b></span><span>برای ارسال از Ctrl + Enter استفاده کنید.</span></div>
+            </div>
+          </section>
+
           <section class="discussion panel"><div class="section-header"><div><div class="section-title-line"><h3>جریان گفت‌وگو</h3><span class="unread-pill"><i></i> ۳ پیام جدید</span></div><p>سناریوی زنده ساخت opencode؛ هر پیام به یک تصمیم یا خروجی وصل است.</p></div><div class="discussion-tools"><div class="filter-select"><select id="agentFilter" aria-label="فیلتر بر اساس ایجنت"><option value="all">همه ایجنت‌ها</option><option value="architect">معمار</option><option value="security">امنیت</option><option value="backend">بک‌اند</option><option value="qa">تست</option><option value="critic">منتقد مخالف</option><option value="devops">DevOps</option></select><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div><button class="view-toggle active" data-view="all">همه</button><button class="view-toggle" data-view="critical">مهم</button></div></div><div class="timeline" id="timeline"></div><div class="typing-row" id="typingRow"><span class="typing-avatar avatar judge-avatar">ق</span><span><strong>قاضی نهایی</strong> در حال جمع‌بندی نظرهاست</span><span class="typing-dots"><i></i><i></i><i></i></span></div><div class="composer"><div class="composer-avatar avatar owner-avatar">ح</div><div class="composer-input-wrap"><textarea id="messageInput" rows="1" placeholder="دستور یا سؤال جدیدی برای اتاق بنویسید…"></textarea><div class="composer-bottom"><span class="composer-hint"><kbd>@</kbd> برای خطاب به یک ایجنت &nbsp; <kbd>⌘</kbd><kbd>↵</kbd> ارسال</span><button class="send-button" id="sendBtn">ارسال به اتاق <svg viewBox="0 0 24 24"><path d="m5 12 14-7-3 14-4-5-7-2Zm7 2 3 2"/></svg></button></div></div></div></section>
         </section>
 
