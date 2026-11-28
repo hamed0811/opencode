@@ -235,6 +235,121 @@ document.getElementById('checkGatewayBtn').addEventListener('click', async () =>
 document.getElementById('saveGatewayBtn').addEventListener('click', saveGateway);
 document.getElementById('exportGatewayBtn').addEventListener('click', exportGateways);
 
+
+const geminiSetup = document.getElementById('geminiSetup');
+const geminiChat = document.getElementById('geminiChat');
+const geminiMessages = document.getElementById('geminiMessages');
+const geminiPrompt = document.getElementById('geminiPrompt');
+const geminiStatus = document.getElementById('geminiStatus');
+const geminiClearBtn = document.getElementById('geminiClearBtn');
+const geminiHistory = [];
+
+function setGeminiReady(ready, label) {
+  geminiStatus.textContent = label || (ready ? 'کلید ذخیره شده' : 'در انتظار اتصال');
+  geminiStatus.classList.toggle('is-ready', Boolean(ready));
+  geminiChat.hidden = !ready;
+  geminiClearBtn.hidden = !ready;
+}
+function addGeminiBubble(role, text, pending = false) {
+  const item = document.createElement('article');
+  item.className = `gemini-message ${role === 'user' ? 'from-user' : 'from-model'}`;
+  const label = document.createElement('strong');
+  label.textContent = role === 'user' ? 'شما' : 'Gemini';
+  const body = document.createElement('div');
+  body.className = 'gemini-message-body';
+  body.textContent = text;
+  if (pending) item.classList.add('is-pending');
+  item.append(label, body);
+  geminiMessages.append(item);
+  geminiMessages.scrollTop = geminiMessages.scrollHeight;
+  return body;
+}
+async function loadGeminiStatus() {
+  if (!window.councilCompanion?.isDesktop || typeof window.councilCompanion.getGeminiStatus !== 'function') {
+    geminiStatus.textContent = 'فقط در نسخه دسکتاپ';
+    document.getElementById('geminiConnectBtn').disabled = true;
+    geminiStatus.title = 'برای نگهداری امن کلید، نسخه دسکتاپ را اجرا کنید.';
+    return;
+  }
+  try {
+    const status = await window.councilCompanion.getGeminiStatus();
+    if (status.ok && status.secureStorage) {
+      setGeminiReady(status.configured, status.configured ? 'کلید آماده است' : 'در انتظار کلید');
+    } else {
+      setGeminiReady(false, 'ذخیره‌سازی امن در دسترس نیست');
+      document.getElementById('geminiConnectBtn').disabled = true;
+    }
+  } catch {
+    setGeminiReady(false, 'وضعیت اتصال نامشخص است');
+  }
+}
+geminiSetup.addEventListener('submit', async event => {
+  event.preventDefault();
+  const keyInput = document.getElementById('geminiApiKey');
+  const key = keyInput.value.trim();
+  if (!key) { keyInput.focus(); return; }
+  const button = document.getElementById('geminiConnectBtn');
+  button.disabled = true; button.textContent = 'در حال ذخیره…';
+  try {
+    const result = await window.councilCompanion.saveGeminiKey(key);
+    if (!result?.ok) throw new Error(result?.error || 'gemini_key_save_failed');
+    keyInput.value = '';
+    setGeminiReady(true, 'کلید ذخیره شد');
+    document.getElementById('geminiActiveModel').textContent = document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash';
+    geminiMessages.innerHTML = '';
+    const intro = document.createElement('div');
+    intro.className = 'gemini-empty';
+    intro.textContent = 'کلید ذخیره شد. حالا پیام خود را بنویسید.';
+    geminiMessages.append(intro);
+    showToast('کلید Gemini به‌صورت رمزگذاری‌شده ذخیره شد.');
+    geminiPrompt.focus();
+  } catch (error) {
+    showToast(`ذخیره کلید انجام نشد: ${error.message || 'unknown_error'}`);
+  } finally { button.disabled = false; button.textContent = 'ذخیره و اتصال'; }
+});
+document.getElementById('geminiClearBtn').addEventListener('click', async () => {
+  const result = await window.councilCompanion.clearGeminiKey();
+  if (result?.ok) {
+    geminiHistory.length = 0;
+    geminiMessages.innerHTML = '';
+    setGeminiReady(false, 'کلید حذف شد');
+    showToast('کلید Gemini از حافظه امن حذف شد.');
+  } else showToast('حذف کلید انجام نشد.');
+});
+async function sendGeminiPrompt() {
+  const text = geminiPrompt.value.trim();
+  if (!text) return;
+  if (!window.councilCompanion?.sendGeminiMessage) { showToast('اجرای Gemini فقط در نسخه دسکتاپ ممکن است.'); return; }
+  geminiPrompt.value = '';
+  geminiPrompt.style.height = 'auto';
+  const empty = geminiMessages.querySelector('.gemini-empty');
+  if (empty) empty.remove();
+  geminiHistory.push({ role: 'user', text });
+  addGeminiBubble('user', text);
+  const pendingBody = addGeminiBubble('model', 'Gemini در حال پاسخ است…', true);
+  const button = document.getElementById('geminiSendBtn');
+  button.disabled = true;
+  try {
+    const model = document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash';
+    const result = await window.councilCompanion.sendGeminiMessage({ model, messages: geminiHistory });
+    if (!result?.ok) throw new Error(result?.error || 'gemini_request_failed');
+    const answer = String(result.result?.text || '');
+    pendingBody.textContent = answer || 'پاسخ خالی بود.';
+    pendingBody.parentElement.classList.remove('is-pending');
+    geminiHistory.push({ role: 'model', text: answer });
+    document.getElementById('geminiActiveModel').textContent = result.result?.model || model;
+  } catch (error) {
+    pendingBody.textContent = `خطا: ${error.message || 'gemini_request_failed'}`;
+    pendingBody.parentElement.classList.remove('is-pending');
+    geminiHistory.pop();
+    showToast(`پاسخ Gemini دریافت نشد: ${error.message || 'unknown_error'}`);
+  } finally { button.disabled = false; geminiPrompt.focus(); }
+}
+document.getElementById('geminiComposer').addEventListener('submit', event => { event.preventDefault(); sendGeminiPrompt(); });
+geminiPrompt.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); sendGeminiPrompt(); } });
+geminiPrompt.addEventListener('input', () => { geminiPrompt.style.height = 'auto'; geminiPrompt.style.height = `${Math.min(geminiPrompt.scrollHeight, 140)}px`; });
+loadGeminiStatus();
+
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
 let seconds = 1397;
 setInterval(() => { if (!isPaused) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
