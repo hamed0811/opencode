@@ -345,6 +345,35 @@ async function sendGeminiPrompt() {
     showToast(`پاسخ Gemini دریافت نشد: ${error.message || 'unknown_error'}`);
   } finally { button.disabled = false; geminiPrompt.focus(); }
 }
+
+document.getElementById('geminiCouncilBtn').addEventListener('click', async () => {
+  const task = geminiPrompt.value.trim();
+  if (!task) { showToast('ابتدا درخواست خود را بنویسید.'); geminiPrompt.focus(); return; }
+  const button = document.getElementById('geminiCouncilBtn');
+  const sendButton = document.getElementById('geminiSendBtn');
+  button.disabled = true; sendButton.disabled = true;
+  geminiPrompt.value = ''; geminiPrompt.style.height = 'auto';
+  const empty = geminiMessages.querySelector('.gemini-empty'); if (empty) empty.remove();
+  addGeminiBubble('user', 'درخواست برای شورای ایجنت‌ها: ' + task);
+  const progress = addGeminiBubble('model', 'سه ایجنت در حال بررسی موازی هستند…', true);
+  try {
+    const response = await window.councilCompanion.runCouncilTask({
+      task, model: document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash'
+    });
+    if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
+    const result = response.result;
+    progress.textContent = result.final;
+    progress.parentElement.classList.remove('is-pending');
+    for (const agent of result.agents || []) {
+      addGeminiBubble('model', `گزارش ${agent.agentName}:\n${agent.text}`);
+    }
+    showToast('شورا کار را بررسی کرد و پاسخ نهایی را ساخت.');
+  } catch (error) {
+    progress.textContent = 'خطا در اجرای شورا: ' + (error.message || 'unknown_error');
+    progress.parentElement.classList.remove('is-pending');
+    showToast('اجرای شورای ایجنت‌ها ناموفق بود.');
+  } finally { button.disabled = false; sendButton.disabled = false; geminiPrompt.focus(); }
+});
 document.getElementById('geminiComposer').addEventListener('submit', event => { event.preventDefault(); sendGeminiPrompt(); });
 geminiPrompt.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); sendGeminiPrompt(); } });
 geminiPrompt.addEventListener('input', () => { geminiPrompt.style.height = 'auto'; geminiPrompt.style.height = `${Math.min(geminiPrompt.scrollHeight, 140)}px`; });
