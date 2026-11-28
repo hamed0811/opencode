@@ -13,7 +13,8 @@ const githubConnector = require('../runtime/connectors/github.cjs');
 const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
-const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');\nconst { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');\nconst { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');\nconst { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
+const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
+const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');\nconst { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');\nconst { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 
 let mainWindow;
 let tray;
