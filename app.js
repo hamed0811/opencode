@@ -515,6 +515,7 @@ const liveEventTimeline = document.getElementById('liveEventTimeline');
 const workspaceMemory = document.getElementById('workspaceMemory');
 const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
 let activeRunId = null;\nlet runClockActive = false;
+let runClockActive = false;
 let omniConfigured = false;
 let liveEvents = [];
 
@@ -584,8 +585,19 @@ function resetLiveRun() {
 }
 function applyCouncilEvent(event) {
   if (!event) return;
-  if (event.type === 'run_created') {\n    activeRunId = event.runId;\n    runClockActive = true;\n    document.getElementById('omniRunState').textContent = 'در حال اجرا';\n    document.getElementById('projectStageState').textContent = 'در حال اجرا';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';\n  }
-  if (event.type === 'run_resumed') {\n    runClockActive = true;\n    document.getElementById('omniRunState').textContent = 'ادامه کار';\n    document.getElementById('projectStageState').textContent = 'ادامه کار';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';\n  }
+  if (event.type === 'run_created') {
+    activeRunId = event.runId;
+    runClockActive = true;
+    document.getElementById('omniRunState').textContent = 'در حال اجرا';
+    document.getElementById('projectStageState').textContent = 'در حال اجرا';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';
+  }
+  if (event.type === 'run_resumed') {
+    runClockActive = true;
+    document.getElementById('omniRunState').textContent = 'ادامه کار';
+    document.getElementById('projectStageState').textContent = 'ادامه کار';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';
+  }
   if (event.type === 'agent_started') {
     const agent = agentRuntimeState.get(event.payload.agentId);
     if (agent) { agent.status = 'در حال فعالیت'; agent.statusCls = 'active-status'; }
@@ -594,23 +606,30 @@ function applyCouncilEvent(event) {
     const agent = agentRuntimeState.get(event.payload.agentId);
     if (agent) { agent.status = 'مرحله تکمیل شد'; agent.statusCls = 'done-status'; }
   }
-  if (event.type === 'agent_message' && event.payload.from === 'builder') {
-    const agent = agentRuntimeState.get('builder');
-    if (agent) { agent.status = 'تحویل گزارش'; agent.statusCls = 'done-status'; }
-  }
-  if (event.type === 'run_paused') {\n    runClockActive = false;\n    document.getElementById('projectStageState').textContent = 'متوقف';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' کار متوقف';\n    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+  if (event.type === 'run_paused') {
+    runClockActive = false;
+    document.getElementById('projectStageState').textContent = 'متوقف';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' کار متوقف';
+    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
     workspaceResume.disabled = false;
   }
   if (event.type === 'synthesis_started') {
     const coordinator = agentRuntimeState.get('orchestrator');
     if (coordinator) { coordinator.status = 'در حال جمع‌بندی'; coordinator.statusCls = 'active-status'; }
   }
-  if (event.type === 'run_completed') {\n    runClockActive = false;\n    document.getElementById('projectStageState').textContent = 'تکمیل شد';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' کار تکمیل شد';\n    const coordinator = agentRuntimeState.get('orchestrator');
+  if (event.type === 'run_completed') {
+    runClockActive = false;
+    document.getElementById('projectStageState').textContent = 'تکمیل شد';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' کار تکمیل شد';
+    const coordinator = agentRuntimeState.get('orchestrator');
     if (coordinator) { coordinator.status = 'تکمیل شد'; coordinator.statusCls = 'done-status'; }
     document.getElementById('omniRunState').textContent = 'تکمیل شد';
     workspaceResume.disabled = true;
   }
-  liveEvents.push(event);\n  messageTotal = liveEvents.length;\n  document.getElementById('messageCount').textContent = toPersianDigits(messageTotal);\n  addLiveEvent(event);
+  liveEvents.push(event);
+  messageTotal = liveEvents.length;
+  document.getElementById('messageCount').textContent = toPersianDigits(messageTotal);
+  addLiveEvent(event);
   renderLiveAgents();
 }
 async function refreshWorkspaceRuns(selectRunId = null) {
