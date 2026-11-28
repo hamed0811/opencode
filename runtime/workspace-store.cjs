@@ -44,6 +44,41 @@ class WorkspaceStore {
   _memoryPath(projectId) { return path.join(this._projectDir(projectId), 'MEMORY.md'); }
   _eventsPath(projectId) { return path.join(this._projectDir(projectId), 'events.jsonl'); }
 
+  _projectsPath() { return path.join(this.rootPath, 'projects.json'); }
+
+  async listProjects() {
+    await this.queue;
+    let projects;
+    try { projects = JSON.parse(await fs.readFile(this._projectsPath(), 'utf8')); }
+    catch (error) {
+      if (error.code !== 'ENOENT') throw new Error('workspace_projects_unreadable');
+      projects = [];
+    }
+    const normalized = Array.isArray(projects) ? projects : [];
+    if (!normalized.some(project => project.id === 'default')) {
+      normalized.unshift({ id: 'default', name: 'پروژهٔ پیش‌فرض', createdAt: 0, updatedAt: 0 });
+    }
+    return normalized.filter(project => {
+      try { safeId(project.id); return typeof project.name === 'string'; } catch { return false; }
+    }).sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+  }
+
+  async createProject(name) {
+    const label = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (label.length < 2) throw new TypeError('workspace_project_name_required');
+    await this.queue;
+    const projects = await this.listProjects();
+    if (projects.some(project => project.name.toLocaleLowerCase() === label.toLocaleLowerCase())) {
+      throw new Error('workspace_project_name_exists');
+    }
+    const id = 'p_' + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    const now = Date.now();
+    const next = [...projects, { id, name: label, createdAt: now, updatedAt: now }];
+    await this._atomicWrite(this._projectsPath(), JSON.stringify(next, null, 2));
+    await fs.mkdir(this._projectDir(id), { recursive: true });
+    return next[next.length - 1];
+  }
+
   async _atomicWrite(filePath, data) {
     await fs.mkdir(path.dirname(filePath), { recursive: true });
     const temp = filePath + '.' + crypto.randomUUID() + '.tmp';
