@@ -350,6 +350,133 @@ geminiPrompt.addEventListener('keydown', event => { if ((event.ctrlKey || event.
 geminiPrompt.addEventListener('input', () => { geminiPrompt.style.height = 'auto'; geminiPrompt.style.height = `${Math.min(geminiPrompt.scrollHeight, 140)}px`; });
 loadGeminiStatus();
 
+
+const connectorOutput = document.getElementById('connectorOutput');
+const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub' };
+function showConnectorOutput(value) {
+  connectorOutput.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+}
+async function refreshConnectors() {
+  if (!window.councilCompanion?.listConnectors) return;
+  try {
+    const response = await window.councilCompanion.listConnectors();
+    if (!response?.ok) throw new Error('connector_list_failed');
+    for (const connector of response.connectors) {
+      const state = document.getElementById(connector.id + 'State');
+      if (state) {
+        state.textContent = connector.connected ? 'متصل' : 'قطع';
+        state.classList.toggle('is-connected', connector.connected);
+      }
+    }
+  } catch (error) { showConnectorOutput('خطا در خواندن کانکتورها: ' + (error.message || 'unknown')); }
+  await refreshConnectorApprovals();
+}
+async function refreshConnectorApprovals() {
+  const panel = document.getElementById('connectorApprovals');
+  const list = document.getElementById('connectorApprovalList');
+  if (!window.councilCompanion?.getPendingApprovals) return;
+  const response = await window.councilCompanion.getPendingApprovals();
+  const requests = response?.requests || [];
+  panel.hidden = requests.length === 0;
+  list.innerHTML = '';
+  for (const request of requests) {
+    const row = document.createElement('div');
+    row.className = 'connector-approval-item';
+    const label = document.createElement('span');
+    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}`;
+    const approve = document.createElement('button');
+    approve.textContent = 'تأیید و اجرا';
+    approve.addEventListener('click', async () => {
+      approve.disabled = true;
+      const result = await window.councilCompanion.approveConnectorAction(request.requestId);
+      showConnectorOutput(result?.ok ? result.result : 'خطا: ' + (result?.error || 'approval_failed'));
+      await refreshConnectors();
+    });
+    const deny = document.createElement('button');
+    deny.textContent = 'رد';
+    deny.className = 'deny';
+    deny.addEventListener('click', async () => {
+      const result = await window.councilCompanion.denyConnectorAction(request.requestId);
+      showConnectorOutput(result?.ok ? 'درخواست رد شد.' : result.error);
+      await refreshConnectorApprovals();
+    });
+    row.append(label, approve, deny);
+    list.append(row);
+  }
+}
+function connectorCredentials(id) {
+  if (id === 'instagram') return { accessToken: document.getElementById('instagramToken').value.trim() };
+  if (id === 'notion') return { token: document.getElementById('notionToken').value.trim() };
+  if (id === 'github') return { token: document.getElementById('githubToken').value.trim() };
+  return {};
+}
+document.querySelectorAll('[data-connect]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.connect;
+  const credentials = connectorCredentials(id);
+  if (!Object.values(credentials).some(Boolean)) { showToast('ابتدا توکن سرویس را وارد کنید.'); return; }
+  button.disabled = true;
+  try {
+    const result = await window.councilCompanion.connectService({ id, credentials });
+    if (!result?.ok) throw new Error(result?.error || 'connector_connect_failed');
+    document.getElementById(id + 'Token').value = '';
+    showToast(`اتصال ${connectorLabels[id]} ذخیره شد.`);
+    const status = await window.councilCompanion.getConnectorStatus(id);
+    document.getElementById(id + 'Detail').textContent = status?.result?.healthy
+      ? (status.result.account?.username || status.result.account?.login || status.result.account?.name || 'اتصال تأیید شد.')
+      : (status?.result?.error || 'توکن ذخیره شد؛ آزمایش اتصال را اجرا کنید.');
+    await refreshConnectors();
+  } catch (error) { showToast(`اتصال ناموفق: ${error.message || 'unknown_error'}`); }
+  finally { button.disabled = false; }
+}));
+document.querySelectorAll('[data-disconnect]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.disconnect;
+  const result = await window.councilCompanion.disconnectService(id);
+  if (result?.ok) {
+    document.getElementById(id + 'Detail').textContent = 'دسترسی این سرویس حذف شد.';
+    showToast(`اتصال ${connectorLabels[id]} قطع شد.`);
+    await refreshConnectors();
+  } else showToast(result?.error || 'disconnect_failed');
+}));
+document.querySelectorAll('[data-test]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.test;
+  button.disabled = true;
+  try {
+    const response = await window.councilCompanion.getConnectorStatus(id);
+    if (!response?.ok) throw new Error(response?.error || 'connector_status_failed');
+    const result = response.result;
+    document.getElementById(id + 'Detail').textContent = result.healthy
+      ? `متصل شد: ${result.account?.username || result.account?.login || result.account?.name || 'حساب معتبر'}`
+      : `خطا: ${result.error || 'اتصال ناموفق'}`;
+    showConnectorOutput(result);
+    await refreshConnectors();
+  } catch (error) { showToast(error.message || 'connector_test_failed'); }
+  finally { button.disabled = false; }
+}));
+document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', async () => {
+  const [id, operation] = button.dataset.action.split(':');
+  let input = {};
+  if (id === 'instagram' && operation === 'publish_image') {
+    input = { imageUrl: document.getElementById('instagramImageUrl').value.trim(), caption: document.getElementById('instagramCaption').value };
+  } else if (id === 'notion' && operation === 'search') {
+    input = { query: document.getElementById('notionQuery').value.trim(), pageSize: 10 };
+  }
+  button.disabled = true;
+  try {
+    const response = await window.councilCompanion.runConnectorOperation({ id, operation, input });
+    if (!response?.ok) throw new Error(response?.error || 'connector_operation_failed');
+    if (response.result?.requiresApproval) {
+      showConnectorOutput('این عملیات اجرا نشده است. درخواست برای تأیید شما ثبت شد.');
+      showToast('برای اجرای این عملیات، تأیید شما لازم است.');
+      await refreshConnectorApprovals();
+    } else {
+      showConnectorOutput(response.result);
+      showToast('عملیات با موفقیت انجام شد.');
+    }
+  } catch (error) { showConnectorOutput('خطا: ' + (error.message || 'connector_operation_failed')); }
+  finally { button.disabled = false; }
+}));
+refreshConnectors();
+
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
 let seconds = 1397;
 setInterval(() => { if (!isPaused) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
