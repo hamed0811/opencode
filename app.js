@@ -528,7 +528,8 @@ function setOmniStatus(ready, text) {
 function renderLiveAgents() {
   liveAgentBoard.innerHTML = '';
   for (const agent of agentRuntimeState.values()) {
-    const publicAgent = agents.find(item => item.id === agent.id);\n    if (publicAgent) Object.assign(publicAgent, agent);\n    const card = document.createElement('article');
+    const publicAgent = agents.find(item => item.id === agent.id);
+    if (publicAgent) Object.assign(publicAgent, agent);\n    const card = document.createElement('article');
     card.className = 'live-agent-card' + (agent.statusCls === 'active-status' ? ' is-running' : agent.statusCls === 'done-status' ? ' is-done' : agent.statusCls === 'error-status' ? ' is-error' : '');
     const name = document.createElement('strong'); name.textContent = agent.name;
     const role = document.createElement('span'); role.textContent = agent.role;
