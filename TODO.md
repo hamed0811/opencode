@@ -5,7 +5,12 @@
 - [x] Agent run lifecycle and event trace foundation.
 - [x] OpenAI-compatible and native Gemini REST provider adapters.
 - [x] Gemini BYOK chat with encrypted desktop storage.
-- [x] Parallel three-agent council execution and synthesis.
+- [x] Five-stage agent handoff: architect → builder → critic → builder revision → coordinator synthesis.
+- [x] Live IPC event stream for agent starts, messages, handoffs, completion and pauses.
+- [x] Persistent project memory and per-run checkpoints.
+- [x] Resume paused or interrupted runs with a different model.
+- [x] OmniRoute-first gateway with encrypted Endpoint key and live model discovery.
+- [x] MIT license for free software use.
 - [x] Provider model discovery and chat contract tests with a local fake HTTP server.
 - [x] Environment-only provider API key handling.
 - [x] Skill manifest registry and validation tests.
@@ -22,18 +27,21 @@
 - [x] Runtime test suite passes on Ubuntu and Windows with Node.js 22.
 
 ## Remaining — required before production
-- [ ] Replace the original mock roster and discussion timeline with live runtime state.
+- [x] Replace the mock roster and discussion timeline with live runtime state.
+- [ ] Add multiple named projects and project switching.
 - [ ] Replace mock agent statuses, approvals and buttons with real runtime state.
 - [ ] Add native Anthropic adapter; verify real provider credentials supplied by the owner.
-- [ ] Add run-state snapshots and restart recovery. Event traces are persisted, but runs cannot yet resume after a restart.
+- [x] Add run-state snapshots, event history and restart recovery. Resume from the last completed stage.
 - [ ] Expand GitHub operations after review; add OAuth and token refresh for supported services.
 - [ ] Add OAuth lifecycle, token refresh and Windows Credential Manager integration.
 - [ ] Add Gmail, Calendar, Slack, Discord, Telegram, Shopify and a general MCP client.
 - [ ] Persist approval requests and audit records. Current approval queue is in memory.
 - [ ] Add browser worker and OS-level sandbox. Keep shell/browser execution disabled until sandbox tests pass.
-- [ ] Add provider and connector timeout, retry, rate-limit and cancellation policies.
-- [ ] Add multi-agent budgets, cancellation, durable state recovery, load and failure-recovery tests.
+- [ ] Add unified provider retry, rate-limit and cancellation policies.
+- [ ] Add per-agent model selection, budget controls, run cancellation and load tests.
 - [ ] Build and smoke-test the packaged Windows installer and portable app.
+- [ ] Test live OmniRoute connection on a real Windows installation.
+- [ ] Add multi-project memory isolation and export/import.
 - [ ] Review accessibility, localization coverage and security before release.
 
 ## Release gate
