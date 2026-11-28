@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, shell, safeStorage, dialog } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
@@ -13,7 +13,7 @@ const githubConnector = require('../runtime/connectors/github.cjs');
 const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
-const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
+const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');\nconst { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');\nconst { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');\nconst { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 
 let mainWindow;
 let tray;
@@ -109,7 +109,35 @@ async function resumeCouncilTask(payload = {}) {
   } finally { activeProjectRun = false; }
 }
 
-async function geminiChat(payload = {}) {
+
+async function saveOllamaConfig(payload = {}) {
+  const baseUrl = String(payload.baseUrl || OLLAMA_BASE_URL).trim();
+  const model = String(payload.model || '').trim();
+  const client = createOllamaClient({ baseUrl, model });
+  const health = await client.healthCheck();
+  const models = await client.listModels();
+  await secretVault.set('provider:ollama', { baseUrl, model });
+  return { connected: true, baseUrl, model, modelsAvailable: models.length, health };
+}
+async function getOllamaConfig() { return await secretVault.get('provider:ollama') || { baseUrl: OLLAMA_BASE_URL, model: '' }; }
+async function listOllamaModels() { const cfg=await getOllamaConfig(); const client=createOllamaClient(cfg); return { models:await client.listModels(),baseUrl:cfg.baseUrl }; }
+async function ollamaChat(payload={}) { const cfg=await getOllamaConfig(); if(!cfg.model&&!payload.model)throw new Error('ollama_model_required');return createOllamaClient(cfg).chat(payload.messages,{model:payload.model||cfg.model,options:payload.options}); }
+async function saveCloudBrowserConfig(payload={}) {
+ const config={baseUrl:String(payload.baseUrl||'').trim(),token:String(payload.token||'').trim()};
+ const client=createCloudBrowserClient(config); const health=await client.health(); const capabilities=await client.capabilities();
+ await secretVault.set('connector:cloud-browser',config); return {connected:true,health,capabilities};
+}
+async function getCloudBrowserStatus(){const config=await secretVault.get('connector:cloud-browser');return{configured:Boolean(config?.baseUrl),baseUrl:config?.baseUrl||'',tokenConfigured:Boolean(config?.token)};}
+async function exportArtifact(payload={}) {
+ const type=String(payload.type||'').toLowerCase(),data=payload.data||{};
+ const ext={xlsx:'.xlsx',docx:'.docx',pdf:'.pdf'}[type];if(!ext)throw new Error('artifact_format_unsupported');
+ const choice=await dialog.showSaveDialog(mainWindow,{defaultPath:String(payload.name||'document')+ext,filters:[{name:type.toUpperCase(),extensions:[type]}]});
+ if(choice.canceled||!choice.filePath)return{canceled:true};
+ const outputDir=path.dirname(choice.filePath),name=path.basename(choice.filePath);
+ const result=type==='xlsx'?await writeXlsx({outputDir,name,sheets:data.sheets||[]}):type==='docx'?await writeDocx({outputDir,name,title:data.title,paragraphs:data.paragraphs||[],tables:data.tables||[]}):await writePdf({outputDir,name,title:data.title,paragraphs:data.paragraphs||[]});
+ return result;
+}
+\nasync function geminiChat(payload = {}) {
   const key = await readGeminiKey();
   if (!key) throw new Error('gemini_api_key_missing');
   const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
@@ -229,7 +257,15 @@ app.whenReady().then(async () => {
     catch (error) { return { ok: false, error: error.message || 'connector_denial_failed' }; }
   });
 
-  ipcMain.handle('gemini:status', async () => { try { return { ok: true, configured: Boolean(await readGeminiKey()), secureStorage: safeStorage.isEncryptionAvailable(), defaultModel: GEMINI_MODEL_DEFAULT }; } catch (error) { return { ok: false, configured: false, error: error.message || 'gemini_status_failed' }; } });
+
+  ipcMain.handle('ollama:status',async()=>{try{const cfg=await getOllamaConfig();const client=createOllamaClient(cfg);const h=await client.healthCheck();return{ok:true,config:cfg,health:h};}catch(error){return{ok:false,error:error.message||'ollama_status_failed'};}});
+  ipcMain.handle('ollama:connect',async(_event,payload)=>{try{return{ok:true,result:await saveOllamaConfig(payload)};}catch(error){return{ok:false,error:error.message||'ollama_connect_failed'};}});
+  ipcMain.handle('ollama:models',async()=>{try{return{ok:true,result:await listOllamaModels()};}catch(error){return{ok:false,error:error.message||'ollama_models_failed'};}});
+  ipcMain.handle('ollama:chat',async(_event,payload)=>{try{return{ok:true,result:await ollamaChat(payload)};}catch(error){return{ok:false,error:error.message||'ollama_chat_failed'};}});
+  ipcMain.handle('artifacts:export',async(_event,payload)=>{try{return{ok:true,result:await exportArtifact(payload)};}catch(error){return{ok:false,error:error.message||'artifact_export_failed'};}});
+  ipcMain.handle('browser-worker:status',async()=>{try{return{ok:true,result:await getCloudBrowserStatus()};}catch(error){return{ok:false,error:error.message||'browser_worker_status_failed'};}});
+  ipcMain.handle('browser-worker:connect',async(_event,payload)=>{try{return{ok:true,result:await saveCloudBrowserConfig(payload)};}catch(error){return{ok:false,error:error.message||'browser_worker_connect_failed'};}});
+\n  ipcMain.handle('gemini:status', async () => { try { return { ok: true, configured: Boolean(await readGeminiKey()), secureStorage: safeStorage.isEncryptionAvailable(), defaultModel: GEMINI_MODEL_DEFAULT }; } catch (error) { return { ok: false, configured: false, error: error.message || 'gemini_status_failed' }; } });
   ipcMain.handle('gemini:save-key', async (_event, key) => { try { return { ok: true, result: await saveGeminiKey(key) }; } catch (error) { return { ok: false, error: error.message || 'gemini_key_save_failed' }; } });
   ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
   ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
