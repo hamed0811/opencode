@@ -53,6 +53,7 @@
   "dependencies": {
     "exceljs": "^4.4.0",
     "docx": "^9.5.0",
-    "pdfkit": "^0.17.2"
+    "pdfkit": "^0.17.2",
+    "bidi-shaper": "^0.1.2"
   }
 }
