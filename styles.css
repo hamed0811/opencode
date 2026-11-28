@@ -113,3 +113,6 @@
 .connector-security{margin:10px 0 0;color:#71869b;font-size:9px;line-height:1.8}
 @media(max-width:900px){.connector-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.connectors-workspace{padding:13px}.connector-grid{grid-template-columns:1fr}.connector-card{padding:10px}}
+
+.gemini-composer .gemini-council-button{border:1px solid #6b5b9c;background:#211e3a;color:#cfc0ff;border-radius:7px;padding:8px 10px;font-size:9px;white-space:nowrap}
+.gemini-composer .gemini-council-button:disabled{opacity:.5;cursor:wait}
