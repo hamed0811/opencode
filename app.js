@@ -501,6 +501,263 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
   } catch (error) { showConnectorOutput('خطا: ' + (error.message || 'connector_operation_failed')); }
   finally { button.disabled = false; }
 }));
+
+const omniSetup = document.getElementById('omniSetup');
+const omniApiKey = document.getElementById('omniApiKey');
+const omniStatus = document.getElementById('omniStatus');
+const omniModel = document.getElementById('omniModel');
+const omniModelHint = document.getElementById('omniModelHint');
+const workspaceRunSelect = document.getElementById('workspaceRunSelect');
+const workspaceResume = document.getElementById('workspaceResume');
+const workspacePrompt = document.getElementById('workspacePrompt');
+const liveAgentBoard = document.getElementById('liveAgentBoard');
+const liveEventTimeline = document.getElementById('liveEventTimeline');
+const workspaceMemory = document.getElementById('workspaceMemory');
+const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
+let activeRunId = null;
+let omniConfigured = false;
+let liveEvents = [];
+
+function setOmniStatus(ready, text) {
+  omniConfigured = Boolean(ready);
+  omniStatus.textContent = text || (ready ? 'متصل' : 'نیازمند کلید');
+  omniStatus.classList.toggle('is-ready', omniConfigured);
+  document.getElementById('workspaceStart').disabled = !omniConfigured;
+  document.getElementById('omniRefreshModels').disabled = !omniConfigured;
+}
+function renderLiveAgents() {
+  liveAgentBoard.innerHTML = '';
+  for (const agent of agentRuntimeState.values()) {
+    const card = document.createElement('article');
+    card.className = 'live-agent-card' + (agent.statusCls === 'active-status' ? ' is-running' : agent.statusCls === 'done-status' ? ' is-done' : agent.statusCls === 'error-status' ? ' is-error' : '');
+    const name = document.createElement('strong'); name.textContent = agent.name;
+    const role = document.createElement('span'); role.textContent = agent.role;
+    const state = document.createElement('span'); state.className = 'agent-live-state'; state.textContent = agent.status;
+    card.append(name, role, state);
+    liveAgentBoard.append(card);
+  }
+  renderAgents();
+}
+function addLiveEvent(event) {
+  const item = document.createElement('article');
+  item.className = 'live-event';
+  const head = document.createElement('div'); head.className = 'live-event-head';
+  const title = document.createElement('strong');
+  const route = document.createElement('div'); route.className = 'live-event-route';
+  const time = document.createElement('span');
+  const payload = event.payload || {};
+  const labels = {
+    run_created: 'کار جدید ایجاد شد', run_resumed: 'ادامه کار', agent_started: 'شروع فعالیت',
+    agent_message: 'پیام بین ایجنت‌ها', agent_completed: 'مرحله تکمیل شد',
+    synthesis_started: 'شروع جمع‌بندی', run_completed: 'کار تکمیل شد', run_paused: 'کار متوقف شد'
+  };
+  title.textContent = labels[event.type] || event.type;
+  route.textContent = payload.fromName ? payload.fromName + '  ←  ' + (payload.to || 'تیم') : payload.agentName || payload.stage || '';
+  time.textContent = new Date(event.timestamp || Date.now()).toLocaleTimeString('fa-IR');
+  head.append(title, time);
+  item.append(head);
+  if (route.textContent) item.append(route);
+  if (payload.text || payload.task || payload.error) {
+    const body = document.createElement('div');
+    body.className = 'live-event-body';
+    body.textContent = payload.text || payload.task || payload.error;
+    if (body.textContent.length > 1800) {
+      body.classList.add('collapsed');
+      const toggle = document.createElement('button'); toggle.className = 'live-event-toggle'; toggle.textContent = 'نمایش کامل پیام';
+      toggle.addEventListener('click', () => { const collapsed = body.classList.toggle('collapsed'); toggle.textContent = collapsed ? 'نمایش کامل پیام' : 'بستن پیام'; });
+      item.append(body, toggle);
+    } else item.append(body);
+  }
+  liveEventTimeline.append(item);
+  liveEventTimeline.scrollTop = liveEventTimeline.scrollHeight;
+  document.getElementById('omniEventCount').textContent = toPersianDigits(liveEvents.length) + ' رویداد';
+}
+function resetLiveRun() {
+  liveEvents = [];
+  liveEventTimeline.innerHTML = '';
+  for (const agent of agentRuntimeState.values()) {
+    agent.status = 'آماده'; agent.statusCls = '';
+  }
+  renderLiveAgents();
+}
+function applyCouncilEvent(event) {
+  if (!event) return;
+  if (event.type === 'run_created') {
+    activeRunId = event.runId;
+    document.getElementById('omniRunState').textContent = 'در حال اجرا';
+  }
+  if (event.type === 'run_resumed') document.getElementById('omniRunState').textContent = 'ادامه کار';
+  if (event.type === 'agent_started') {
+    const agent = agentRuntimeState.get(event.payload.agentId);
+    if (agent) { agent.status = 'در حال فعالیت'; agent.statusCls = 'active-status'; }
+  }
+  if (event.type === 'agent_completed') {
+    const agent = agentRuntimeState.get(event.payload.agentId);
+    if (agent) { agent.status = 'مرحله تکمیل شد'; agent.statusCls = 'done-status'; }
+  }
+  if (event.type === 'agent_message' && event.payload.from === 'builder') {
+    const agent = agentRuntimeState.get('builder');
+    if (agent) { agent.status = 'تحویل گزارش'; agent.statusCls = 'done-status'; }
+  }
+  if (event.type === 'run_paused') {
+    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+    workspaceResume.disabled = false;
+  }
+  if (event.type === 'run_completed') {
+    document.getElementById('omniRunState').textContent = 'تکمیل شد';
+    workspaceResume.disabled = true;
+  }
+  liveEvents.push(event);
+  addLiveEvent(event);
+  renderLiveAgents();
+}
+async function refreshWorkspaceRuns(selectRunId = null) {
+  if (!window.councilCompanion?.listWorkspaceRuns) return;
+  const response = await window.councilCompanion.listWorkspaceRuns();
+  if (!response?.ok) return;
+  const runs = response.runs || [];
+  workspaceRunSelect.innerHTML = '';
+  if (!runs.length) {
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'هنوز کاری ثبت نشده است'; workspaceRunSelect.append(option);
+    workspaceResume.disabled = true;
+    return;
+  }
+  for (const run of runs) {
+    const option = document.createElement('option');
+    option.value = run.id;
+    option.textContent = (run.status === 'completed' ? '✓ ' : run.status === 'paused' ? 'Ⅱ ' : '◷ ') + String(run.task || '').slice(0, 90);
+    workspaceRunSelect.append(option);
+  }
+  const chosen = selectRunId || activeRunId || runs[0].id;
+  workspaceRunSelect.value = chosen;
+  await loadWorkspaceRun(chosen);
+}
+async function loadWorkspaceRun(runId) {
+  if (!runId || !window.councilCompanion?.getWorkspaceRun) return;
+  const response = await window.councilCompanion.getWorkspaceRun(runId);
+  if (!response?.ok || !response.run) return;
+  const run = response.run;
+  activeRunId = run.id;
+  resetLiveRun();
+  const events = await window.councilCompanion.getWorkspaceEvents(run.id);
+  if (events?.ok) for (const event of events.events || []) applyCouncilEvent(event);
+  if (run.status === 'paused') {
+    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+    workspaceResume.disabled = false;
+  } else if (run.status === 'completed') {
+    document.getElementById('omniRunState').textContent = 'تکمیل شد';
+    workspaceResume.disabled = true;
+  } else {
+    document.getElementById('omniRunState').textContent = run.status === 'running' ? 'در حال اجرا' : 'آماده';
+    workspaceResume.disabled = run.status === 'running';
+  }
+  if (run.model) {
+    const exists = [...omniModel.options].some(option => option.value === run.model);
+    if (exists) omniModel.value = run.model;
+  }
+}
+async function refreshOmniModels() {
+  if (!window.councilCompanion?.listOmniRouteModels) return;
+  const button = document.getElementById('omniRefreshModels');
+  button.disabled = true; button.textContent = 'در حال دریافت…';
+  try {
+    const response = await window.councilCompanion.listOmniRouteModels();
+    if (!response?.ok) throw new Error(response?.error || 'omniroute_models_failed');
+    const current = omniModel.value || 'auto';
+    const models = response.result?.models || [];
+    omniModel.innerHTML = '';
+    const auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = 'auto (انتخاب خودکار)'; omniModel.append(auto);
+    for (const model of models) {
+      const option = document.createElement('option'); option.value = model.id; option.textContent = model.id; omniModel.append(option);
+    }
+    omniModel.value = [...omniModel.options].some(option => option.value === current) ? current : (models[0]?.id || 'auto');
+    omniModel.disabled = false;
+    omniModelHint.textContent = toPersianDigits(models.length) + ' مدل از OmniRoute دریافت شد.';
+    showToast('فهرست مدل‌های OmniRoute به‌روز شد.');
+  } catch (error) {
+    omniModelHint.textContent = error.message || 'خطا در دریافت مدل‌ها';
+    showToast('دریافت مدل‌ها ناموفق بود: ' + (error.message || 'unknown'));
+  } finally { button.disabled = !omniConfigured; button.textContent = 'بارگذاری مدل‌ها'; }
+}
+async function loadOmniStatus() {
+  if (!window.councilCompanion?.getOmniRouteStatus) { setOmniStatus(false, 'فقط نسخه دسکتاپ'); return; }
+  const response = await window.councilCompanion.getOmniRouteStatus();
+  if (!response?.ok) { setOmniStatus(false, 'وضعیت نامشخص'); return; }
+  setOmniStatus(response.result.configured && response.result.secureStorage, response.result.configured ? 'کلید ذخیره شده' : 'نیازمند کلید');
+  if (response.result.configured && response.result.secureStorage) await refreshOmniModels();
+}
+omniSetup.addEventListener('submit', async event => {
+  event.preventDefault();
+  const key = omniApiKey.value.trim();
+  if (!key) { omniApiKey.focus(); return; }
+  const button = document.getElementById('omniSaveKey');
+  button.disabled = true; button.textContent = 'در حال ذخیره…';
+  try {
+    const response = await window.councilCompanion.saveOmniRouteKey({ apiKey: key, model: omniModel.value || 'auto' });
+    if (!response?.ok) throw new Error(response?.error || 'omniroute_key_save_failed');
+    omniApiKey.value = '';
+    setOmniStatus(true, 'کلید رمزگذاری شد');
+    await refreshOmniModels();
+    showToast('کلید OmniRoute در حافظه امن ذخیره شد.');
+  } catch (error) {
+    showToast('اتصال OmniRoute انجام نشد: ' + (error.message || 'unknown'));
+  } finally { button.disabled = false; button.textContent = 'ذخیره امن و اتصال'; }
+});
+document.getElementById('omniRefreshModels').addEventListener('click', refreshOmniModels);
+document.getElementById('workspaceStart').addEventListener('click', async event => {
+  event.preventDefault();
+  const task = workspacePrompt.value.trim();
+  if (!task) { workspacePrompt.focus(); showToast('ابتدا هدف کار را بنویسید.'); return; }
+  const button = document.getElementById('workspaceStart');
+  button.disabled = true; button.textContent = 'در حال اجرای شورا…';
+  resetLiveRun();
+  document.getElementById('omniRunState').textContent = 'در حال اجرا';
+  try {
+    const response = await window.councilCompanion.runCouncilTask({ task, model: omniModel.value || 'auto', projectId: 'default' });
+    if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
+    activeRunId = response.result.id;
+    workspacePrompt.value = '';
+    await refreshWorkspaceRuns(activeRunId);
+    showToast('کار تکمیل شد و حافظه پروژه ذخیره شد.');
+  } catch (error) {
+    showToast('اجرای شورا متوقف شد: ' + (error.message || 'unknown'));
+    await refreshWorkspaceRuns(activeRunId);
+  } finally { button.disabled = !omniConfigured; button.textContent = 'شروع کار با شورا'; }
+});
+document.getElementById('workspaceComposer').addEventListener('submit', event => { event.preventDefault(); document.getElementById('workspaceStart').click(); });
+workspaceResume.addEventListener('click', async () => {
+  const runId = workspaceRunSelect.value;
+  if (!runId) return;
+  const button = workspaceResume;
+  button.disabled = true; button.textContent = 'در حال ادامه…';
+  try {
+    const response = await window.councilCompanion.resumeCouncilTask({ runId, model: omniModel.value || 'auto', projectId: 'default' });
+    if (!response?.ok) throw new Error(response?.error || 'council_resume_failed');
+    await refreshWorkspaceRuns(runId);
+    showToast('کار با مدل انتخاب‌شده ادامه یافت.');
+  } catch (error) {
+    showToast('ادامه کار ناموفق بود: ' + (error.message || 'unknown'));
+    await refreshWorkspaceRuns(runId);
+  } finally { button.disabled = false; button.textContent = 'ادامه با مدل فعال'; }
+});
+workspaceRunSelect.addEventListener('change', () => loadWorkspaceRun(workspaceRunSelect.value));
+document.getElementById('workspaceMemoryBtn').addEventListener('click', async () => {
+  const response = await window.councilCompanion.getWorkspaceMemory();
+  if (!response?.ok) { showToast('خواندن حافظه پروژه ناموفق بود.'); return; }
+  workspaceMemory.textContent = response.memory || 'هنوز حافظه‌ای برای این پروژه ثبت نشده است.';
+  workspaceMemory.hidden = !workspaceMemory.hidden;
+});
+if (window.councilCompanion?.onCouncilEvent) {
+  window.councilCompanion.onCouncilEvent(event => {
+    if (event.runId !== activeRunId && event.type !== 'run_created') return;
+    applyCouncilEvent(event);
+    if (event.type === 'run_created') activeRunId = event.runId;
+    if (event.type === 'run_completed' || event.type === 'run_paused') refreshWorkspaceRuns(activeRunId);
+  });
+}
+loadOmniStatus();
+refreshWorkspaceRuns();
+
 refreshConnectors();
 
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
