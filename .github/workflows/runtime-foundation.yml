@@ -24,3 +24,12 @@ jobs:
         run: node --check runtime/providers/gemini-rest.cjs && node --check runtime/providers/omniroute.cjs && node --check runtime/workspace-store.cjs && node --check runtime/connectors/connector-host.cjs && node --check runtime/connectors/instagram.cjs && node --check runtime/connectors/notion.cjs && node --check runtime/connectors/github.cjs && node --check runtime/connectors/mcp-http.cjs && node --check runtime/orchestrator.cjs && node --check desktop/secret-vault.cjs
       - name: Run runtime foundation tests
         run: npm test
+      - name: Build unpacked Windows desktop app
+        if: runner.os == 'Windows'
+        run: npm install --no-audit --no-fund && npm run desktop:dir
+      - name: Upload Windows desktop build
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: council-room-windows-x64
+          path: dist/win-unpacked/
