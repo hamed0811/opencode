@@ -71,7 +71,7 @@
           </section>
 
           <section class="connectors-workspace panel" id="connectorsWorkspace">
-            <div class="connectors-head"><div><div class="eyebrow">اتصال به سرویس‌ها</div><h3>کانکتورها <span id="connectorCount">۳</span></h3><p>هر سرویس دسترسی مستقل دارد. عملیات حساس فقط پس از تأیید شما اجرا می‌شود.</p></div><span class="connectors-symbol">⌘</span></div>
+            <div class="connectors-head"><div><div class="eyebrow">اتصال به سرویس‌ها</div><h3>کانکتورها <span id="connectorCount">۴</span></h3><p>هر سرویس دسترسی مستقل دارد. عملیات حساس فقط پس از تأیید شما اجرا می‌شود.</p></div><span class="connectors-symbol">⌘</span></div>
             <div class="connector-grid">
               <article class="connector-card" data-connector="instagram">
                 <div class="connector-card-head"><span class="connector-brand instagram-brand">◎</span><div><strong>Instagram</strong><small>پروفایل، پست‌ها و انتشار تصویر</small></div><span class="connector-state" id="instagramState">قطع</span></div>
@@ -86,6 +86,14 @@
                 <div class="connector-actions"><button data-connect="notion">اتصال امن</button><button data-test="notion">آزمایش</button><button data-disconnect="notion" class="connector-quiet">قطع</button></div>
                 <div class="connector-detail" id="notionDetail">صفحات موردنیاز را در Notion به Integration متصل کنید.</div>
                 <div class="connector-inline"><input id="notionQuery" type="text" placeholder="عبارت جست‌وجو" /><button data-action="notion:search">جست‌وجو</button></div>
+              </article>
+              <article class="connector-card" data-connector="mcp-server">
+                <div class="connector-card-head"><span class="connector-brand mcp-brand">M</span><div><strong>MCP Server</strong><small>اتصال به ابزارهای خارجی</small></div><span class="connector-state" id="mcp-serverState">قطع</span></div>
+                <label for="mcpServerUrl">نشانی HTTPS سرور MCP</label><input id="mcpServerUrl" type="url" placeholder="https://mcp.example.com/mcp" autocomplete="off" />
+                <label for="mcpToken">Bearer Token (اختیاری)</label><input id="mcpToken" type="password" placeholder="توکن دسترسی" autocomplete="new-password" />
+                <div class="connector-actions"><button data-connect="mcp-server">اتصال امن</button><button data-test="mcp-server">آزمایش</button><button data-disconnect="mcp-server" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="mcp-serverDetail">ابزارهای سرور فهرست می‌شوند. اجرای هر ابزار نیازمند تأیید شماست.</div>
+                <div class="connector-inline"><button data-action="mcp-server:list_tools">فهرست ابزارها</button><input id="mcpToolName" type="text" placeholder="نام ابزار MCP" /><input id="mcpToolArgs" type="text" placeholder='JSON arguments: {"query":"..."}' /><button data-action="mcp-server:call_tool" class="connector-publish">درخواست اجرا</button></div>
               </article>
               <article class="connector-card" data-connector="github">
                 <div class="connector-card-head"><span class="connector-brand github-brand">⌘</span><div><strong>GitHub</strong><small>نمایش مخزن‌های حساب</small></div><span class="connector-state" id="githubState">قطع</span></div>
