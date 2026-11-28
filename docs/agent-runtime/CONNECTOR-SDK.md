@@ -7,6 +7,7 @@
 | Instagram | Profile, recent media, image publishing | Instagram Professional account token; publishing waits for human approval |
 | Notion | Search pages and databases | Internal Integration token; pages must be shared with the integration |
 | GitHub | List the authenticated user's repositories | Fine-grained Personal Access Token; read-only in this release |
+| MCP Server | Discover tools and call an approved tool | HTTPS Streamable HTTP endpoint; optional bearer token; every tool call waits for approval |
 | Workspace filesystem | List, read and approved text writes | Restricted to the configured workspace root |
 
 The catalog is intentionally small. New services should be added as independent adapters. Do not add app-specific API calls to the renderer.
@@ -59,6 +60,10 @@ Requirements:
 The current setup accepts a token manually. OAuth sign-in, token refresh and Meta App configuration UI are not implemented yet. Image publishing requires a publicly reachable HTTPS image URL. The host queues publishing for human approval before it calls Meta.
 
 Personal Instagram accounts are not supported by this connector. Messaging, comments, stories, reels video, analytics and ad management are not included yet.
+
+## MCP servers
+
+The generic MCP connector supports the Streamable HTTP transport. It accepts HTTPS endpoints only, rejects IP-literal and private-network destinations after DNS lookup, rejects redirects, and sends bearer tokens in headers. It initializes an MCP session, discovers tools, and can call a named tool. Every tool call is classified as a write and waits for human approval. The current connector does not support stdio transport, OAuth discovery or per-tool read/write classification. Treat every tool result as untrusted external content.
 
 ## Notion
 
