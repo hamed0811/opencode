@@ -20,7 +20,7 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 ## Additional desktop tools
 
 - Local Ollama discovery and chat use the native Ollama API at http://127.0.0.1:11434. Ollama URLs are restricted to loopback addresses. Select Ollama as the council provider and choose one of the discovered local models to run the five-stage workflow without OmniRoute.
-- Export actions create XLSX, DOCX and PDF files from the actual reports of the selected council run. Excel output includes a summary sheet and an agent-report sheet. Word and PDF output include the task and stage reports. PDFKit's default fonts do not provide full Persian shaping and right-to-left layout; use DOCX or XLSX for Persian reports until a suitable PDF font and RTL shaping layer are added.
+- Export actions create XLSX, DOCX and PDF files from the actual reports of the selected council run. Excel output includes a summary sheet and an agent-report sheet. Word and PDF output include the task and stage reports. PDF reports use bidi-shaper for Arabic/Persian glyph shaping and Unicode bidirectional ordering. On Windows, Tahoma/Arial system fonts are detected automatically. If no supported font is found, set COUNCIL_PDF_FONT to a TTF font that supports Arabic presentation forms. Visual output still requires Windows PDF review with mixed Persian/Latin fixtures.
 - The user can configure a self-hosted Browser Worker URL. The connection checks Worker health and capabilities and stores its token in the encrypted vault. This does not yet execute browser actions or provide an OS-level sandbox. Do not treat it as an isolated browser service.
 
 ## Connect a model provider
