@@ -514,7 +514,7 @@ const liveAgentBoard = document.getElementById('liveAgentBoard');
 const liveEventTimeline = document.getElementById('liveEventTimeline');
 const workspaceMemory = document.getElementById('workspaceMemory');
 const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
-let activeRunId = null;\nlet runClockActive = false;
+let activeRunId = null;
 let runClockActive = false;
 let omniConfigured = false;
 let liveEvents = [];
