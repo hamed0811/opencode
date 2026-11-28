@@ -515,14 +515,27 @@ const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]))
 let activeRunId = null;
 let runClockActive = false;
 let omniConfigured = false;
+let ollamaConfigured = false;
 let liveEvents = [];
 
+function selectedCouncilSettings() {
+  const provider = document.getElementById('agentProvider').value;
+  const localModel = document.getElementById('ollamaModels')?.value || '';
+  return { provider, model: provider === 'ollama' ? localModel : (omniModel.value || 'auto') };
+}
+function updateCouncilAvailability() {
+  const local = document.getElementById('agentProvider')?.value === 'ollama';
+  document.getElementById('workspaceStart').disabled = local ? !ollamaConfigured : !omniConfigured;
+  omniModel.disabled = local || !omniConfigured;
+  document.getElementById('omniRefreshModels').disabled = local || !omniConfigured;
+  const localModels = document.getElementById('ollamaModels');
+  if (localModels) localModels.disabled = !local || !ollamaConfigured;
+}
 function setOmniStatus(ready, text) {
   omniConfigured = Boolean(ready);
   omniStatus.textContent = text || (ready ? 'متصل' : 'نیازمند کلید');
   omniStatus.classList.toggle('is-ready', omniConfigured);
-  document.getElementById('workspaceStart').disabled = !omniConfigured;
-  document.getElementById('omniRefreshModels').disabled = !omniConfigured;
+  updateCouncilAvailability();
 }
 function renderLiveAgents() {
   liveAgentBoard.innerHTML = '';
@@ -670,10 +683,18 @@ async function loadWorkspaceRun(runId) {
     document.getElementById('omniRunState').textContent = run.status === 'running' ? 'در حال اجرا' : 'آماده';
     workspaceResume.disabled = run.status === 'running';
   }
-  if (run.model) {
+  const providerSelect = document.getElementById('agentProvider');
+  providerSelect.value = run.provider === 'ollama' ? 'ollama' : 'omniroute';
+  if (run.provider === 'ollama') {
+    if (ollamaConfigured) {
+      await loadOllamaModels();
+      if ([...ollamaModelsSelect.options].some(option => option.value === run.model)) ollamaModelsSelect.value = run.model;
+    }
+  } else if (run.model) {
     const exists = [...omniModel.options].some(option => option.value === run.model);
     if (exists) omniModel.value = run.model;
   }
+  updateCouncilAvailability();
 }
 async function refreshOmniModels() {
   if (!window.councilCompanion?.listOmniRouteModels) return;
@@ -735,7 +756,7 @@ document.getElementById('workspaceStart').addEventListener('click', async event 
   resetLiveRun();
   document.getElementById('omniRunState').textContent = 'در حال اجرا';
   try {
-    const response = await window.councilCompanion.runCouncilTask({ task, model: omniModel.value || 'auto', projectId: 'default' });
+    const response = await window.councilCompanion.runCouncilTask({ task, ...selectedCouncilSettings(), projectId: 'default' });
     if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
     activeRunId = response.result.id;
     workspacePrompt.value = '';
@@ -744,7 +765,7 @@ document.getElementById('workspaceStart').addEventListener('click', async event 
   } catch (error) {
     showToast('اجرای شورا متوقف شد: ' + (error.message || 'unknown'));
     await refreshWorkspaceRuns(activeRunId);
-  } finally { button.disabled = !omniConfigured; button.textContent = 'شروع کار با شورا'; }
+  } finally { updateCouncilAvailability(); button.textContent = 'شروع کار با شورا'; }
 });
 document.getElementById('workspaceComposer').addEventListener('submit', event => { event.preventDefault(); document.getElementById('workspaceStart').click(); });
 workspaceResume.addEventListener('click', async () => {
@@ -753,7 +774,7 @@ workspaceResume.addEventListener('click', async () => {
   const button = workspaceResume;
   button.disabled = true; button.textContent = 'در حال ادامه…';
   try {
-    const response = await window.councilCompanion.resumeCouncilTask({ runId, model: omniModel.value || 'auto', projectId: 'default' });
+    const response = await window.councilCompanion.resumeCouncilTask({ runId, ...selectedCouncilSettings(), projectId: 'default' });
     if (!response?.ok) throw new Error(response?.error || 'council_resume_failed');
     await refreshWorkspaceRuns(runId);
     showToast('کار با مدل انتخاب‌شده ادامه یافت.');
@@ -787,8 +808,39 @@ let seconds = 0;
 setInterval(() => { if (runClockActive) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
 
 const ollamaUrlInput=document.getElementById('ollamaUrl'),ollamaConnectBtn=document.getElementById('ollamaConnect'),ollamaState=document.getElementById('ollamaState'),ollamaModelsSelect=document.getElementById('ollamaModels');
-async function loadOllamaModels(){const res=await window.councilCompanion.listOllamaModels();if(!res?.ok)throw new Error(res.error||'ollama_models_failed');ollamaModelsSelect.innerHTML=res.result.models.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.id)+'</option>').join('');}
-ollamaConnectBtn.addEventListener('click',async()=>{ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';try{const res=await window.councilCompanion.connectOllama({baseUrl:ollamaUrlInput.value,model:''});if(!res?.ok)throw new Error(res.error);await loadOllamaModels();ollamaState.textContent='متصل؛ '+res.result.modelsAvailable+' مدل شناسایی شد';}catch(e){ollamaState.textContent='خطا: '+e.message;}finally{ollamaConnectBtn.disabled=false;}});
+async function loadOllamaModels(){
+ const res=await window.councilCompanion.listOllamaModels();
+ if(!res?.ok)throw new Error(res.error||'ollama_models_failed');
+ const current=ollamaModelsSelect.value;
+ ollamaModelsSelect.innerHTML='';
+ for(const model of res.result.models){const option=document.createElement('option');option.value=model.id;option.textContent=model.id;ollamaModelsSelect.append(option);}
+ if([...ollamaModelsSelect.options].some(option=>option.value===current))ollamaModelsSelect.value=current;
+ if(!ollamaModelsSelect.options.length)throw new Error('ollama_no_models_found');
+}
+async function restoreOllamaConnection(){
+ try{
+  const status=await window.councilCompanion.ollamaStatus();
+  if(!status?.ok)return;
+  ollamaConfigured=true;ollamaUrlInput.value=status.config.baseUrl||ollamaUrlInput.value;
+  await loadOllamaModels();
+  if(status.config.model&&[...ollamaModelsSelect.options].some(option=>option.value===status.config.model))ollamaModelsSelect.value=status.config.model;
+  ollamaState.textContent='متصل؛ '+ollamaModelsSelect.options.length+' مدل در دسترس است';
+ }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
+ finally{updateCouncilAvailability();}
+}
+document.getElementById('agentProvider').addEventListener('change',updateCouncilAvailability);
+ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
+ollamaConnectBtn.addEventListener('click',async()=>{
+ ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
+ try{
+  const res=await window.councilCompanion.connectOllama({baseUrl:ollamaUrlInput.value,model:ollamaModelsSelect.value||''});
+  if(!res?.ok)throw new Error(res.error);
+  ollamaConfigured=true;await loadOllamaModels();
+  ollamaState.textContent='متصل؛ '+res.result.modelsAvailable+' مدل شناسایی شد';
+ }catch(e){ollamaConfigured=false;ollamaState.textContent='خطا: '+e.message;}
+ finally{ollamaConnectBtn.disabled=false;updateCouncilAvailability();}
+});
+restoreOllamaConnection();
 async function exportExample(type){const payload={type,name:'Council-Room-'+type,data:type==='xlsx'?{sheets:[{name:'Data',columns:[{header:'عنوان',key:'title',width:30},{header:'مقدار',key:'value',width:20}],rows:[['نمونه',1]]}]}:{title:'Council Room',paragraphs:['این فایل نمونه توسط Council Room ساخته شده است.','ایجنت‌ها می‌توانند با ابزار خروجی فایل، گزارش‌های خود را تحویل دهند.']}};const res=await window.councilCompanion.exportArtifact(payload);if(!res?.ok)throw new Error(res.error||'export_failed');document.getElementById('exportState').textContent=res.result.canceled?'لغو شد':'فایل ساخته شد: '+res.result.file;}
 for(const [id,type] of [['exportSampleXlsx','xlsx'],['exportSampleDocx','docx'],['exportSamplePdf','pdf']])document.getElementById(id).addEventListener('click',async()=>{try{await exportExample(type);}catch(e){document.getElementById('exportState').textContent='خطا: '+e.message;}});
 document.getElementById('browserWorkerConnect').addEventListener('click',async()=>{const btn=document.getElementById('browserWorkerConnect'),state=document.getElementById('browserWorkerState');btn.disabled=true;state.textContent='در حال بررسی Worker…';try{const res=await window.councilCompanion.connectCloudBrowser({baseUrl:document.getElementById('browserWorkerUrl').value,token:document.getElementById('browserWorkerToken').value});if(!res?.ok)throw new Error(res.error);state.textContent='اتصال بررسی شد؛ قابلیت‌ها: '+JSON.stringify(res.result.capabilities).slice(0,400);}catch(e){state.textContent='خطا: '+e.message;}finally{btn.disabled=false;}});
