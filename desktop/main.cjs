@@ -90,9 +90,23 @@ function createWorkspaceCouncil() {
   });
 }
 
-async function runCouncilTask(payload = {}) {\n  if (activeProjectRun) throw new Error('project_run_already_active');\n  activeProjectRun = true;\n  try {\n    const model = String(payload.model || OMNIROUTE_MODEL).trim();\n    return await createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });\n  } finally { activeProjectRun = false; }\n}
+async function runCouncilTask(payload = {}) {
+  if (activeProjectRun) throw new Error('project_run_already_active');
+  activeProjectRun = true;
+  try {
+    const model = String(payload.model || OMNIROUTE_MODEL).trim();
+    return await createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });
+  } finally { activeProjectRun = false; }
+}
 
-async function resumeCouncilTask(payload = {}) {\n  if (activeProjectRun) throw new Error('project_run_already_active');\n  activeProjectRun = true;\n  try {\n    const model = String(payload.model || OMNIROUTE_MODEL).trim();\n    return await createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });\n  } finally { activeProjectRun = false; }\n}
+async function resumeCouncilTask(payload = {}) {
+  if (activeProjectRun) throw new Error('project_run_already_active');
+  activeProjectRun = true;
+  try {
+    const model = String(payload.model || OMNIROUTE_MODEL).trim();
+    return await createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });
+  } finally { activeProjectRun = false; }
+}
 
 async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
