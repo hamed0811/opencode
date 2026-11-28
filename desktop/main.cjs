@@ -53,9 +53,10 @@ async function saveOmniRouteKey(payload = {}) {
   const apiKey = String(payload.apiKey || '').trim();
   const baseUrl = String(payload.baseUrl || OMNIROUTE_BASE_URL).trim();
   const model = String(payload.model || OMNIROUTE_MODEL).trim();
-  createOmniRouteClient({ apiKey, baseUrl, model });
+  const client = createOmniRouteClient({ apiKey, baseUrl, model });
+  const health = await client.healthCheck();
   await secretVault.set('provider:omniroute', { apiKey, baseUrl, model });
-  return { configured: true, baseUrl, model };
+  return { configured: true, baseUrl, model, modelsAvailable: health.models || 0 };
 }
 
 async function getOmniRouteStatus() {
@@ -183,6 +184,7 @@ function createWindow() {
 app.whenReady().then(() => {
   secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
   workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
+  await workspaceStore.recoverInterruptedRuns('default');
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
   connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
