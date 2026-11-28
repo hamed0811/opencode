@@ -4,9 +4,39 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { runOpenCodePrompt } = require('./opencode-runner.cjs');
 const { createOpenAICompatibleProvider } = require('../runtime/providers/openai-compatible.cjs');
+const { createGeminiClient, DEFAULT_MODEL: GEMINI_MODEL_DEFAULT } = require('../runtime/providers/gemini-rest.cjs');
 
 let mainWindow;
 let tray;
+
+const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
+
+async function readGeminiKey() {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('secure_storage_unavailable');
+  try {
+    return safeStorage.decryptString(await fs.readFile(GEMINI_KEY_FILE()));
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+async function saveGeminiKey(value) {
+  const key = String(value || '').trim();
+  if (key.length < 20 || key.length > 512) throw new Error('invalid_gemini_api_key');
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('secure_storage_unavailable');
+  await fs.mkdir(app.getPath('userData'), { recursive: true });
+  await fs.writeFile(GEMINI_KEY_FILE(), safeStorage.encryptString(key), { mode: 0o600 });
+  return { configured: true };
+}
+
+async function geminiChat(payload = {}) {
+  const key = await readGeminiKey();
+  if (!key) throw new Error('gemini_api_key_missing');
+  const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
+  return createGeminiClient({ apiKey: key }).generateContent(payload.messages, model);
+}
+
 
 const candidates = [
   { id: 'opencode', name: 'OpenCode', commands: ['opencode'] },
