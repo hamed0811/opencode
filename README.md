@@ -11,11 +11,13 @@ The desktop UI is still a prototype. Runtime foundation modules are implemented 
 - Agent run lifecycle with planning, execution, review, cancellation and event traces.
 - Optional append-only JSONL event storage with basic secret-field redaction.
 - Bounded task pool with configurable concurrency (1–64).
-- Provider registry and OpenAI-compatible adapter.
+- Provider registry with OpenAI-compatible and native Gemini REST adapters.
+- Gemini BYOK chat with Electron safeStorage encryption and a parallel three-agent council run.
 - Provider model discovery and chat completion using API keys from environment variables.
 - Desktop provider health-check IPC with a host allowlist and fixed secret-name mapping.
 - Skill manifest registry. Skills provide instructions and capability declarations; they do not execute code.
-- Connector manifest registry with host-issued approval tokens for non-read operations.
+- Connector host with encrypted credentials, fixed service origins, read scopes and one-time human approvals for external writes.
+- Instagram profile/media reads and approval-gated image publishing; Notion page search; GitHub repository listing.
 - Confined workspace filesystem connector for directory listing, text reads and approved writes.
 - English and Persian locale bundles with RTL metadata.
 
@@ -36,13 +38,13 @@ $env:OMNIROUTE_API_KEY = "your-key"
 npm run desktop
 ```
 
-OpenAI-compatible gateways such as OmniRoute and OpenRouter can use this adapter. Native Anthropic and Gemini adapters are not included yet.
+OpenAI-compatible gateways such as OmniRoute and OpenRouter can use this adapter. Gemini REST is available. Native Anthropic adapter is not included yet.
 
 ## Security and connector status
 
-The connector registry is a framework, not a set of live integrations. No Gmail, Telegram, GitHub, Discord or other external connector is enabled by default. A trusted desktop/server host must own the approval authority. Do not expose approval tokens to model-generated input.
+The connector host currently includes Instagram, Notion and GitHub adapters. Instagram image publishing is approval-gated. Notion and GitHub are read-only. Gmail, Telegram, Discord, Slack, Calendar, Shopify and a general MCP client are not included yet. A trusted desktop host owns the approval queue. Do not expose approval controls to model-generated input.
 
-The workspace filesystem connector confines paths to its configured root and rejects symlink components. It is not a substitute for OS-level isolation. The current approval mechanism is an in-process prototype. It is not a substitute for a Windows Credential Manager integration or a hardened sandbox.
+The workspace filesystem connector confines paths to its configured root and rejects symlink components. It is not a substitute for OS-level isolation. Connector secrets are encrypted through Electron safeStorage. Pending approvals are in memory and expire after five minutes. OAuth sign-in, token refresh, persistent approvals, Windows Credential Manager integration and a hardened sandbox are not included yet.
 
 ## Tests
 
@@ -55,13 +57,16 @@ GitHub Actions runs the runtime test suite on Ubuntu and Windows with Node.js 22
 
 ## Remaining work
 
-- The desktop UI can test configured OpenAI-compatible provider endpoints. Runtime agent and skill controls still need UI integration.
-- Add native provider adapters and real user-configured provider smoke tests.
+- The desktop UI includes Gemini chat, a parallel three-agent council action and a connector center. The original roster and discussion timeline still contain demo content.
+- Add the native Anthropic adapter and real user-configured provider smoke tests.
 - Implement durable run/event storage.
-- Add the GitHub connector. Workspace filesystem access is implemented with path confinement, but it is not an OS sandbox.
+- Expand connectors and add OAuth, token refresh and a general MCP client. Workspace filesystem access is implemented with path confinement, but it is not an OS sandbox.
 - Add OAuth and secure OS credential storage.
 - Add sandboxed tool execution and audit logs.
 - Replace mock UI states and actions with real runtime events and approvals.
 - Add packaged Windows desktop smoke tests and load/failure-recovery tests.
 
 See `docs/agent-runtime` for architecture, connector roadmap and localization requirements.
+
+
+Connector setup, supported operations and the security model are documented in `docs/agent-runtime/CONNECTOR-SDK.md`. The multi-agent workspace product direction is documented in `docs/agent-runtime/MUSE-INSPIRED-UX.md`.
