@@ -26,6 +26,7 @@ function createCouncilOrchestrator(options = {}) {
   if (!options.store || typeof options.store.saveRun !== 'function') throw new TypeError('orchestrator_store_required');
   const agents = new Map((options.agents || DEFAULT_AGENTS).map(agent => [agent.id, agent]));
   const emitter = new EventEmitter();
+  const activeRuns = new Set();
   const projectId = options.projectId || 'default';
 
   async function emit(snapshot, type, payload = {}) {
@@ -94,6 +95,8 @@ function createCouncilOrchestrator(options = {}) {
   }
 
   async function continueRun(snapshot, settings = {}) {
+    if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
+    activeRuns.add(snapshot.id);
     const model = String(settings.model || snapshot.model || '').trim();
     if (!model) throw new TypeError('orchestrator_model_required');
     snapshot.model = model;
@@ -159,6 +162,8 @@ function createCouncilOrchestrator(options = {}) {
       await emit(snapshot, 'run_paused', { stage: snapshot.failedStage, error: snapshot.lastError, canResume: true });
       await persist(snapshot);
       throw error;
+    } finally {
+      activeRuns.delete(snapshot.id);
     }
   }
 
