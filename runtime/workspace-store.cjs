@@ -4,7 +4,29 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-function sanitizeText(value) {\n  return String(value || '')\n    .replace(/\\bsk-[A-Za-z0-9._-]{12,}\\b/g, '[REDACTED_API_KEY]')\n    .replace(/\\bAIza[0-9A-Za-z_-]{20,}\\b/g, '[REDACTED_API_KEY]')\n    .replace(/\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/\\bgithub_pat_[A-Za-z0-9_]{20,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/\\bxox[baprs]-[A-Za-z0-9-]{15,}\\b/g, '[REDACTED_TOKEN]')\n    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]{12,}/gi, '$1[REDACTED]');\n}\n\nfunction sanitize(value, key = '') {\n  if (/(api.?key|secret|token|password|authorization|credential)/i.test(key)) return '[REDACTED]';\n  if (typeof value === 'string') return sanitizeText(value);\n  if (Array.isArray(value)) return value.map(item => sanitize(item));\n  if (value && typeof value === 'object') {\n    const output = {};\n    for (const [childKey, child] of Object.entries(value)) output[childKey] = sanitize(child, childKey);\n    return output;\n  }\n  return value;\n}\n\nfunction safeId(value) {
+function sanitizeText(value) {
+  return String(value || '')
+    .replace(/\bsk-[A-Za-z0-9._-]{12,}\b/g, '[REDACTED_API_KEY]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[REDACTED_API_KEY]')
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[REDACTED_TOKEN]')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[REDACTED_TOKEN]')
+    .replace(/\bxox[baprs]-[A-Za-z0-9-]{15,}\b/g, '[REDACTED_TOKEN]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+\/-]{12,}/gi, '$1[REDACTED]');
+}
+
+function sanitize(value, key = '') {
+  if (/(api.?key|secret|token|password|authorization|credential)/i.test(key)) return '[REDACTED]';
+  if (typeof value === 'string') return sanitizeText(value);
+  if (Array.isArray(value)) return value.map(item => sanitize(item));
+  if (value && typeof value === 'object') {
+    const output = {};
+    for (const [childKey, child] of Object.entries(value)) output[childKey] = sanitize(child, childKey);
+    return output;
+  }
+  return value;
+}
+
+function safeId(value) {
   const id = String(value || '').trim();
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id)) throw new TypeError('workspace_id_invalid');
   return id;
@@ -37,11 +59,13 @@ class WorkspaceStore {
   }
 
   async getRun(projectId, runId) {
+    await this.queue;
     try { return JSON.parse(await fs.readFile(this._runPath(projectId, runId), 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return null; throw new Error('workspace_run_unreadable'); }
   }
 
   async listRuns(projectId, limit = 30) {
+    await this.queue;
     const dir = path.join(this._projectDir(projectId), 'runs');
     let names;
     try { names = await fs.readdir(dir); } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
@@ -52,9 +76,9 @@ class WorkspaceStore {
     return rows.filter(Boolean).sort((a, b) => Number(b.updatedAt || b.createdAt) - Number(a.updatedAt || a.createdAt)).slice(0, Math.max(1, Math.min(Number(limit) || 30, 100)));
   }
 
-  async appendEvent(projectId, event) {
-    if (!event || typeof event.runId !== 'string' || typeof event.type !== 'string') throw new TypeError('workspace_event_invalid');
-    const line = JSON.stringify(event) + '\n';
+  appendEvent(projectId, event) {
+    if (!event || typeof event.runId !== 'string' || typeof event.type !== 'string') return Promise.reject(new TypeError('workspace_event_invalid'));
+    const line = JSON.stringify(sanitize(event)) + '\n';
     const filePath = this._eventsPath(projectId);
     this.queue = this.queue.catch(() => {}).then(async () => {
       await fs.mkdir(path.dirname(filePath), { recursive: true });
@@ -81,7 +105,22 @@ class WorkspaceStore {
     return { saved: true, characters: text.length };
   }
 
-  async recoverInterruptedRuns(projectId) {\n    const runs = await this.listRuns(projectId, 100);\n    const recovered = [];\n    for (const run of runs) {\n      if (run.status === 'running' || run.status === 'queued') {\n        run.status = 'paused';\n        run.lastError = 'app_closed_before_run_finished';\n        run.updatedAt = Date.now();\n        await this.saveRun(projectId, run);\n        recovered.push(run.id);\n      }\n    }\n    return recovered;\n  }\n\n  async getMemory(projectId) {
+  async recoverInterruptedRuns(projectId) {
+    const runs = await this.listRuns(projectId, 100);
+    const recovered = [];
+    for (const run of runs) {
+      if (run.status === 'running' || run.status === 'queued') {
+        run.status = 'paused';
+        run.lastError = 'app_closed_before_run_finished';
+        run.updatedAt = Date.now();
+        await this.saveRun(projectId, run);
+        recovered.push(run.id);
+      }
+    }
+    return recovered;
+  }
+
+  async getMemory(projectId) {
     try { return await fs.readFile(this._memoryPath(projectId), 'utf8'); }
     catch (error) { if (error.code === 'ENOENT') return ''; throw new Error('workspace_memory_unreadable'); }
   }
