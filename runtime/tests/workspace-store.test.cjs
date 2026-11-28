@@ -35,3 +35,18 @@ test('workspace store marks active runs as paused after an app restart', async (
     assert.equal(run.stageIndex, 2);
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
+
+test('workspace store creates and lists independent named projects', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'council-projects-'));
+  try {
+    const store = new WorkspaceStore(root);
+    const first = await store.createProject('سامانه بودجه');
+    const second = await store.createProject('Arina');
+    assert.match(first.id, /^p_[a-f0-9]{20}$/);
+    assert.notEqual(first.id, second.id);
+    const projects = await store.listProjects();
+    assert.ok(projects.some(project => project.id === 'default'));
+    assert.equal(projects.find(project => project.id === first.id).name, 'سامانه بودجه');
+    await assert.rejects(() => store.createProject('Arina'), /workspace_project_name_exists/);
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
