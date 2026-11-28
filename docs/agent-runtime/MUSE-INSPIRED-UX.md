@@ -36,7 +36,7 @@ This document records product patterns to implement. It does not copy proprietar
 
 - A multi-agent orchestrator runs three specialist roles in parallel and synthesizes their reports.
 - Gemini can be used as the model for this council flow.
-- Connector host supports scoped operations and one-time human approvals.
+- Connector host supports scoped operations and one-time human approvals, including a generic HTTPS MCP connector.
 - Instagram, Notion and GitHub read connectors are available; Instagram image publishing is approval-gated.
 - Connector secrets use Electron safeStorage.
 - The original agent roster and discussion timeline still contain demo content.
@@ -47,7 +47,7 @@ This document records product patterns to implement. It does not copy proprietar
 - Add a proper task board and real-time event timeline.
 - Add OAuth authorization and token refresh for services that support it.
 - Add more connectors: Gmail, Google Calendar, Slack, Discord, Telegram, Linear, Drive and Shopify.
-- Add a general MCP client with per-server and per-tool permission policies.
+- Add stdio MCP transport and per-tool read/write permission policies. Current MCP tool calls all require human approval.
 - Add a browser worker and OS-level isolation before browser or shell automation.
 - Add durable memory with explicit scope, retention and deletion controls.
 - Add schedules and webhooks with retry, idempotency and audit records.
