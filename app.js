@@ -603,7 +603,16 @@ function applyCouncilEvent(event) {
     document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
     workspaceResume.disabled = false;
   }
-  if (event.type === 'synthesis_started') {\n    const coordinator = agentRuntimeState.get('orchestrator');\n    if (coordinator) { coordinator.status = 'در حال جمع‌بندی'; coordinator.statusCls = 'active-status'; }\n  }\n  if (event.type === 'run_completed') {\n    const coordinator = agentRuntimeState.get('orchestrator');\n    if (coordinator) { coordinator.status = 'تکمیل شد'; coordinator.statusCls = 'done-status'; }\n    document.getElementById('omniRunState').textContent = 'تکمیل شد';\n    workspaceResume.disabled = true;\n  }
+  if (event.type === 'synthesis_started') {
+    const coordinator = agentRuntimeState.get('orchestrator');
+    if (coordinator) { coordinator.status = 'در حال جمع‌بندی'; coordinator.statusCls = 'active-status'; }
+  }
+  if (event.type === 'run_completed') {
+    const coordinator = agentRuntimeState.get('orchestrator');
+    if (coordinator) { coordinator.status = 'تکمیل شد'; coordinator.statusCls = 'done-status'; }
+    document.getElementById('omniRunState').textContent = 'تکمیل شد';
+    workspaceResume.disabled = true;
+  }
   liveEvents.push(event);
   addLiveEvent(event);
   renderLiveAgents();
