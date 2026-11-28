@@ -54,6 +54,10 @@ function createInstagramConnector(options = {}) {
       }
       return {};
     },
+    describeApproval(operationId, input) {
+      if (operationId === 'publish_image') return { imageUrl: input.imageUrl, caption: input.caption };
+      return {};
+    },
     async healthCheck(credentials) {
       try {
         const profile = await request('/me', credentials.accessToken, { fields: 'user_id,username,account_type,media_count' });
