@@ -42,7 +42,7 @@ OpenAI-compatible gateways such as OmniRoute and OpenRouter can use this adapter
 
 ## Security and connector status
 
-The connector host currently includes Instagram, Notion and GitHub adapters. Instagram image publishing is approval-gated. Notion and GitHub are read-only. Gmail, Telegram, Discord, Slack, Calendar, Shopify and a general MCP client are not included yet. A trusted desktop host owns the approval queue. Do not expose approval controls to model-generated input.
+The connector host currently includes Instagram, Notion, GitHub and generic HTTPS MCP adapters. Instagram image publishing is approval-gated. Notion and GitHub are read-only. Gmail, Telegram, Discord, Slack, Calendar, Shopify and stdio MCP transport and OAuth-based MCP authorization are not included yet. A trusted desktop host owns the approval queue. Do not expose approval controls to model-generated input.
 
 The workspace filesystem connector confines paths to its configured root and rejects symlink components. It is not a substitute for OS-level isolation. Connector secrets are encrypted through Electron safeStorage. Pending approvals are in memory and expire after five minutes. OAuth sign-in, token refresh, persistent approvals, Windows Credential Manager integration and a hardened sandbox are not included yet.
 
