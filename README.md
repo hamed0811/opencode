@@ -10,20 +10,22 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 - A task moves through five visible stages: architect, builder, critic, builder revision and coordinator synthesis.
 - Each agent receives the shared project context and the reports from earlier agents.
 - Agent-to-agent handoffs appear in a live event timeline.
-- Runs, stage checkpoints, reports, selected model IDs, event history and project memory are stored locally.
-- If the app closes or a model fails, the run is marked paused. The user can resume it with a different model.
+- Runs, stage checkpoints, reports, selected provider/model IDs, event history and project memory are stored locally.
+- The five-stage council can use either OmniRoute or a local Ollama model. The selected provider and model are saved with the run.
+- If the app closes or a model fails, the run is marked paused. The user can resume it with the saved provider or choose another available provider/model.
 - The project memory is independent of the model. A replacement model receives the same project memory and saved stage reports.
 - Project text is filtered for common API-key and token patterns before it is written to run files, event logs or memory.
 - Existing Gemini BYOK support remains available as a secondary integration, but OmniRoute is the primary workspace provider.
 
-## Additional desktop tools (foundation)
+## Additional desktop tools
 
-- Local Ollama endpoint discovery is available at http://127.0.0.1:11434. Council Room restricts this connector to loopback addresses. Model discovery and chat are implemented through Ollama's native API. Ollama selection is not yet wired into the five-stage council runtime.
-- Document export primitives for XLSX, DOCX and PDF are added. UI sample export actions are included. Agent-driven artifact creation and richer templates remain to be integrated.
-- The user can configure a self-hosted Browser Worker URL. The connection checks the Worker health and capabilities and stores its token in the encrypted vault. This is only a connection foundation: remote browser actions, isolation guarantees and the approval workflow are not implemented yet.
-- Image generation, motion graphics, video/GIF output and additional connectors are still planned.
+- Local Ollama discovery and chat use the native Ollama API at http://127.0.0.1:11434. Ollama URLs are restricted to loopback addresses. Select Ollama as the council provider and choose one of the discovered local models to run the five-stage workflow without OmniRoute.
+- Export actions create XLSX, DOCX and PDF files from the actual reports of the selected council run. Excel output includes a summary sheet and an agent-report sheet. Word and PDF output include the task and stage reports. PDFKit's default fonts do not provide full Persian shaping and right-to-left layout; use DOCX or XLSX for Persian reports until a suitable PDF font and RTL shaping layer are added.
+- The user can configure a self-hosted Browser Worker URL. The connection checks Worker health and capabilities and stores its token in the encrypted vault. This does not yet execute browser actions or provide an OS-level sandbox. Do not treat it as an isolated browser service.
 
-## Connect OmniRoute
+## Connect a model provider
+
+### OmniRoute
 
 1. Start OmniRoute on the same computer.
 2. Open the OmniRoute dashboard at http://127.0.0.1:20128.
@@ -31,7 +33,20 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 4. Start Council Room.
 5. Paste the key into the OmniRoute setup field.
 6. Select a model returned by the gateway.
+7. Select OmniRoute as the council provider.
+8. Enter a task and start the council.
+
+### Ollama
+
+1. Install and start Ollama on the same computer.
+2. Make sure a model is already available in Ollama.
+3. Open the additional tools section in Council Room.
+4. Confirm the local URL is http://127.0.0.1:11434 and click Connect Ollama.
+5. Choose a discovered model in the Ollama model list.
+6. Select Ollama as the council provider.
 7. Enter a task and start the council.
+
+The local provider does not need an API key. Model speed and quality depend on the local hardware and installed model.
 
 Default API root: http://127.0.0.1:20128/v1
 
@@ -49,7 +64,7 @@ Each project has:
 - A persistent memory file.
 - A run record with task, stage index and agent reports.
 - An append-only event timeline.
-- The model ID used for each completed stage.
+- The provider and model ID used for each completed stage.
 
 A paused run resumes from the first unfinished stage. The user can select another model before resuming. Completed stages are not repeated. The new model receives the prior reports and project memory.
 
