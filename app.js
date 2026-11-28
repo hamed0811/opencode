@@ -841,6 +841,31 @@ ollamaConnectBtn.addEventListener('click',async()=>{
  finally{ollamaConnectBtn.disabled=false;updateCouncilAvailability();}
 });
 restoreOllamaConnection();
-async function exportExample(type){const payload={type,name:'Council-Room-'+type,data:type==='xlsx'?{sheets:[{name:'Data',columns:[{header:'عنوان',key:'title',width:30},{header:'مقدار',key:'value',width:20}],rows:[['نمونه',1]]}]}:{title:'Council Room',paragraphs:['این فایل نمونه توسط Council Room ساخته شده است.','ایجنت‌ها می‌توانند با ابزار خروجی فایل، گزارش‌های خود را تحویل دهند.']}};const res=await window.councilCompanion.exportArtifact(payload);if(!res?.ok)throw new Error(res.error||'export_failed');document.getElementById('exportState').textContent=res.result.canceled?'لغو شد':'فایل ساخته شد: '+res.result.file;}
-for(const [id,type] of [['exportSampleXlsx','xlsx'],['exportSampleDocx','docx'],['exportSamplePdf','pdf']])document.getElementById(id).addEventListener('click',async()=>{try{await exportExample(type);}catch(e){document.getElementById('exportState').textContent='خطا: '+e.message;}});
+async function exportCurrentRun(type){
+ if(!activeRunId)throw new Error('اول یک کار را اجرا یا از فهرست انتخاب کنید.');
+ const response=await window.councilCompanion.getWorkspaceRun(activeRunId);
+ if(!response?.ok||!response.run)throw new Error(response?.error||'workspace_run_not_found');
+ const run=response.run;
+ const names={architect:'معمار',builder:'مجری',critic:'منتقد',builder_revision:'اصلاح مجری',synthesis:'جمع‌بندی نهایی'};
+ const reportRows=Object.entries(run.reports||{}).map(([stage,content])=>({stage:names[stage]||stage,content:String(content||'')}));
+ if(!reportRows.length)throw new Error('هنوز گزارشی برای این کار ثبت نشده است.');
+ const paragraphs=[
+  'درخواست: '+String(run.task||''),
+  'وضعیت: '+String(run.status||''),
+  'مدل: '+String(run.model||''),
+  'تأمین‌کننده: '+String(run.provider||'omniroute'),
+  ...reportRows.map(row=>row.stage+'\n'+row.content)
+ ];
+ const data=type==='xlsx'?{sheets:[
+  {name:'خلاصه',columns:[{header:'فیلد',key:'field',width:24},{header:'مقدار',key:'value',width:80}],rows:[
+   {field:'درخواست',value:run.task||''},{field:'وضعیت',value:run.status||''},{field:'مدل',value:run.model||''},{field:'تأمین‌کننده',value:run.provider||'omniroute'}
+  ]},
+  {name:'گزارش ایجنت‌ها',columns:[{header:'مرحله',key:'stage',width:24},{header:'گزارش',key:'content',width:100}],rows:reportRows}
+ ]}:{title:'گزارش Council Room',paragraphs};
+ const res=await window.councilCompanion.exportArtifact({type,name:'Council-Room-report-'+run.id.slice(0,8),data});
+ if(!res?.ok)throw new Error(res.error||'export_failed');
+ document.getElementById('exportState').textContent=res.result.canceled?'لغو شد':'گزارش ذخیره شد: '+res.result.file;
+}
+for(const [id,type] of [['exportSampleXlsx','xlsx'],['exportSampleDocx','docx'],['exportSamplePdf','pdf']])document.getElementById(id).addEventListener('click',async()=>{const state=document.getElementById('exportState');try{state.textContent='در حال آماده‌سازی گزارش واقعی کار…';await exportCurrentRun(type);}catch(e){state.textContent='خطا: '+e.message;}});
+
 document.getElementById('browserWorkerConnect').addEventListener('click',async()=>{const btn=document.getElementById('browserWorkerConnect'),state=document.getElementById('browserWorkerState');btn.disabled=true;state.textContent='در حال بررسی Worker…';try{const res=await window.councilCompanion.connectCloudBrowser({baseUrl:document.getElementById('browserWorkerUrl').value,token:document.getElementById('browserWorkerToken').value});if(!res?.ok)throw new Error(res.error);state.textContent='اتصال بررسی شد؛ قابلیت‌ها: '+JSON.stringify(res.result.capabilities).slice(0,400);}catch(e){state.textContent='خطا: '+e.message;}finally{btn.disabled=false;}});
