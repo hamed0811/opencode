@@ -26,15 +26,15 @@ function registerGemini(config, options = {}) {
       const key = options.apiKey || env[apiKeyEnv];
       if (!key) throw new Error('provider_api_key_missing');
       const client = createGeminiClient({ apiKey: key, fetch: options.fetch, timeoutMs: options.timeoutMs });
-      const result = await client.generateContent([{ role: 'user', text: 'Reply with OK.' }], model);
-      return { ok: true, provider: id, model: result.model };
+      const models = await client.listModels();
+      return { ok: true, provider: id, model, models: models.length };
     },
     async chat(messages, params = {}) {
       if (!Array.isArray(messages) || messages.length === 0) throw new TypeError('messages_required');
       const key = options.apiKey || env[apiKeyEnv];
       if (!key) throw new Error('provider_api_key_missing');
       const contents = messages.map(message => ({
-        role: message.role === 'assistant' || message.role === 'model' ? 'model' : 'user',
+        role: message.role === 'system' ? 'system' : message.role === 'assistant' || message.role === 'model' ? 'model' : 'user',
         text: typeof message.content === 'string' ? message.content : String(message.text || '')
       }));
       const client = createGeminiClient({ apiKey: key, fetch: options.fetch, timeoutMs: options.timeoutMs });
