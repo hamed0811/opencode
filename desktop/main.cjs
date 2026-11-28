@@ -12,10 +12,14 @@ const notionConnector = require('../runtime/connectors/notion.cjs');
 const githubConnector = require('../runtime/connectors/github.cjs');
 const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
+const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
+const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
 
 let mainWindow;
 let tray;
 let connectorHost;
+let secretVault;
+let workspaceStore;
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -39,19 +43,60 @@ async function saveGeminiKey(value) {
 }
 
 
-async function runCouncilTask(payload = {}) {
-  const key = await readGeminiKey();
-  if (!key) throw new Error('gemini_api_key_missing');
-  const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
-  const client = createGeminiClient({ apiKey: key });
-  const orchestrator = createCouncilOrchestrator({
-    concurrency: 3,
-    chat: async messages => client.generateContent(
-      messages.map(message => ({ role: message.role, text: message.content })),
-      model
-    )
+async function getOmniRouteCredentials() {
+  const credentials = await secretVault.get('provider:omniroute');
+  if (!credentials?.apiKey) throw new Error('omniroute_key_missing');
+  return credentials;
+}
+
+async function saveOmniRouteKey(payload = {}) {
+  const apiKey = String(payload.apiKey || '').trim();
+  const baseUrl = String(payload.baseUrl || OMNIROUTE_BASE_URL).trim();
+  const model = String(payload.model || OMNIROUTE_MODEL).trim();
+  createOmniRouteClient({ apiKey, baseUrl, model });
+  await secretVault.set('provider:omniroute', { apiKey, baseUrl, model });
+  return { configured: true, baseUrl, model };
+}
+
+async function getOmniRouteStatus() {
+  const credentials = await secretVault.get('provider:omniroute');
+  return {
+    configured: Boolean(credentials?.apiKey),
+    baseUrl: credentials?.baseUrl || OMNIROUTE_BASE_URL,
+    model: credentials?.model || OMNIROUTE_MODEL,
+    secureStorage: safeStorage.isEncryptionAvailable()
+  };
+}
+
+async function listOmniRouteModels() {
+  const credentials = await getOmniRouteCredentials();
+  const client = createOmniRouteClient(credentials);
+  return { models: await client.listModels(), baseUrl: credentials.baseUrl || OMNIROUTE_BASE_URL };
+}
+
+function createWorkspaceCouncil() {
+  return createCouncilOrchestrator({
+    projectId: 'default',
+    store: workspaceStore,
+    onEvent: event => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
+    },
+    chat: async (messages, context) => {
+      const credentials = await getOmniRouteCredentials();
+      const client = createOmniRouteClient({ ...credentials, model: context.model });
+      return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25 });
+    }
   });
-  return orchestrator.run(payload.task, { model });
+}
+
+async function runCouncilTask(payload = {}) {
+  const model = String(payload.model || OMNIROUTE_MODEL).trim();
+  return createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });
+}
+
+async function resumeCouncilTask(payload = {}) {
+  const model = String(payload.model || OMNIROUTE_MODEL).trim();
+  return createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });
 }
 
 async function geminiChat(payload = {}) {
@@ -136,7 +181,8 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  const secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
+  secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
+  workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
   connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
@@ -177,6 +223,14 @@ app.whenReady().then(() => {
   ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
   ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
   ipcMain.handle('council:run', async (_event, payload) => { try { return { ok: true, result: await runCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_run_failed' }; } });
+  ipcMain.handle('council:resume', async (_event, payload) => { try { return { ok: true, result: await resumeCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_resume_failed' }; } });
+  ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
+  ipcMain.handle('omniroute:save-key', async (_event, payload) => { try { return { ok: true, result: await saveOmniRouteKey(payload) }; } catch (error) { return { ok: false, error: error.message || 'omniroute_key_save_failed' }; } });
+  ipcMain.handle('omniroute:models', async () => { try { return { ok: true, result: await listOmniRouteModels() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_models_failed' }; } });
+  ipcMain.handle('workspace:list-runs', async () => { try { return { ok: true, runs: await workspaceStore.listRuns('default', 50) }; } catch (error) { return { ok: false, error: error.message || 'workspace_runs_failed' }; } });
+  ipcMain.handle('workspace:get-run', async (_event, runId) => { try { return { ok: true, run: await workspaceStore.getRun('default', String(runId || '')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_run_failed' }; } });
+  ipcMain.handle('workspace:get-events', async (_event, runId) => { try { return { ok: true, events: await workspaceStore.listEvents('default', { runId: String(runId || ''), limit: 500 }) }; } catch (error) { return { ok: false, error: error.message || 'workspace_events_failed' }; } });
+  ipcMain.handle('workspace:get-memory', async () => { try { return { ok: true, memory: await workspaceStore.getMemory('default') }; } catch (error) { return { ok: false, error: error.message || 'workspace_memory_failed' }; } });
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
