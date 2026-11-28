@@ -5,9 +5,15 @@ const { execFile } = require('node:child_process');
 const { runOpenCodePrompt } = require('./opencode-runner.cjs');
 const { createOpenAICompatibleProvider } = require('../runtime/providers/openai-compatible.cjs');
 const { createGeminiClient, DEFAULT_MODEL: GEMINI_MODEL_DEFAULT } = require('../runtime/providers/gemini-rest.cjs');
+const { createConnectorHost } = require('../runtime/connectors/connector-host.cjs');
+const { EncryptedSecretVault } = require('./secret-vault.cjs');
+const instagramConnector = require('../runtime/connectors/instagram.cjs');
+const notionConnector = require('../runtime/connectors/notion.cjs');
+const githubConnector = require('../runtime/connectors/github.cjs');
 
 let mainWindow;
 let tray;
+let connectorHost;
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -112,7 +118,41 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  const secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
+  connectorHost = createConnectorHost({ vault: secretVault });
+  connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
+  connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
+  connectorHost.register(githubConnector.manifest, githubConnector.createGitHubConnector());
+
   ipcMain.handle('companion:detect', detectLocalTools);
+
+  ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
+  ipcMain.handle('connectors:connect', async (_event, payload = {}) => {
+    try { return { ok: true, result: await connectorHost.connect(payload.id, payload.credentials || {}) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_connect_failed' }; }
+  });
+  ipcMain.handle('connectors:disconnect', async (_event, id) => {
+    try { return { ok: true, result: await connectorHost.disconnect(String(id || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_disconnect_failed' }; }
+  });
+  ipcMain.handle('connectors:status', async (_event, id) => {
+    try { return { ok: true, result: await connectorHost.status(String(id || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_status_failed' }; }
+  });
+  ipcMain.handle('connectors:execute', async (_event, payload = {}) => {
+    try { return { ok: true, result: await connectorHost.execute(payload.id, payload.operation, payload.input || {}) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_operation_failed' }; }
+  });
+  ipcMain.handle('connectors:pending', async () => ({ ok: true, requests: await connectorHost.listPending() }));
+  ipcMain.handle('connectors:approve', async (_event, requestId) => {
+    try { return { ok: true, result: await connectorHost.approve(String(requestId || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_approval_failed' }; }
+  });
+  ipcMain.handle('connectors:deny', async (_event, requestId) => {
+    try { return { ok: true, result: await connectorHost.deny(String(requestId || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_denial_failed' }; }
+  });
+
   ipcMain.handle('gemini:status', async () => { try { return { ok: true, configured: Boolean(await readGeminiKey()), secureStorage: safeStorage.isEncryptionAvailable(), defaultModel: GEMINI_MODEL_DEFAULT }; } catch (error) { return { ok: false, configured: false, error: error.message || 'gemini_status_failed' }; } });
   ipcMain.handle('gemini:save-key', async (_event, key) => { try { return { ok: true, result: await saveGeminiKey(key) }; } catch (error) { return { ok: false, error: error.message || 'gemini_key_save_failed' }; } });
   ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
