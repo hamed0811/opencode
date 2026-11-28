@@ -383,7 +383,7 @@ async function refreshConnectorApprovals() {
     const row = document.createElement('div');
     row.className = 'connector-approval-item';
     const label = document.createElement('span');
-    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}`;
+    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}${request.details?.caption ? ' · ' + request.details.caption : ''}`; 
     const approve = document.createElement('button');
     approve.textContent = 'تأیید و اجرا';
     approve.addEventListener('click', async () => {
