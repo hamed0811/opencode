@@ -34,22 +34,23 @@ This document records product patterns to implement. It does not copy proprietar
 
 ## Current implementation evidence
 
-- A multi-agent orchestrator runs three specialist roles in parallel and synthesizes their reports.
-- Gemini can be used as the model for this council flow.
-- Connector host supports scoped operations and one-time human approvals, including a generic HTTPS MCP connector.
-- Instagram, Notion and GitHub read connectors are available; Instagram image publishing is approval-gated.
-- Connector secrets use Electron safeStorage.
-- The original agent roster and discussion timeline still contain demo content.
+- OmniRoute is the primary model gateway. Its key is encrypted with Electron safeStorage.
+- The five-stage council flow passes reports between architect, builder, critic, builder revision and coordinator.
+- Agent messages and handoffs are sent to the renderer as live events.
+- Project memory, run checkpoints, per-stage model IDs and event history persist locally.
+- Paused runs resume at the first unfinished stage. The user can select a different model.
+- The visible agent board and timeline use persisted runtime events, not seeded sample messages.
+- Instagram, Notion, GitHub and generic HTTPS MCP connectors are registered; write operations require approval.
 
 ## Remaining product gates
 
-- Persist run state and approval queue. Recover interrupted work after restart.
-- Add a proper task board and real-time event timeline.
+- Persist connector approval queue and audit records. Run checkpoints and project memory are already persisted.
+- Expand the task board with multiple projects, branches and run comparisons. The live agent timeline is implemented.
 - Add OAuth authorization and token refresh for services that support it.
 - Add more connectors: Gmail, Google Calendar, Slack, Discord, Telegram, Linear, Drive and Shopify.
 - Add stdio MCP transport and per-tool read/write permission policies. Current MCP tool calls all require human approval.
 - Add a browser worker and OS-level isolation before browser or shell automation.
-- Add durable memory with explicit scope, retention and deletion controls.
+- Add project memory management with explicit scope, retention, export and deletion controls. A single default project store is implemented.
 - Add schedules and webhooks with retry, idempotency and audit records.
 - Add multi-agent budgets, per-agent model settings, cancellation and rate-limit controls.
 - Add tests for prompt injection, SSRF, credential leakage, approval replay and concurrent connector calls.
