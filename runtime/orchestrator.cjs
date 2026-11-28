@@ -96,16 +96,15 @@ function createCouncilOrchestrator(options = {}) {
 
   async function continueRun(snapshot, settings = {}) {
     if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
-    activeRuns.add(snapshot.id);
     const model = String(settings.model || snapshot.model || '').trim();
     if (!model) throw new TypeError('orchestrator_model_required');
+    activeRuns.add(snapshot.id);
     snapshot.model = model;
     snapshot.status = 'running';
     snapshot.lastError = null;
-    await emit(snapshot, 'run_resumed', { model, fromStage: snapshot.stageIndex });
-    await persist(snapshot);
-
     try {
+      await emit(snapshot, 'run_resumed', { model, fromStage: snapshot.stageIndex });
+      await persist(snapshot);
       while (snapshot.stageIndex < STAGES.length) {
         const stage = STAGES[snapshot.stageIndex];
         const context = buildContext(snapshot);
