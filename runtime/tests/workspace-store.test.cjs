@@ -50,3 +50,20 @@ test('workspace store creates and lists independent named projects', async () =>
     await assert.rejects(() => store.createProject('Arina'), /workspace_project_name_exists/);
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
+
+test('runs, events and memory stay isolated between projects', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'council-project-isolation-'));
+  try {
+    const store = new WorkspaceStore(root);
+    const alpha = await store.createProject('Alpha');
+    const beta = await store.createProject('Beta');
+    await store.saveRun(alpha.id, { id: 'run_alpha', projectId: alpha.id, status: 'completed', task: 'alpha task', createdAt: 1 });
+    await store.appendEvent(alpha.id, { runId: 'run_alpha', type: 'agent_message', payload: { text: 'alpha event' } });
+    await store.saveMemory(alpha.id, 'alpha memory');
+    assert.equal((await store.listRuns(alpha.id)).length, 1);
+    assert.equal((await store.listRuns(beta.id)).length, 0);
+    assert.equal((await store.listEvents(beta.id)).length, 0);
+    assert.equal(await store.getMemory(beta.id), '');
+    assert.match(await store.getMemory(alpha.id), /alpha memory/);
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
