@@ -33,3 +33,12 @@ jobs:
         with:
           name: council-room-windows-x64
           path: dist/win-unpacked/
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        run: npm run desktop:installer
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: council-room-windows-installer
+          path: dist/*.exe
