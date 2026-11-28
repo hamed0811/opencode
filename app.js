@@ -27,7 +27,7 @@ const gatewayForm = document.getElementById('gatewayForm');
 const gatewayCount = document.getElementById('gatewayCount');
 let currentView = 'all';
 let isPaused = false;
-let messageTotal = 31;
+let messageTotal = 0;
 let editingGatewayId = null;
 let gatewayProfiles = loadStoredGateways();
 
@@ -514,7 +514,7 @@ const liveAgentBoard = document.getElementById('liveAgentBoard');
 const liveEventTimeline = document.getElementById('liveEventTimeline');
 const workspaceMemory = document.getElementById('workspaceMemory');
 const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
-let activeRunId = null;
+let activeRunId = null;\nlet runClockActive = false;
 let omniConfigured = false;
 let liveEvents = [];
 
@@ -584,11 +584,8 @@ function resetLiveRun() {
 }
 function applyCouncilEvent(event) {
   if (!event) return;
-  if (event.type === 'run_created') {
-    activeRunId = event.runId;
-    document.getElementById('omniRunState').textContent = 'در حال اجرا';
-  }
-  if (event.type === 'run_resumed') document.getElementById('omniRunState').textContent = 'ادامه کار';
+  if (event.type === 'run_created') {\n    activeRunId = event.runId;\n    runClockActive = true;\n    document.getElementById('omniRunState').textContent = 'در حال اجرا';\n    document.getElementById('projectStageState').textContent = 'در حال اجرا';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';\n  }
+  if (event.type === 'run_resumed') {\n    runClockActive = true;\n    document.getElementById('omniRunState').textContent = 'ادامه کار';\n    document.getElementById('projectStageState').textContent = 'ادامه کار';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';\n  }
   if (event.type === 'agent_started') {
     const agent = agentRuntimeState.get(event.payload.agentId);
     if (agent) { agent.status = 'در حال فعالیت'; agent.statusCls = 'active-status'; }
@@ -601,22 +598,19 @@ function applyCouncilEvent(event) {
     const agent = agentRuntimeState.get('builder');
     if (agent) { agent.status = 'تحویل گزارش'; agent.statusCls = 'done-status'; }
   }
-  if (event.type === 'run_paused') {
-    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+  if (event.type === 'run_paused') {\n    runClockActive = false;\n    document.getElementById('projectStageState').textContent = 'متوقف';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' کار متوقف';\n    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
     workspaceResume.disabled = false;
   }
   if (event.type === 'synthesis_started') {
     const coordinator = agentRuntimeState.get('orchestrator');
     if (coordinator) { coordinator.status = 'در حال جمع‌بندی'; coordinator.statusCls = 'active-status'; }
   }
-  if (event.type === 'run_completed') {
-    const coordinator = agentRuntimeState.get('orchestrator');
+  if (event.type === 'run_completed') {\n    runClockActive = false;\n    document.getElementById('projectStageState').textContent = 'تکمیل شد';\n    document.getElementById('topLiveLabel').lastChild.textContent = ' کار تکمیل شد';\n    const coordinator = agentRuntimeState.get('orchestrator');
     if (coordinator) { coordinator.status = 'تکمیل شد'; coordinator.statusCls = 'done-status'; }
     document.getElementById('omniRunState').textContent = 'تکمیل شد';
     workspaceResume.disabled = true;
   }
-  liveEvents.push(event);
-  addLiveEvent(event);
+  liveEvents.push(event);\n  messageTotal = liveEvents.length;\n  document.getElementById('messageCount').textContent = toPersianDigits(messageTotal);\n  addLiveEvent(event);
   renderLiveAgents();
 }
 async function refreshWorkspaceRuns(selectRunId = null) {
@@ -772,5 +766,5 @@ refreshWorkspaceRuns();
 refreshConnectors();
 
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
-let seconds = 1397;
-setInterval(() => { if (!isPaused) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
+let seconds = 0;
+setInterval(() => { if (!isPaused && runClockActive) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
