@@ -81,6 +81,23 @@ The connector host currently supports:
 
 External writes and MCP tool calls require human approval. OAuth sign-in, token refresh, stdio MCP transport and connectors for Gmail, Calendar, Slack, Discord, Telegram and Shopify remain future work.
 
+## Run the desktop app on Windows
+
+Use Node.js 22 or later. Open PowerShell in the repository folder:
+
+```powershell
+npm install
+npm run desktop
+```
+
+To build a Windows installer:
+
+```powershell
+npm run desktop:installer
+```
+
+The installer is written to `dist/`. CI builds are not code-signed. Windows may show an unknown-publisher or SmartScreen warning. Do not ignore a warning unless you trust the repository and have checked the downloaded file.
+
 ## Run tests
 
 Use Node.js 22 or later:
