@@ -65,6 +65,29 @@ test('paused council run resumes at the failed stage with a different model', as
   assert.ok(calls.some(item => item.stage === 'builder_revision' && item.model === 'provider/model-new'));
 });
 
+test('provider selection persists across every council stage and resume', async t => {
+  const store = await createStore(t);
+  const calls = [];
+  let failOnce = true;
+  const orchestrator = createCouncilOrchestrator({
+    store,
+    chat: async (_messages, context) => {
+      calls.push({ stage: context.stage, provider: context.provider, model: context.model });
+      if (context.stage === 'critic' && failOnce) { failOnce = false; throw new Error('temporary_failure'); }
+      return { text: 'report', model: context.model };
+    }
+  });
+  await assert.rejects(orchestrator.run('local run', { provider: 'ollama', model: 'qwen2.5-coder:0.5b' }), /temporary_failure/);
+  const paused = (await store.listRuns('default'))[0];
+  assert.equal(paused.provider, 'ollama');
+  assert.equal(paused.agentProviders.architect, 'ollama');
+  const resumed = await orchestrator.resume(paused.id, { model: 'qwen2.5-coder:1.5b' });
+  assert.equal(resumed.status, 'completed');
+  assert.equal(resumed.provider, 'ollama');
+  assert.ok(calls.filter(item => item.stage !== 'architect' && item.stage !== 'builder').every(item => item.provider === 'ollama'));
+  assert.ok(calls.some(item => item.stage === 'builder_revision' && item.model === 'qwen2.5-coder:1.5b'));
+});
+
 test('council rejects blank tasks and missing models', async t => {
   const store = await createStore(t);
   const orchestrator = createCouncilOrchestrator({ store, chat: async () => ({ text: 'ok' }) });
