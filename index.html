@@ -42,6 +42,8 @@
               <div class="omni-connection-note"><span>API Base URL</span><code>http://127.0.0.1:20128/v1</code><span>کلید با safeStorage رمزگذاری می‌شود.</span></div>
             </form>
             <div class="omni-controls">
+              <label for="agentProvider">مزوّد اجرای ایجنت‌ها</label>
+              <select id="agentProvider"><option value="omniroute">OmniRoute</option><option value="ollama">Ollama محلی</option></select>
               <label for="omniModel">مدل فعال</label>
               <select id="omniModel" disabled><option value="auto">auto</option></select>
               <button id="omniRefreshModels" type="button" class="omni-secondary">بارگذاری مدل‌ها</button>
