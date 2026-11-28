@@ -75,3 +75,41 @@
 .gemini-chat-footer{display:flex;justify-content:space-between;gap:10px;padding:5px 10px 8px;color:#627b92;font-size:9px;direction:rtl}
 .gemini-chat-footer b{color:#b4a2ed;font-family:ui-monospace,Consolas,monospace;font-weight:500;direction:ltr}
 @media(max-width:600px){.gemini-workspace{padding:14px}.gemini-key-row{flex-direction:column}.gemini-key-row button{align-self:flex-start}.gemini-model-row{grid-template-columns:45px 1fr}.gemini-chat-footer{display:block}.gemini-chat-footer span{display:block;margin-top:3px}.gemini-message{max-width:100%}}
+
+/* Connector center inspired by multi-agent workspaces */
+.connectors-workspace{padding:18px 20px;margin-bottom:16px;border-color:#304b60;background:linear-gradient(145deg,#102236,#0b192a)}
+.connectors-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.connectors-head h3{margin:2px 0;font-size:16px}.connectors-head h3 span{font-size:10px;color:#a8b7c8;border:1px solid #33495f;border-radius:20px;padding:2px 7px}
+.connectors-head p{margin:4px 0 0;color:var(--muted);font-size:10px}
+.connectors-symbol{width:34px;height:34px;display:grid;place-items:center;border:1px solid #344d68;border-radius:10px;color:#b9a5f2;font-size:19px}
+.connector-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.connector-card{min-width:0;padding:12px;border:1px solid #2b4157;border-radius:10px;background:#0b1828}
+.connector-card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.connector-brand{width:31px;height:31px;display:grid;place-items:center;flex:none;border-radius:9px;font-weight:800;font-size:17px}
+.instagram-brand{background:#35213d;color:#e5a0ca}.notion-brand{background:#293443;color:#f0f1f3}.github-brand{background:#283447;color:#c5d1e0}
+.connector-card-head>div{display:grid;gap:2px;min-width:0;flex:1}.connector-card-head strong{font-size:11px}.connector-card-head small{font-size:9px;color:#8499ad}
+.connector-state{font-size:8px;padding:3px 6px;border:1px solid #5b4b33;background:#29251d;color:#d4b77a;border-radius:20px;white-space:nowrap}
+.connector-state.is-connected{border-color:#286357;background:#12332f;color:#78d8c3}
+.connector-card>label{display:block;color:#9eb0c1;font-size:9px;margin-bottom:5px}
+.connector-card>input,.connector-inline input{width:100%;min-width:0;border:1px solid #2c435a;border-radius:6px;background:#13253a;color:#e0eaf2;padding:8px;font-size:9px;outline:none;direction:ltr;text-align:left}
+.connector-card>input:focus,.connector-inline input:focus{border-color:#8574c7}
+.connector-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.connector-actions button,.connector-inline button{padding:6px 8px;border-radius:6px;background:#293b58;color:#d8e2ed;font-size:9px}
+.connector-actions button:first-child{background:#65539a;color:#fff}
+.connector-actions button:disabled,.connector-inline button:disabled{opacity:.5;cursor:wait}
+.connector-actions .connector-quiet{background:transparent;color:#9caabd;border:1px solid #34495e}
+.connector-detail{min-height:32px;margin-top:9px;color:#8398ad;font-size:9px;line-height:1.8}
+.connector-inline{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #22384e}
+.connector-inline input{flex:1 1 100px}
+.connector-inline button{white-space:nowrap}
+.connector-inline .connector-publish{background:#5b3b50;color:#ffd9e8}
+.connector-output{margin-top:12px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #243b52;border-radius:8px;background:#081523;color:#aebfd0;padding:10px;font:9px/1.8 ui-monospace,Consolas,monospace;direction:auto}
+.connector-approvals{margin-top:10px;padding:10px;border:1px solid #755c39;border-radius:8px;background:#292216}
+.connector-approvals>strong{font-size:10px;color:#eacb8c}
+.connector-approval-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #54452f;margin-top:6px}
+.connector-approval-item span{font-size:9px;color:#e4d4b6}
+.connector-approval-item button{padding:5px 8px;border-radius:5px;background:#8b6a36;color:#fff;font-size:9px}
+.connector-approval-item button.deny{background:transparent;border:1px solid #68583f;color:#c6b59b}
+.connector-security{margin:10px 0 0;color:#71869b;font-size:9px;line-height:1.8}
+@media(max-width:900px){.connector-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.connectors-workspace{padding:13px}.connector-grid{grid-template-columns:1fr}.connector-card{padding:10px}}
