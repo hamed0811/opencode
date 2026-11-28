@@ -381,7 +381,7 @@ loadGeminiStatus();
 
 
 const connectorOutput = document.getElementById('connectorOutput');
-const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub' };
+const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub', 'mcp-server': 'MCP Server' };
 function showConnectorOutput(value) {
   connectorOutput.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
@@ -390,6 +390,7 @@ async function refreshConnectors() {
   try {
     const response = await window.councilCompanion.listConnectors();
     if (!response?.ok) throw new Error('connector_list_failed');
+    document.getElementById('connectorCount').textContent = toPersianDigits(response.connectors.length);
     for (const connector of response.connectors) {
       const state = document.getElementById(connector.id + 'State');
       if (state) {
@@ -412,7 +413,7 @@ async function refreshConnectorApprovals() {
     const row = document.createElement('div');
     row.className = 'connector-approval-item';
     const label = document.createElement('span');
-    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}${request.details?.caption ? ' · ' + request.details.caption : ''}`; 
+    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}${request.details?.toolName ? ' · ' + request.details.toolName : ''}${request.details?.caption ? ' · ' + request.details.caption : ''}`; 
     const approve = document.createElement('button');
     approve.textContent = 'تأیید و اجرا';
     approve.addEventListener('click', async () => {
@@ -437,6 +438,7 @@ function connectorCredentials(id) {
   if (id === 'instagram') return { accessToken: document.getElementById('instagramToken').value.trim() };
   if (id === 'notion') return { token: document.getElementById('notionToken').value.trim() };
   if (id === 'github') return { token: document.getElementById('githubToken').value.trim() };
+  if (id === 'mcp-server') return { serverUrl: document.getElementById('mcpServerUrl').value.trim(), token: document.getElementById('mcpToken').value.trim() };
   return {};
 }
 document.querySelectorAll('[data-connect]').forEach(button => button.addEventListener('click', async () => {
@@ -447,11 +449,13 @@ document.querySelectorAll('[data-connect]').forEach(button => button.addEventLis
   try {
     const result = await window.councilCompanion.connectService({ id, credentials });
     if (!result?.ok) throw new Error(result?.error || 'connector_connect_failed');
-    document.getElementById(id + 'Token').value = '';
+    const tokenField = document.getElementById(id + 'Token');
+    if (tokenField) tokenField.value = '';
+    if (id === 'mcp-server') document.getElementById('mcpToken').value = '';
     showToast(`اتصال ${connectorLabels[id]} ذخیره شد.`);
     const status = await window.councilCompanion.getConnectorStatus(id);
     document.getElementById(id + 'Detail').textContent = status?.result?.healthy
-      ? (status.result.account?.username || status.result.account?.login || status.result.account?.name || 'اتصال تأیید شد.')
+      ? (status.result.account?.username || status.result.account?.login || status.result.account?.name || (status.result.toolCount !== undefined ? `${status.result.toolCount} ابزار شناسایی شد.` : 'اتصال تأیید شد.'))
       : (status?.result?.error || 'توکن ذخیره شد؛ آزمایش اتصال را اجرا کنید.');
     await refreshConnectors();
   } catch (error) { showToast(`اتصال ناموفق: ${error.message || 'unknown_error'}`); }
@@ -474,7 +478,7 @@ document.querySelectorAll('[data-test]').forEach(button => button.addEventListen
     if (!response?.ok) throw new Error(response?.error || 'connector_status_failed');
     const result = response.result;
     document.getElementById(id + 'Detail').textContent = result.healthy
-      ? `متصل شد: ${result.account?.username || result.account?.login || result.account?.name || 'حساب معتبر'}`
+      ? `متصل شد: ${result.account?.username || result.account?.login || result.account?.name || (result.toolCount !== undefined ? `${result.toolCount} ابزار MCP` : 'حساب معتبر')}`
       : `خطا: ${result.error || 'اتصال ناموفق'}`;
     showConnectorOutput(result);
     await refreshConnectors();
@@ -488,6 +492,10 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
     input = { imageUrl: document.getElementById('instagramImageUrl').value.trim(), caption: document.getElementById('instagramCaption').value };
   } else if (id === 'notion' && operation === 'search') {
     input = { query: document.getElementById('notionQuery').value.trim(), pageSize: 10 };
+  } else if (id === 'mcp-server' && operation === 'call_tool') {
+    const raw = document.getElementById('mcpToolArgs').value.trim() || '{}';
+    try { input = { name: document.getElementById('mcpToolName').value.trim(), arguments: JSON.parse(raw) }; }
+    catch { showToast('ساختار arguments باید JSON معتبر باشد.'); return; }
   }
   button.disabled = true;
   try {
