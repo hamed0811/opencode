@@ -32,13 +32,15 @@ function createConnectorHost(options = {}) {
     connectors.set(manifest.id, { manifest: Object.freeze({ ...manifest, operations: manifest.operations.map(op => Object.freeze({ ...op })) }), implementation });
   }
 
-  function list() {
-    return [...connectors.values()].map(({ manifest }) => ({
+  async function list() {
+    const items = [];
+    for (const { manifest } of connectors.values()) items.push({
       id: manifest.id, name: manifest.name, version: manifest.version,
       description: manifest.description || '', capabilities: [...(manifest.capabilities || [])],
       operations: manifest.operations.map(op => ({ ...op })),
-      connected: Boolean(vault.has?.(manifest.id))
-    }));
+      connected: Boolean(await vault.get(manifest.id))
+    });
+    return items;
   }
 
   async function connect(id, credentials) {
@@ -78,7 +80,7 @@ function createConnectorHost(options = {}) {
     if (operation.risk !== 'read') {
       const requestId = crypto.randomUUID();
       pending.set(requestId, {
-        requestId, connectorId: id, operationId, operationName: operation.name || operationId,
+        requestId, connectorId: id, operationId, operationName: operation.name || operationId, risk: operation.risk,
         input: cleanInput, createdAt: now(), expiresAt: now() + approvalTtlMs
       });
       return { requiresApproval: true, requestId, connectorId: id, operation: operation.name || operationId, risk: operation.risk, expiresAt: now() + approvalTtlMs };
