@@ -17,7 +17,7 @@ The desktop UI is still a prototype. Runtime foundation modules are implemented 
 - Desktop provider health-check IPC with a host allowlist and fixed secret-name mapping.
 - Skill manifest registry. Skills provide instructions and capability declarations; they do not execute code.
 - Connector host with encrypted credentials, fixed service origins, read scopes and one-time human approvals for external writes.
-- Instagram profile/media reads and approval-gated image publishing; Notion page search; GitHub repository listing.
+- Instagram profile/media reads and approval-gated image publishing; Notion page search; GitHub repository listing; generic HTTPS MCP tool discovery and approval-gated calls.
 - Confined workspace filesystem connector for directory listing, text reads and approved writes.
 - English and Persian locale bundles with RTL metadata.
 
@@ -29,7 +29,7 @@ Register an OpenAI-compatible provider in the runtime with:
 - `model`: configured model identifier.
 - `apiKeyEnv`: environment variable name that contains the API key.
 
-The runtime reads the secret from the environment at request time. It does not store the secret in provider metadata or return it in normal errors. The desktop test button supports the current allowlist: OpenAI, OpenRouter, Groq, Z.ai and local OmniRoute. Other custom hosts are rejected by the desktop IPC boundary.
+OpenAI-compatible providers read secrets from the environment. Gemini stores its key in the encrypted desktop vault. It does not store the secret in provider metadata or return it in normal errors. The desktop test button supports the current allowlist: OpenAI, OpenRouter, Groq, Z.ai and local OmniRoute. Other custom hosts are rejected by the desktop IPC boundary.
 
 PowerShell example (set only the key you use, then launch from the same window):
 ```powershell
@@ -42,7 +42,7 @@ OpenAI-compatible gateways such as OmniRoute and OpenRouter can use this adapter
 
 ## Security and connector status
 
-The connector host currently includes Instagram, Notion, GitHub and generic HTTPS MCP adapters. Instagram image publishing is approval-gated. Notion and GitHub are read-only. Gmail, Telegram, Discord, Slack, Calendar, Shopify and stdio MCP transport and OAuth-based MCP authorization are not included yet. A trusted desktop host owns the approval queue. Do not expose approval controls to model-generated input.
+The connector host currently includes Instagram, Notion, GitHub and generic HTTPS MCP adapters. Instagram image publishing is approval-gated. Notion and GitHub are read-only. Gmail, Telegram, Discord, Slack, Calendar, Shopify, stdio MCP transport and OAuth-based MCP authorization are not included yet. A trusted desktop host owns the approval queue. Do not expose approval controls to model-generated input.
 
 The workspace filesystem connector confines paths to its configured root and rejects symlink components. It is not a substitute for OS-level isolation. Connector secrets are encrypted through Electron safeStorage. Pending approvals are in memory and expire after five minutes. OAuth sign-in, token refresh, persistent approvals, Windows Credential Manager integration and a hardened sandbox are not included yet.
 
@@ -59,9 +59,9 @@ GitHub Actions runs the runtime test suite on Ubuntu and Windows with Node.js 22
 
 - The desktop UI includes Gemini chat, a parallel three-agent council action and a connector center. The original roster and discussion timeline still contain demo content.
 - Add the native Anthropic adapter and real user-configured provider smoke tests.
-- Implement durable run/event storage.
-- Expand connectors and add OAuth, token refresh and a general MCP client. Workspace filesystem access is implemented with path confinement, but it is not an OS sandbox.
-- Add OAuth and secure OS credential storage.
+- Add durable run-state snapshots and restart recovery. Append-only event storage is available.
+- Expand connectors and add OAuth, token refresh and per-tool MCP permission policies. Workspace filesystem access is implemented with path confinement, but it is not an OS sandbox.
+- Add OAuth lifecycle, token refresh and Windows Credential Manager support.
 - Add sandboxed tool execution and audit logs.
 - Replace mock UI states and actions with real runtime events and approvals.
 - Add packaged Windows desktop smoke tests and load/failure-recovery tests.
