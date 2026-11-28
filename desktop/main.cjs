@@ -19,7 +19,8 @@ let mainWindow;
 let tray;
 let connectorHost;
 let secretVault;
-let workspaceStore;\nlet activeProjectRun = false;
+let workspaceStore;
+let activeProjectRun = false;
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
