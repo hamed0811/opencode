@@ -18,7 +18,7 @@
     <div class="app-shell">
       <header class="topbar">
         <div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><div class="brand-name">COUNCIL<span>ROOM</span></div><div class="brand-caption">شورای توسعه نرم‌افزار</div></div></div>
-        <div class="topbar-center"><div class="live-indicator"><i></i> جلسه زنده</div><div class="session-id">فضای کاری <strong>DEFAULT</strong> <span>•</span> حافظه مشترک ایجنت‌ها</div></div>
+        <div class="topbar-center"><div class="live-indicator" id="topLiveLabel"><i></i> محیط آماده</div><div class="session-id">فضای کاری <strong>DEFAULT</strong> <span>•</span> حافظه مشترک ایجنت‌ها</div></div>
         <div class="topbar-actions"><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><button class="icon-button" id="pauseBtn" aria-label="توقف جلسه" title="توقف جلسه"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="icon-button" aria-label="اعلان‌ها" title="اعلان‌ها"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b class="notification-dot"></b></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
       </header>
 
@@ -30,7 +30,7 @@
         </aside>
 
         <section class="main-column">
-          <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۲۳:۱۷</strong></div><div class="meta-divider"></div><div class="meta-item"><span>پیام‌ها</span><strong id="messageCount">۳۱</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text">مشورت</strong></div></div></section>
+          <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>پیام‌ها</span><strong id="messageCount">۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text" id="projectStageState">آماده</strong></div></div></section>
           <section class="omniroute-workspace panel" id="omnirouteWorkspace">
             <div class="omni-head">
               <div><div class="eyebrow">هسته اجرای ایجنت‌ها</div><h3>OmniRoute <span id="omniStatus" class="omni-status">نیازمند کلید</span></h3><p>یک کلید برای همه مدل‌های متصل به OmniRoute. حافظه پروژه مستقل از مدل است.</p></div>
