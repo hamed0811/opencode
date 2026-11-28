@@ -35,11 +35,11 @@ class EncryptedSecretVault {
   async get(id) { const data = await this._load(); return data[id] || null; }
   async has(id) { return Boolean(await this.get(id)); }
   set(id, credentials) {
-    this.queue = this.queue.then(async () => { const data = await this._load(); data[id] = credentials; await this._save(); });
+    this.queue = this.queue.catch(() => {}).then(async () => { const data = await this._load(); data[id] = credentials; await this._save(); });
     return this.queue;
   }
   delete(id) {
-    this.queue = this.queue.then(async () => { const data = await this._load(); delete data[id]; await this._save(); });
+    this.queue = this.queue.catch(() => {}).then(async () => { const data = await this._load(); delete data[id]; await this._save(); });
     return this.queue;
   }
 }
