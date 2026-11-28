@@ -43,3 +43,29 @@ test('Gemini client rejects missing user message and unsafe model names', async 
   await assert.rejects(client.generateContent([{ role: 'model', text: 'answer' }]), /gemini_user_message_required/);
   await assert.rejects(client.generateContent([{ role: 'user', text: 'hi' }], '../other'), /invalid_gemini_model/);
 });
+
+test('Gemini client maps system messages to systemInstruction', async () => {
+  let body;
+  const client = createGeminiClient({ apiKey: 'test-secret-key', fetch: async (_url, options) => {
+    body = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) };
+  }});
+  await client.generateContent([
+    { role: 'system', text: 'You are a specialist.' },
+    { role: 'user', text: 'Do the task.' }
+  ]);
+  assert.equal(body.systemInstruction.parts[0].text, 'You are a specialist.');
+  assert.equal(body.contents.length, 1);
+  assert.equal(body.contents[0].role, 'user');
+});
+
+test('Gemini client lists available models without generation', async () => {
+  let requestUrl;
+  const client = createGeminiClient({ apiKey: 'test-secret-key', fetch: async (url, options) => {
+    requestUrl = String(url);
+    assert.equal(options.method, 'GET');
+    return { ok: true, json: async () => ({ models: [{ name: 'models/gemini-2.5-flash', displayName: 'Flash' }] }) };
+  }});
+  assert.deepEqual(await client.listModels(), [{ id: 'gemini-2.5-flash', displayName: 'Flash' }]);
+  assert.match(requestUrl, /v1beta\/models$/);
+});
