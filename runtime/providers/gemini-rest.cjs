@@ -15,8 +15,10 @@ function createGeminiClient(options = {}) {
       if (!Array.isArray(messages) || messages.length === 0) throw new TypeError('gemini_message_required');
       const modelId = String(model || DEFAULT_MODEL).trim();
       if (!/^[a-zA-Z0-9._-]{2,100}$/.test(modelId)) throw new TypeError('invalid_gemini_model');
-      const contents = messages.slice(-20).map(message => ({
-        role: message.role === 'model' ? 'model' : 'user',
+      const boundedMessages = messages.slice(-21);
+      const systemText = boundedMessages.filter(message => message.role === 'system').map(message => String(message.text || '').slice(0, 12000)).filter(Boolean).join('\\n\\n');
+      const contents = boundedMessages.filter(message => message.role !== 'system').map(message => ({
+        role: message.role === 'model' || message.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: String(message.text || '').slice(0, 12000) }]
       })).filter(item => item.parts[0].text.trim());
       if (!contents.length || contents[contents.length - 1].role !== 'user') throw new TypeError('gemini_user_message_required');
@@ -27,7 +29,7 @@ function createGeminiClient(options = {}) {
         const response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({ contents, generationConfig: { temperature: 0.3, maxOutputTokens: 4096 } }),
+          body: JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents, generationConfig: { temperature: 0.3, maxOutputTokens: 4096 } }),
           signal: controller.signal
         });
         const data = await response.json().catch(() => ({}));
