@@ -19,7 +19,7 @@ let mainWindow;
 let tray;
 let connectorHost;
 let secretVault;
-let workspaceStore;
+let workspaceStore;\nlet activeProjectRun = false;
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -90,15 +90,9 @@ function createWorkspaceCouncil() {
   });
 }
 
-async function runCouncilTask(payload = {}) {
-  const model = String(payload.model || OMNIROUTE_MODEL).trim();
-  return createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });
-}
+async function runCouncilTask(payload = {}) {\n  if (activeProjectRun) throw new Error('project_run_already_active');\n  activeProjectRun = true;\n  try {\n    const model = String(payload.model || OMNIROUTE_MODEL).trim();\n    return await createWorkspaceCouncil().run(payload.task, { model, projectId: payload.projectId || 'default' });\n  } finally { activeProjectRun = false; }\n}
 
-async function resumeCouncilTask(payload = {}) {
-  const model = String(payload.model || OMNIROUTE_MODEL).trim();
-  return createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });
-}
+async function resumeCouncilTask(payload = {}) {\n  if (activeProjectRun) throw new Error('project_run_already_active');\n  activeProjectRun = true;\n  try {\n    const model = String(payload.model || OMNIROUTE_MODEL).trim();\n    return await createWorkspaceCouncil().resume(payload.runId, { model, projectId: payload.projectId || 'default' });\n  } finally { activeProjectRun = false; }\n}
 
 async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
