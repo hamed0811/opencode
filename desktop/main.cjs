@@ -10,6 +10,7 @@ const { EncryptedSecretVault } = require('./secret-vault.cjs');
 const instagramConnector = require('../runtime/connectors/instagram.cjs');
 const notionConnector = require('../runtime/connectors/notion.cjs');
 const githubConnector = require('../runtime/connectors/github.cjs');
+const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 
 let mainWindow;
@@ -140,6 +141,7 @@ app.whenReady().then(() => {
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
   connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
   connectorHost.register(githubConnector.manifest, githubConnector.createGitHubConnector());
+  connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
 
   ipcMain.handle('companion:detect', detectLocalTools);
 
