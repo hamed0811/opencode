@@ -5,6 +5,13 @@ const agents = [
   { id: 'orchestrator', name: 'هماهنگ‌کننده', role: 'ترکیب و تصمیم نهایی', initial: 'ه', cls: 'judge-avatar', status: 'آماده', statusCls: '' }
 ];
 const messages = [];
+const characterCatalog = [{id:'robot',name:'ربات',glyph:'🤖'},{id:'human',name:'انسان',glyph:'🧑‍🚀'},{id:'cat',name:'گربه',glyph:'🐱'},{id:'fox',name:'روباه',glyph:'🦊'},{id:'owl',name:'جغد',glyph:'🦉'},{id:'alien',name:'فضایی',glyph:'👽'},{id:'orb',name:'گوی هوشمند',glyph:'🔮'},{id:'dragon',name:'اژدها',glyph:'🐉'}];
+let agentCharacters = {architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'};
+let selectedCharacterAgent = 'architect';
+function characterGlyph(id){return characterCatalog.find(item=>item.id===id)?.glyph||'🤖';}
+function renderCharacterPicker(){const grid=document.getElementById('characterPickerGrid');if(!grid)return;const agent=agents.find(item=>item.id===selectedCharacterAgent)||agents[0];document.getElementById('characterAgentName').textContent=agent?.name||'';grid.innerHTML=characterCatalog.map(item=>`<button type="button" class="character-choice" data-character="${item.id}" title="${item.name}" aria-label="${item.name}" aria-pressed="${agentCharacters[selectedCharacterAgent]===item.id}">${item.glyph}</button>`).join('');}
+async function loadAgentCharacterProfile(){try{const saved=JSON.parse(localStorage.getItem('council-agent-characters')||'{}');agentCharacters={...agentCharacters,...saved};if(window.councilCompanion?.listAgentCharacters){const response=await window.councilCompanion.listAgentCharacters();if(response?.ok)agentCharacters={...agentCharacters,...response.profile};}}catch(error){console.warn('Agent character preferences could not be loaded.');}renderAgents();renderLiveAgents();renderCharacterPicker();}
+async function setAgentCharacter(agentId,characterId){if(!characterCatalog.some(item=>item.id===characterId)||!agents.some(item=>item.id===agentId))return;agentCharacters={...agentCharacters,[agentId]:characterId};localStorage.setItem('council-agent-characters',JSON.stringify(agentCharacters));renderAgents();renderLiveAgents();renderCharacterPicker();if(window.councilCompanion?.setAgentCharacters){const response=await window.councilCompanion.setAgentCharacters({[agentId]:characterId});if(!response?.ok)showToast('ظاهر ذخیره نشد: '+(response.error||'خطا'));}}
 
 const defaultGatewayProfiles = [
   { id: 'opencode-local', name: 'OpenCode محلی', type: 'local-cli', command: 'opencode', model: 'کاتالوگ OpenCode', freeModelsOnly: true, enabled: true, keyConfigured: true, note: 'درگاه پیش‌فرض؛ پاسخ از CLI محلی OpenCode دریافت می‌شود', badge: 'Default / Local' },
@@ -49,7 +56,7 @@ function renderAgents() {
     agentList.innerHTML = '<div class="omni-empty">ایجنت‌ها پس از شروع کار فعال می‌شوند.</div>';
     return;
   }
-  agentList.innerHTML = agents.map(agent => `<button class="agent-item ${agent.active ? 'active' : ''}" data-agent="${agent.id}"><span class="agent-avatar ${agent.cls}">${agent.initial}</span><span class="agent-copy"><span class="agent-name">${agent.name}</span><span class="agent-role">${agent.role}</span><span class="status-line ${agent.statusCls}"><i></i>${agent.status}</span></span></button>`).join('');
+  agentList.innerHTML = agents.map(agent => `<button class="agent-item ${agent.id===selectedCharacterAgent?'active':''}" data-agent="${agent.id}"><span class="agent-avatar ${agent.cls}" title="${characterCatalog.find(item=>item.id===agentCharacters[agent.id])?.name||'ربات'}">${characterGlyph(agentCharacters[agent.id])}</span><span class="agent-copy"><span class="agent-name">${agent.name}</span><span class="agent-role">${agent.role}</span><span class="status-line ${agent.statusCls}"><i></i>${agent.status}</span></span></button>`).join('');
 }
 function renderMessages() {
   const selected = agentFilter.value;
@@ -585,10 +592,12 @@ function renderLiveAgents() {
     if (publicAgent) Object.assign(publicAgent, agent);
     const card = document.createElement('article');
     card.className = 'live-agent-card' + (agent.statusCls === 'active-status' ? ' is-running' : agent.statusCls === 'done-status' ? ' is-done' : agent.statusCls === 'error-status' ? ' is-error' : '');
+    const avatar = document.createElement('span'); avatar.className = 'live-agent-avatar'; avatar.textContent = characterGlyph(agentCharacters[agent.id]);
+    const copy = document.createElement('div'); copy.className = 'live-agent-copy';
     const name = document.createElement('strong'); name.textContent = agent.name;
     const role = document.createElement('span'); role.textContent = agent.role;
     const state = document.createElement('span'); state.className = 'agent-live-state'; state.textContent = agent.status;
-    card.append(name, role, state);
+    copy.append(name, role, state); card.append(avatar, copy);
     liveAgentBoard.append(card);
   }
   renderAgents();
@@ -886,6 +895,9 @@ if (window.councilCompanion?.onCouncilEvent) {
     if (event.type === 'run_completed' || event.type === 'run_paused') refreshWorkspaceRuns(activeRunId);
   });
 }
+loadAgentCharacterProfile();
+document.getElementById('agentList').addEventListener('click',event=>{const button=event.target.closest('[data-agent]');if(!button)return;selectedCharacterAgent=button.dataset.agent;renderAgents();renderCharacterPicker();});
+document.getElementById('characterPickerGrid')?.addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button)setAgentCharacter(selectedCharacterAgent,button.dataset.character);});
 loadOmniStatus();
 loadOpenCodeFreeModels();
 refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
