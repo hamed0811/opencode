@@ -7,6 +7,7 @@ Flutter companion for the Council Room Windows desktop.
 - Store the issued device token in Android/iOS secure storage.
 - List projects and saved runs.
 - Submit a task to the Windows Council Room.
+- Resume paused runs from the phone.
 - Poll the desktop event log and follow agent progress.
 - Choose one of eight character styles for each agent. The profile syncs with Windows.
 
