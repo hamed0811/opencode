@@ -194,3 +194,9 @@
 .mobile-pair-addresses{display:grid;gap:5px;direction:ltr;text-align:left;font:12px ui-monospace,monospace;color:#c5d6e1;word-break:break-all}
 .mobile-pair-panel small{display:block;color:var(--muted);margin:8px 0}
 @media(max-width:900px){.character-picker-grid{grid-template-columns:repeat(4,1fr)}}
+
+.live-agent-card{display:flex;align-items:center;gap:9px}
+.live-agent-card .live-agent-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;margin:0;border-radius:11px;border:1px solid #2a4962;background:#142b40;font-size:21px}
+.live-agent-card .live-agent-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+.live-agent-card .live-agent-copy strong{font-size:10px}
+.live-agent-card .live-agent-copy span{margin:0;font-size:9px}
