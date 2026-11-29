@@ -72,10 +72,15 @@ The desktop app supports multiple named local projects. Each project has separat
 
 ## Connector system
 
+The Cloudflare connector accepts a scoped API Token (recommended) or the legacy Global API Key with the account email. Credentials are encrypted in the Electron safeStorage vault. The Cloudflare credential is used only by the desktop main process for API requests; it is not inserted into agent prompts or project memory. Read operations include accounts, zones, DNS records, Workers scripts and Pages projects. DNS record creation, updates and deletion require human approval before the API request is sent. Workers and Pages deployment actions are not included yet.
+
+For an API Token, grant only the permissions needed for the planned operations. Typical read permissions are Zone Read, DNS Read, Workers Scripts Read and Pages Read. DNS changes need DNS Edit. Limit the token to the required zones or account. Cloudflare recommends API Tokens over Global API Keys because API Tokens can be scoped to specific resources and permissions.
+
 The connector host currently supports:
 - Instagram profile and media reads, plus approval-gated image publishing.
 - Notion page search.
 - GitHub repository listing.
+- Cloudflare accounts, zones, DNS records, Workers scripts and Pages projects; DNS mutations require approval.
 - Generic HTTPS MCP tool discovery and approval-gated tool calls.
 - Confined workspace filesystem operations.
 
