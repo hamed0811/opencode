@@ -33,21 +33,21 @@
           <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>رویدادها</span><strong id="messageCount">۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text" id="projectStageState">آماده</strong></div></div></section>
           <section class="omniroute-workspace panel" id="omnirouteWorkspace">
             <div class="omni-head">
-              <div><div class="eyebrow">هسته اجرای ایجنت‌ها</div><h3>OmniRoute <span id="omniStatus" class="omni-status">نیازمند کلید</span></h3><p>یک کلید برای همه مدل‌های متصل به OmniRoute. حافظه پروژه مستقل از مدل است.</p></div>
+              <div><div class="eyebrow">هسته اجرای ایجنت‌ها</div><h3>مدل‌های رایگان OpenCode <span id="omniStatus" class="omni-status is-ready">بدون کلید</span></h3><p>مدل پیش‌فرض برنامه از کاتالوگ رایگان OpenCode استفاده می‌کند. OmniRoute و Ollama اختیاری هستند.</p></div>
               <span class="omni-logo">Ω</span>
             </div>
-            <form id="omniSetup" class="omni-setup" autocomplete="off">
+            <form id="omniSetup" class="omni-setup" autocomplete="off" hidden>
               <label for="omniApiKey">کلید Endpoint از OmniRoute</label>
               <div class="omni-key-row"><input id="omniApiKey" type="password" placeholder="sk-..." autocomplete="new-password" spellcheck="false" /><button type="submit" id="omniSaveKey">ذخیره امن و اتصال</button></div>
               <div class="omni-connection-note"><span>API Base URL</span><code>http://127.0.0.1:20128/v1</code><span>کلید با safeStorage رمزگذاری می‌شود.</span></div>
             </form>
             <div class="omni-controls">
               <label for="agentProvider">مزوّد اجرای ایجنت‌ها</label>
-              <select id="agentProvider"><option value="omniroute">OmniRoute</option><option value="ollama">Ollama محلی</option></select>
+              <select id="agentProvider"><option value="opencode-free" selected>OpenCode Free • بدون کلید</option><option value="omniroute">OmniRoute • کلید شخصی</option><option value="ollama">Ollama محلی</option></select>
               <label for="omniModel">مدل فعال</label>
-              <select id="omniModel" disabled><option value="auto">auto</option></select>
+              <select id="omniModel"><option value="deepseek-v4.1-flash-free">DeepSeek V4.1 Flash Free</option><option value="big-pickle">Big Pickle</option><option value="flint-40b-free">Flint 40B Free</option><option value="hy4-flash-free">Hy4 Flash Free</option><option value="beam-free">Beam Free</option></select>
               <button id="omniRefreshModels" type="button" class="omni-secondary">بارگذاری مدل‌ها</button>
-              <span id="omniModelHint">پس از اتصال، مدل‌ها از OmniRoute خوانده می‌شوند.</span>
+              <span id="omniModelHint">مدل رایگان بدون API Key؛ دسترسی و سهمیه به سرویس OpenCode بستگی دارد.</span>
             </div>
             <div class="omni-history">
               <label for="workspaceProjectSelect">پروژهٔ فعال</label>
