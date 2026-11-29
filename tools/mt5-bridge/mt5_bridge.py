@@ -55,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
                     "terminal": terminal.name if terminal else None,
                     "company": terminal.company if terminal else None,
                     "accountServer": account.server if account else None,
-                    "tradeAllowed": False
+                    "orderApiAvailable": False
                 })
             if route.path == "/symbols":
                 names = mt5.symbols_get()
