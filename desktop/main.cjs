@@ -34,7 +34,7 @@ let mobileCompanion = null;
 let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
 const AGENT_CHARACTER_FILE = () => path.join(app.getPath('userData'), 'agent-characters.json');
 async function loadAgentCharacters() { try { agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS, ...normalizeCharacterMap(JSON.parse(await fs.readFile(AGENT_CHARACTER_FILE(), 'utf8'))) }; } catch (error) { if (error.code !== 'ENOENT') console.warn('Agent character preferences could not be loaded.'); } }
-async function saveAgentCharacters(value = {}) { agentCharacterProfile = { ...agentCharacterProfile, ...normalizeCharacterMap(value) }; await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(AGENT_CHARACTER_FILE(), JSON.stringify(agentCharacterProfile, null, 2), { mode: 0o600 }); return agentCharacterProfile; }
+async function saveAgentCharacters(value = {}) { agentCharacterProfile = { ...agentCharacterProfile, ...normalizeCharacterMap(value) }; await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(AGENT_CHARACTER_FILE(), JSON.stringify(agentCharacterProfile, null, 2), { mode: 0o600 }); if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('agent-characters:updated', agentCharacterProfile); return agentCharacterProfile; }
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
