@@ -153,6 +153,6 @@ The `mobile/` folder contains the Flutter companion for Android and iOS. The Win
 
 The desktop and mobile clients share eight character IDs: robot, human, cat, fox, owl, alien, orb and dragon. Each agent has its own saved character. Character appearance does not change model behavior.
 
-**Mobile companion status: local-network beta.** The current transport uses HTTP without TLS. Use a trusted private Wi-Fi network only. Do not expose the port to the Internet or use it on public Wi-Fi. The Windows desktop must remain open. WebSocket push, notifications, file transfer, remote access and mobile approvals are not implemented.
+**Mobile companion status: local-network beta.** The current transport uses HTTP without TLS. Use a trusted private Wi-Fi network only. Do not expose the port to the Internet or use it on public Wi-Fi. The Windows host process must keep running. Closing its window keeps it in the Windows tray while mobile pairing is active; do not choose Exit. WebSocket push, notifications, file transfer, remote access and mobile approvals are not implemented.
 
 To create Android/iOS platform folders and build an Android APK, run `mobile/setup-platforms.ps1` from PowerShell after installing Flutter. iOS builds require macOS and Xcode. See `mobile/README.md`.
