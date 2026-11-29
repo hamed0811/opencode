@@ -1,0 +1,1 @@
+This dashboard is a mock MT5-style market room. Prices and candles are synthetic, role cards are not live agents, no broker connection or trading execution is implemented. Do not use for trading.
