@@ -24,13 +24,13 @@ class _MobileHomeState extends State<MobileHome> with SingleTickerProviderStateM
  static const storage=FlutterSecureStorage();
  final host=TextEditingController(),code=TextEditingController(),message=TextEditingController();
  Timer? poller;late TabController tabs;
- String token='',projectId='default',status='آماده اتصال',selectedRun='';
+ String token='',deviceId='',projectId='default',status='آماده اتصال',selectedRun='';
  bool connected=false,busy=false;
  List projects=[],runs=[],events=[];
  Map<String,String> profile={...defaults};
  @override void initState(){super.initState();tabs=TabController(length:3,vsync:this);restore();}
  @override void dispose(){poller?.cancel();tabs.dispose();host.dispose();code.dispose();message.dispose();super.dispose();}
- Future<void> restore()async{final h=await storage.read(key:'host')??'',t=await storage.read(key:'token')??'',savedProfile=await storage.read(key:'profile');if(savedProfile!=null){try{profile={...profile,...(jsonDecode(savedProfile) as Map).map((k,v)=>MapEntry(k.toString(),v.toString()))};}catch(_){}}if(h.isNotEmpty&&t.isNotEmpty){host.text=h;token=t;await connectExisting();}if(mounted)setState((){});}
+ Future<void> restore()async{final h=await storage.read(key:'host')??'',t=await storage.read(key:'token')??'',device=await storage.read(key:'deviceId')??'',savedProfile=await storage.read(key:'profile');if(savedProfile!=null){try{profile={...profile,...(jsonDecode(savedProfile) as Map).map((k,v)=>MapEntry(k.toString(),v.toString()))};}catch(_){}}if(h.isNotEmpty&&t.isNotEmpty){host.text=h;token=t;deviceId=device;await connectExisting();}if(mounted)setState((){});}
  Uri uri(String path,[Map<String,String>? query])=>Uri.parse(host.text.trim().replaceAll(RegExp(r'/+$'),'')+path).replace(queryParameters:query);
  Map<String,String> get headers=>{'content-type':'application/json','authorization':'Bearer $token'};
  Future<Map<String,dynamic>> get(String path,[Map<String,String>? query])async{final r=await http.get(uri(path,query),headers:headers).timeout(const Duration(seconds:12));final d=jsonDecode(r.body) as Map<String,dynamic>;if(r.statusCode<200||r.statusCode>=300)throw Exception(d['error']??'خطای ارتباط');return d;}
@@ -39,7 +39,7 @@ class _MobileHomeState extends State<MobileHome> with SingleTickerProviderStateM
   final base=host.text.trim().replaceAll(RegExp(r'/+$'),'');final parsed=Uri.parse(base);
   if(!parsed.hasScheme||!parsed.hasAuthority||!['http','https'].contains(parsed.scheme))throw Exception('آدرس باید با http یا https شروع شود.');
   final health=await http.get(uri('/v1/health')).timeout(const Duration(seconds:8));if(health.statusCode!=200)throw Exception('سرویس ویندوز در دسترس نیست.');
-  if(token.isEmpty){if(code.text.trim().length!=6)throw Exception('کد شش‌رقمی را وارد کنید.');final r=await http.post(uri('/v1/pair'),headers:{'content-type':'application/json'},body:jsonEncode({'code':code.text.trim(),'deviceName':'Council Room Mobile'})).timeout(const Duration(seconds:10));final d=jsonDecode(r.body) as Map<String,dynamic>;if(r.statusCode!=200)throw Exception(d['error']??'کد اتصال نامعتبر است.');token=d['token'] as String;await storage.write(key:'token',value:token);await storage.write(key:'host',value:base);}
+  if(token.isEmpty){if(code.text.trim().length!=6)throw Exception('کد شش‌رقمی را وارد کنید.');final r=await http.post(uri('/v1/pair'),headers:{'content-type':'application/json'},body:jsonEncode({'code':code.text.trim(),'deviceName':'Council Room Mobile'})).timeout(const Duration(seconds:10));final d=jsonDecode(r.body) as Map<String,dynamic>;if(r.statusCode!=200)throw Exception(d['error']??'کد اتصال نامعتبر است.');token=d['token'] as String;deviceId=d['deviceId'] as String;await storage.write(key:'token',value:token);await storage.write(key:'deviceId',value:deviceId);await storage.write(key:'host',value:base);}
   await loadAll();poller?.cancel();poller=Timer.periodic(const Duration(seconds:3),(_)=>refresh());if(mounted)setState(()=>status='متصل به ویندوز');
  }catch(e){if(mounted)setState(()=>status='خطا: $e');}finally{if(mounted)setState(()=>busy=false);}}
  Future<void> connectExisting()async{try{await http.get(uri('/v1/health')).timeout(const Duration(seconds:5));await loadAll();connected=true;poller=Timer.periodic(const Duration(seconds:3),(_)=>refresh());if(mounted)setState(()=>status='متصل به ویندوز');}catch(_){connected=false;if(mounted)setState(()=>status='اتصال ذخیره‌شده در دسترس نیست');}}
@@ -48,7 +48,7 @@ class _MobileHomeState extends State<MobileHome> with SingleTickerProviderStateM
  Future<void> resumeRun(String id)async{try{await post('/v1/runs/$id/resume',{'projectId':projectId});if(mounted)setState(()=>status='ادامه کار ارسال شد');await refresh();}catch(e){if(mounted)setState(()=>status='ادامه کار ناموفق بود: $e');}}
  Future<void> sendTask()async{final text=message.text.trim();if(text.isEmpty||busy)return;setState(()=>busy=true);try{await post('/v1/messages',{'projectId':projectId,'text':text});message.clear();if(mounted)setState(()=>status='درخواست ارسال شد');await refresh();}catch(e){if(mounted)setState(()=>status='ارسال ناموفق: $e');}finally{if(mounted)setState(()=>busy=false);}}
  Future<void> changeCharacter(String agent,String id)async{setState(()=>profile={...profile,agent:id});await storage.write(key:'profile',value:jsonEncode(profile));if(!connected)return;try{await http.put(uri('/v1/profile'),headers:headers,body:jsonEncode({'characters':{agent:id}}));}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('همگام‌سازی شخصیت ناموفق بود: $e')));}}
- Future<void> disconnect()async{poller?.cancel();poller=null;token='';connected=false;await storage.delete(key:'token');await storage.delete(key:'host');if(mounted)setState(()=>status='اتصال قطع شد');}
+ Future<void> disconnect()async{poller?.cancel();poller=null;if(token.isNotEmpty&&deviceId.isNotEmpty){try{await http.delete(uri('/v1/devices/$deviceId'),headers:headers).timeout(const Duration(seconds:5));}catch(_){}}token='';deviceId='';connected=false;await storage.delete(key:'token');await storage.delete(key:'deviceId');await storage.delete(key:'host');if(mounted)setState(()=>status='اتصال قطع شد');}
  String glyph(String? id)=>cast.firstWhere((x)=>x['id']==id,orElse:()=>cast.first)['glyph']!;
  String time(dynamic v){try{return DateTime.fromMillisecondsSinceEpoch((v as num).toInt()).toLocal().toString().substring(11,16);}catch(_){return '';}}
  Widget connection()=>Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
