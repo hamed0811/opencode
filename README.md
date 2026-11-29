@@ -1,0 +1,127 @@
+# Council Room
+
+Council Room is a free, local-first desktop workspace for multi-agent work. It is an independent implementation inspired by public agent-workspace patterns. It is not affiliated with Meta, Muse, Grok or OpenCode.
+
+## Current implementation
+
+- OmniRoute is the primary model gateway. Default API root: http://127.0.0.1:20128/v1.
+- The user enters one OmniRoute Endpoint key in the desktop app. The key is encrypted with Electron safeStorage.
+- The app discovers models from OmniRoute and lets the user change the active model.
+- A task moves through five visible stages: architect, builder, critic, builder revision and coordinator synthesis.
+- Each agent receives the shared project context and the reports from earlier agents.
+- Agent-to-agent handoffs appear in a live event timeline.
+- Runs, stage checkpoints, reports, selected provider/model IDs, event history and project memory are stored locally.
+- The five-stage council can use either OmniRoute or a local Ollama model. The selected provider and model are saved with the run.
+- If the app closes or a model fails, the run is marked paused. The user can resume it with the saved provider or choose another available provider/model.
+- The project memory is independent of the model. A replacement model receives the same project memory and saved stage reports.
+- Project text is filtered for common API-key and token patterns before it is written to run files, event logs or memory.
+- Existing Gemini BYOK support remains available as a secondary integration, but OmniRoute is the primary workspace provider.
+
+## Additional desktop tools
+
+- Local Ollama discovery and chat use the native Ollama API at http://127.0.0.1:11434. Ollama URLs are restricted to loopback addresses. Select Ollama as the council provider and choose one of the discovered local models to run the five-stage workflow without OmniRoute.
+- Export actions create XLSX, DOCX and PDF files from the actual reports of the selected council run. Excel output includes a summary sheet and an agent-report sheet. Word and PDF output include the task and stage reports. PDF reports use bidi-shaper for Arabic/Persian glyph shaping and Unicode bidirectional ordering. On Windows, Tahoma/Arial system fonts are detected automatically. If no supported font is found, set COUNCIL_PDF_FONT to a TTF font that supports Arabic presentation forms. Visual output still requires Windows PDF review with mixed Persian/Latin fixtures.
+- The user can configure a self-hosted Browser Worker URL. The connection checks Worker health and capabilities and stores its token in the encrypted vault. This does not yet execute browser actions or provide an OS-level sandbox. Do not treat it as an isolated browser service.
+
+## Connect a model provider
+
+### OmniRoute
+
+1. Start OmniRoute on the same computer.
+2. Open the OmniRoute dashboard at http://127.0.0.1:20128.
+3. Create or copy an Endpoint API key.
+4. Start Council Room.
+5. Paste the key into the OmniRoute setup field.
+6. Select a model returned by the gateway.
+7. Select OmniRoute as the council provider.
+8. Enter a task and start the council.
+
+### Ollama
+
+1. Install and start Ollama on the same computer.
+2. Make sure a model is already available in Ollama.
+3. Open the additional tools section in Council Room.
+4. Confirm the local URL is http://127.0.0.1:11434 and click Connect Ollama.
+5. Choose a discovered model in the Ollama model list.
+6. Select Ollama as the council provider.
+7. Enter a task and start the council.
+
+The local provider does not need an API key. Model speed and quality depend on the local hardware and installed model.
+
+Default API root: http://127.0.0.1:20128/v1
+
+The key is stored in the encrypted desktop vault. It is not saved in localStorage, project memory, prompts or event logs. Council Room does not create an OmniRoute account or provide upstream model credits.
+
+## Free use
+
+The Council Room application is released under the MIT License. Users can run it locally and connect their own OmniRoute instance.
+
+Model access is separate from the application license. Free model availability, rate limits, geographic access and provider quotas depend on the upstream services configured in OmniRoute. The app does not promise unlimited free inference.
+
+## Shared project memory and model switching
+
+Each project has:
+- A persistent memory file.
+- A run record with task, stage index and agent reports.
+- An append-only event timeline.
+- The provider and model ID used for each completed stage.
+
+A paused run resumes from the first unfinished stage. The user can select another model before resuming. Completed stages are not repeated. The new model receives the prior reports and project memory.
+
+The desktop app supports multiple named local projects. Each project has separate runs, event history and persistent memory. Project switching and project creation are available in the workspace UI. Cloud synchronization and project deletion are not included.
+
+## Connector system
+
+The Cloudflare connector accepts a scoped API Token (recommended) or the legacy Global API Key with the account email. Credentials are encrypted in the Electron safeStorage vault. The Cloudflare credential is used only by the desktop main process for API requests; it is not inserted into agent prompts or project memory. Read operations include accounts, zones, DNS records, Workers scripts and Pages projects. DNS record creation, updates and deletion require human approval before the API request is sent. Workers and Pages deployment actions are not included yet.
+
+For an API Token, grant only the permissions needed for the planned operations. Typical read permissions are Zone Read, DNS Read, Workers Scripts Read and Pages Read. DNS changes need DNS Edit. Limit the token to the required zones or account. Cloudflare recommends API Tokens over Global API Keys because API Tokens can be scoped to specific resources and permissions.
+
+The connector host currently supports:
+- Instagram profile and media reads, plus approval-gated image publishing.
+- Notion page search.
+- GitHub repository listing.
+- Cloudflare accounts, zones, DNS records, Workers scripts and Pages projects; DNS mutations require approval.
+- Generic HTTPS MCP tool discovery and approval-gated tool calls.
+- Confined workspace filesystem operations.
+
+External writes and MCP tool calls require human approval. OAuth sign-in, token refresh, stdio MCP transport and connectors for Gmail, Calendar, Slack, Discord, Telegram and Shopify remain future work.
+
+## Run the desktop app on Windows
+
+Use Node.js 22 or later. Open PowerShell in the repository folder:
+
+```powershell
+npm install
+npm run desktop
+```
+
+To build a Windows installer:
+
+```powershell
+npm run desktop:installer
+```
+
+The installer is written to `dist/`. CI builds are not code-signed. Windows may show an unknown-publisher or SmartScreen warning. Do not ignore a warning unless you trust the repository and have checked the downloaded file.
+
+## Run tests
+
+Use Node.js 22 or later:
+
+```powershell
+npm test
+npm run check
+```
+
+GitHub Actions runs syntax checks and the runtime test suite on Windows and Ubuntu.
+
+## Security limits
+
+- Electron safeStorage protects saved provider and connector credentials.
+- The local workspace is not an OS sandbox.
+- MCP DNS rebinding protection and network isolation are not complete.
+- Approval requests are currently in memory. Connector approvals do not survive restart.
+- Browser and shell automation are not enabled.
+- Live third-party account tests are not part of CI.
+- Review permissions before connecting a service.
+
+See `docs/agent-runtime/CONNECTOR-SDK.md` and `docs/agent-runtime/MUSE-INSPIRED-UX.md` for connector design and product direction.

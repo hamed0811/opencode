@@ -1,24 +1,10 @@
 const agents = [
-  { id: 'pm', name: 'پرشین', role: 'مغز متفکر · Orchestrator', initial: 'پ', cls: 'judge-avatar', status: 'در حال هماهنگی', statusCls: 'active-status', active: false },
-  { id: 'architect', name: 'معمار نرم‌افزار', role: 'معماری runtime', initial: 'م', cls: 'architect-avatar', status: 'در حال بررسی', statusCls: 'active-status', active: true },
-  { id: 'backend', name: 'متخصص بک‌اند', role: 'Tool API و اجرا', initial: 'ب', cls: 'backend-avatar', status: 'تکمیل‌شده', statusCls: 'done-status' },
-  { id: 'frontend', name: 'متخصص فرانت‌اند', role: 'داشبورد و UX', initial: 'ف', cls: 'frontend-avatar', status: 'منتظر', statusCls: '' },
-  { id: 'db', name: 'متخصص دیتابیس', role: 'State و event log', initial: 'د', cls: 'db-avatar', status: 'تکمیل‌شده', statusCls: 'done-status' },
-  { id: 'security', name: 'متخصص امنیت', role: 'Sandbox و Secretها', initial: 'ا', cls: 'security-avatar', status: 'در حال بررسی', statusCls: 'active-status' },
-  { id: 'qa', name: 'متخصص تست', role: 'کیفیت و CI', initial: 'ت', cls: 'qa-avatar', status: 'منتظر', statusCls: '' },
-  { id: 'devops', name: 'متخصص DevOps', role: 'Branch و Pull Request', initial: 'د', cls: 'devops-avatar', status: 'تکمیل‌شده', statusCls: 'done-status' },
-  { id: 'critic', name: 'منتقد مخالف', role: 'پیدا کردن ریسک‌ها', initial: 'ن', cls: 'critic-avatar', status: 'در حال نقد', statusCls: 'active-status' }
+  { id: 'architect', name: 'معمار', role: 'برنامه و معماری', initial: 'م', cls: 'architect-avatar', status: 'آماده', statusCls: '' },
+  { id: 'builder', name: 'مجری', role: 'پیاده‌سازی و تحویل', initial: 'م', cls: 'backend-avatar', status: 'آماده', statusCls: '' },
+  { id: 'critic', name: 'منتقد', role: 'امنیت و کیفیت', initial: 'ن', cls: 'critic-avatar', status: 'آماده', statusCls: '' },
+  { id: 'orchestrator', name: 'هماهنگ‌کننده', role: 'ترکیب و تصمیم نهایی', initial: 'ه', cls: 'judge-avatar', status: 'آماده', statusCls: '' }
 ];
-const messages = [
-  { id: 1, agent: 'pm', name: 'پرشین', role: 'مغز متفکر · Orchestrator', initial: 'پ', cls: 'judge-avatar', time: 'همین الان', body: 'درخواست دریافت شد: برای مخزن <em>opencode</em> یک runtime بسازیم که وظایف برنامه‌نویسی را به ایجنت‌ها بسپارد، خروجی را در اتاق ثبت کند و در پایان Pull Request پیشنهاد دهد.', tags: [{ text: 'درخواست اصلی', type: '' }] },
-  { id: 2, agent: 'architect', name: 'معمار نرم‌افزار', role: 'معماری runtime', initial: 'م', cls: 'architect-avatar', time: '۱ دقیقه پیش', body: 'پیشنهاد من <em>Modular Agent Runtime</em> است: Orchestrator، Message Bus، Tool Runner و Event Store جدا باشند؛ اما برای فاز صفر در یک repository و با interfaceهای مستقل شروع کنیم.', tags: [{ text: 'پیشنهاد معماری', type: '' }] },
-  { id: 3, agent: 'security', name: 'متخصص امنیت', role: 'Sandbox و Secretها', initial: 'ا', cls: 'security-avatar', time: '۲ دقیقه پیش', body: 'موافقم، مشروط به اینکه اجرای shell و Git در sandbox انجام شود. <span class="highlight">توکن GitHub و کلید OpenAI نباید وارد پیام ایجنت‌ها، لاگ یا Pull Request شوند.</span>', tags: [{ text: 'ریسک بالا', type: 'critical' }, { text: 'در پاسخ به معمار', type: 'reply' }] },
-  { id: 4, agent: 'backend', name: 'متخصص بک‌اند', role: 'Tool API و اجرا', initial: 'ب', cls: 'backend-avatar', time: '۳ دقیقه پیش', body: 'برای هر اجرا یک <em>run_id</em> و برای هر پیام یک event_id تولید می‌کنیم. Tool Runner فقط allowlist ابزارها را قبول می‌کند و نتیجه را ساختاریافته به Orchestrator برمی‌گرداند.', tags: [{ text: 'قابل اجرا', type: '' }] },
-  { id: 5, agent: 'critic', name: 'منتقد مخالف', role: 'پیدا کردن ریسک‌ها', initial: 'ن', cls: 'critic-avatar', time: '۴ دقیقه پیش', body: 'اگر Orchestrator بتواند مستقیماً branch اصلی را تغییر دهد، یک تصمیم اشتباه می‌تواند کد را خراب کند. پیشنهاد می‌کنم PR اجباری باشد و merge همیشه بعد از تأیید انسانی بماند.', tags: [{ text: 'چالش باز', type: 'critical' }] },
-  { id: 6, agent: 'qa', name: 'متخصص تست', role: 'کیفیت و CI', initial: 'ت', cls: 'qa-avatar', time: '۶ دقیقه پیش', body: 'حداقل تست فاز صفر: unit برای router، integration برای Message Bus، تست permission برای Tool Runner و یک سناریوی end-to-end که از درخواست تا draft PR را طی کند.', tags: [{ text: 'سناریوی تست', type: '' }] },
-  { id: 7, agent: 'devops', name: 'متخصص DevOps', role: 'Branch و Pull Request', initial: 'د', cls: 'devops-avatar', time: '۷ دقیقه پیش', body: 'workflow باید روی branch با نام <em>agent/opencode-bootstrap</em> اجرا شود. CI بعد از push، lint و test را اجرا می‌کند و فقط در صورت سبز بودن، PR draft ساخته می‌شود.', tags: [{ text: 'GitHub flow', type: '' }] },
-  { id: 8, agent: 'security', name: 'متخصص امنیت', role: 'Sandbox و Secretها', initial: 'ا', cls: 'security-avatar', time: '۸ دقیقه پیش', body: 'یک شرط دیگر: ابزارها باید با policy صریح فراخوانی شوند؛ دسترسی شبکه پیش‌فرض خاموش باشد و هر درخواست خارج از policy به تأیید انسانی برگردد.', tags: [{ text: 'شرط اجرا', type: 'critical' }] }
-];
+const messages = [];
 
 const defaultGatewayProfiles = [
   { id: 'opencode-local', name: 'OpenCode محلی', type: 'local-cli', command: 'opencode', model: 'کاتالوگ OpenCode', freeModelsOnly: true, enabled: true, keyConfigured: true, note: 'درگاه پیش‌فرض؛ پاسخ از CLI محلی OpenCode دریافت می‌شود', badge: 'Default / Local' },
@@ -26,8 +12,8 @@ const defaultGatewayProfiles = [
   { id: 'omniroute', name: 'OmniRoute', type: 'openai-compatible', baseUrl: 'http://localhost:20128/v1', model: 'auto', apiKeyEnv: 'OMNIROUTE_API_KEY', enabled: false, keyConfigured: false, note: 'اختیاری؛ فقط پس از ثبت secret و فعال‌سازی کاربر', badge: 'Optional Local' }
 ];
 const gatewayPresets = {
-  openrouter: defaultGatewayProfiles[0],
-  omniroute: defaultGatewayProfiles[1],
+  openrouter: defaultGatewayProfiles[1],
+  omniroute: defaultGatewayProfiles[2],
   custom: { id: '', name: 'OpenAI-compatible سفارشی', type: 'openai-compatible', baseUrl: '', model: 'auto', apiKeyEnv: 'CUSTOM_PROVIDER_API_KEY', enabled: true, keyConfigured: false, note: 'اتصال سفارشی با قرارداد OpenAI', badge: 'Custom' }
 };
 
@@ -40,8 +26,7 @@ const gatewayList = document.getElementById('gatewayList');
 const gatewayForm = document.getElementById('gatewayForm');
 const gatewayCount = document.getElementById('gatewayCount');
 let currentView = 'all';
-let isPaused = false;
-let messageTotal = 31;
+let messageTotal = 0;
 let editingGatewayId = null;
 let gatewayProfiles = loadStoredGateways();
 
@@ -60,8 +45,11 @@ function persistGateways() {
   localStorage.setItem('council-api-gateways', JSON.stringify(gatewayProfiles));
 }
 function renderAgents() {
+  if (!agents.length) {
+    agentList.innerHTML = '<div class="omni-empty">ایجنت‌ها پس از شروع کار فعال می‌شوند.</div>';
+    return;
+  }
   agentList.innerHTML = agents.map(agent => `<button class="agent-item ${agent.active ? 'active' : ''}" data-agent="${agent.id}"><span class="agent-avatar ${agent.cls}">${agent.initial}</span><span class="agent-copy"><span class="agent-name">${agent.name}</span><span class="agent-role">${agent.role}</span><span class="status-line ${agent.statusCls}"><i></i>${agent.status}</span></span></button>`).join('');
-  agentList.querySelectorAll('.agent-item').forEach(button => button.addEventListener('click', () => { agentFilter.value = button.dataset.agent; renderMessages(); showToast(`نمایش پیام‌های ${button.querySelector('.agent-name').textContent}`); }));
 }
 function renderMessages() {
   const selected = agentFilter.value;
@@ -130,13 +118,14 @@ function openGatewayForm(id = null) {
   editingGatewayId = id;
   const profile = id ? gatewayProfiles.find(item => item.id === id) : gatewayPresets.custom;
   if (!profile) return;
+  if (profile.type === 'local-cli') { showToast('OpenCode محلی از طریق Companion اجرا می‌شود و تنظیمات API ندارد.'); return; }
   document.getElementById('gatewayFormTitle').textContent = id ? `ویرایش ${profile.name}` : 'افزودن درگاه';
   document.getElementById('gatewayPreset').value = id && gatewayProfiles.some(profile => profile.id === id) ? id : 'custom';
   document.getElementById('gatewayName').value = profile.name;
   document.getElementById('gatewayBaseUrl').value = profile.baseUrl;
   document.getElementById('gatewayModel').value = profile.model;
   document.getElementById('gatewayKeyEnv').value = profile.apiKeyEnv;
-  document.getElementById('gatewayKeyInput').value = '';
+ 
   gatewayForm.hidden = false;
   gatewayForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.getElementById('gatewayName').focus();
@@ -160,7 +149,7 @@ function saveGateway() {
   if (!validateGatewayForm(false)) { showToast('Base URL، مدل و نام secret را کامل و معتبر وارد کنید.'); return; }
   const previous = editingGatewayId ? gatewayProfiles.find(item => item.id === editingGatewayId) : null;
   const name = document.getElementById('gatewayName').value.trim() || 'درگاه سفارشی';
-  const profile = { id: editingGatewayId || `custom-${Date.now()}`, name, type: 'openai-compatible', baseUrl: document.getElementById('gatewayBaseUrl').value.trim(), model: document.getElementById('gatewayModel').value.trim(), apiKeyEnv: document.getElementById('gatewayKeyEnv').value.trim(), enabled: previous?.enabled ?? true, keyConfigured: Boolean(document.getElementById('gatewayKeyInput').value.trim()) || Boolean(previous?.keyConfigured), note: 'profile ساخته‌شده در Council Room', badge: previous?.badge || 'Custom' };
+  const profile = { id: editingGatewayId || `custom-${Date.now()}`, name, type: 'openai-compatible', baseUrl: document.getElementById('gatewayBaseUrl').value.trim(), model: document.getElementById('gatewayModel').value.trim(), apiKeyEnv: document.getElementById('gatewayKeyEnv').value.trim(), enabled: previous?.enabled ?? true, keyConfigured: Boolean(previous && previous.baseUrl === document.getElementById('gatewayBaseUrl').value.trim() && previous.model === document.getElementById('gatewayModel').value.trim() && previous.apiKeyEnv === document.getElementById('gatewayKeyEnv').value.trim() && previous.keyConfigured), note: 'profile ساخته‌شده در Council Room', badge: previous?.badge || 'Custom' };
   if (editingGatewayId) gatewayProfiles = gatewayProfiles.map(item => item.id === editingGatewayId ? profile : item); else gatewayProfiles.push(profile);
   persistGateways(); renderGateways(); closeGatewayForm(); showToast(`profile «${name}» ذخیره شد؛ secret در رابط ذخیره نشد.`);
 }
@@ -189,7 +178,6 @@ document.querySelectorAll('.view-toggle').forEach(button => button.addEventListe
 document.getElementById('sendBtn').addEventListener('click', addMessage);
 messageInput.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); addMessage(); } });
 messageInput.addEventListener('input', () => { messageInput.style.height = 'auto'; messageInput.style.height = `${Math.min(messageInput.scrollHeight, 100)}px`; });
-document.getElementById('pauseBtn').addEventListener('click', event => { isPaused = !isPaused; event.currentTarget.innerHTML = isPaused ? '<svg viewBox="0 0 24 24"><path d="m6 12 4 4L18 8"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'; showToast(isPaused ? 'جلسه موقتاً متوقف شد.' : 'جلسه ادامه پیدا کرد.'); });
 document.getElementById('approveBtn').addEventListener('click', () => { showToast('حکم تأیید شد؛ branch و Pull Request نمونه ساخته می‌شود.'); document.getElementById('approveBtn').innerHTML = 'حکم تأیید شد <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>'; document.getElementById('approveBtn').style.background = '#3a8b7e'; });
 document.getElementById('approvalBtn').addEventListener('click', () => { showToast('تأیید شما ثبت شد و به قاضی اطلاع داده شد.'); document.getElementById('approvalBtn').textContent = 'تأیید شد'; document.getElementById('approvalBtn').disabled = true; });
 document.querySelector('.decline-small').addEventListener('click', () => showToast('این درخواست برای بررسی بعدی علامت‌گذاری شد.'));
@@ -197,10 +185,757 @@ document.getElementById('detailsBtn').addEventListener('click', () => showToast(
 document.getElementById('addGatewayBtn').addEventListener('click', () => openGatewayForm());
 document.getElementById('cancelGatewayBtn').addEventListener('click', closeGatewayForm);
 document.getElementById('gatewayPreset').addEventListener('change', event => { if (!editingGatewayId || event.target.value === 'custom') applyPreset(event.target.value); });
-document.getElementById('checkGatewayBtn').addEventListener('click', () => validateGatewayForm(true));
+document.getElementById('checkGatewayBtn').addEventListener('click', async () => {
+  if (!validateGatewayForm(false)) { showToast('Base URL، مدل و نام secret را کامل و معتبر وارد کنید.'); return; }
+  if (!window.councilCompanion?.isDesktop || typeof window.councilCompanion.testProvider !== 'function') {
+    showToast('تست اتصال واقعی فقط در نسخه دسکتاپ انجام می‌شود. کلید باید در متغیر محیطی ویندوز تنظیم شده باشد.');
+    return;
+  }
+  const button = document.getElementById('checkGatewayBtn');
+  button.disabled = true;
+  button.textContent = 'در حال تست…';
+  try {
+    const result = await window.councilCompanion.testProvider({
+      id: editingGatewayId || 'provider-test',
+      baseUrl: document.getElementById('gatewayBaseUrl').value.trim(),
+      model: document.getElementById('gatewayModel').value.trim(),
+      apiKeyEnv: document.getElementById('gatewayKeyEnv').value.trim()
+    });
+    if (result.ok) {
+      const currentId = editingGatewayId;
+      if (currentId) {
+        gatewayProfiles = gatewayProfiles.map(profile => profile.id === currentId ? { ...profile, keyConfigured: true, lastTestAt: new Date().toISOString() } : profile);
+        persistGateways();
+        renderGateways();
+      }
+      showToast(`اتصال موفق؛ ${result.result.models} مدل شناسایی شد.`);
+    } else {
+      showToast(`تست اتصال ناموفق: ${result.error}`);
+    }
+  } catch (error) {
+    showToast(`تست اتصال ناموفق: ${error.message || 'provider_test_failed'}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'تست اتصال';
+  }
+});
 document.getElementById('saveGatewayBtn').addEventListener('click', saveGateway);
 document.getElementById('exportGatewayBtn').addEventListener('click', exportGateways);
 
+
+const geminiSetup = document.getElementById('geminiSetup');
+const geminiChat = document.getElementById('geminiChat');
+const geminiMessages = document.getElementById('geminiMessages');
+const geminiPrompt = document.getElementById('geminiPrompt');
+const geminiStatus = document.getElementById('geminiStatus');
+const geminiClearBtn = document.getElementById('geminiClearBtn');
+const geminiHistory = [];
+
+function setGeminiReady(ready, label) {
+  geminiStatus.textContent = label || (ready ? 'کلید ذخیره شده' : 'در انتظار اتصال');
+  geminiStatus.classList.toggle('is-ready', Boolean(ready));
+  geminiChat.hidden = !ready;
+  geminiClearBtn.hidden = !ready;
+}
+function addGeminiBubble(role, text, pending = false) {
+  const item = document.createElement('article');
+  item.className = `gemini-message ${role === 'user' ? 'from-user' : 'from-model'}`;
+  const label = document.createElement('strong');
+  label.textContent = role === 'user' ? 'شما' : 'Gemini';
+  const body = document.createElement('div');
+  body.className = 'gemini-message-body';
+  body.textContent = text;
+  if (pending) item.classList.add('is-pending');
+  item.append(label, body);
+  geminiMessages.append(item);
+  geminiMessages.scrollTop = geminiMessages.scrollHeight;
+  return body;
+}
+async function loadGeminiStatus() {
+  if (!window.councilCompanion?.isDesktop || typeof window.councilCompanion.getGeminiStatus !== 'function') {
+    geminiStatus.textContent = 'فقط در نسخه دسکتاپ';
+    document.getElementById('geminiConnectBtn').disabled = true;
+    geminiStatus.title = 'برای نگهداری امن کلید، نسخه دسکتاپ را اجرا کنید.';
+    return;
+  }
+  try {
+    const status = await window.councilCompanion.getGeminiStatus();
+    if (status.ok && status.secureStorage) {
+      setGeminiReady(status.configured, status.configured ? 'کلید آماده است' : 'در انتظار کلید');
+    } else {
+      setGeminiReady(false, 'ذخیره‌سازی امن در دسترس نیست');
+      document.getElementById('geminiConnectBtn').disabled = true;
+    }
+  } catch {
+    setGeminiReady(false, 'وضعیت اتصال نامشخص است');
+  }
+}
+geminiSetup.addEventListener('submit', async event => {
+  event.preventDefault();
+  const keyInput = document.getElementById('geminiApiKey');
+  const key = keyInput.value.trim();
+  if (!key) { keyInput.focus(); return; }
+  const button = document.getElementById('geminiConnectBtn');
+  button.disabled = true; button.textContent = 'در حال ذخیره…';
+  try {
+    const result = await window.councilCompanion.saveGeminiKey(key);
+    if (!result?.ok) throw new Error(result?.error || 'gemini_key_save_failed');
+    keyInput.value = '';
+    setGeminiReady(true, 'کلید ذخیره شد');
+    document.getElementById('geminiActiveModel').textContent = document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash';
+    geminiMessages.innerHTML = '';
+    const intro = document.createElement('div');
+    intro.className = 'gemini-empty';
+    intro.textContent = 'کلید ذخیره شد. حالا پیام خود را بنویسید.';
+    geminiMessages.append(intro);
+    showToast('کلید Gemini به‌صورت رمزگذاری‌شده ذخیره شد.');
+    geminiPrompt.focus();
+  } catch (error) {
+    showToast(`ذخیره کلید انجام نشد: ${error.message || 'unknown_error'}`);
+  } finally { button.disabled = false; button.textContent = 'ذخیره و اتصال'; }
+});
+document.getElementById('geminiClearBtn').addEventListener('click', async () => {
+  const result = await window.councilCompanion.clearGeminiKey();
+  if (result?.ok) {
+    geminiHistory.length = 0;
+    geminiMessages.innerHTML = '';
+    setGeminiReady(false, 'کلید حذف شد');
+    showToast('کلید Gemini از حافظه امن حذف شد.');
+  } else showToast('حذف کلید انجام نشد.');
+});
+async function sendGeminiPrompt() {
+  const text = geminiPrompt.value.trim();
+  if (!text) return;
+  if (!window.councilCompanion?.sendGeminiMessage) { showToast('اجرای Gemini فقط در نسخه دسکتاپ ممکن است.'); return; }
+  geminiPrompt.value = '';
+  geminiPrompt.style.height = 'auto';
+  const empty = geminiMessages.querySelector('.gemini-empty');
+  if (empty) empty.remove();
+  geminiHistory.push({ role: 'user', text });
+  addGeminiBubble('user', text);
+  const pendingBody = addGeminiBubble('model', 'Gemini در حال پاسخ است…', true);
+  const button = document.getElementById('geminiSendBtn');
+  button.disabled = true;
+  try {
+    const model = document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash';
+    const result = await window.councilCompanion.sendGeminiMessage({ model, messages: geminiHistory });
+    if (!result?.ok) throw new Error(result?.error || 'gemini_request_failed');
+    const answer = String(result.result?.text || '');
+    pendingBody.textContent = answer || 'پاسخ خالی بود.';
+    pendingBody.parentElement.classList.remove('is-pending');
+    geminiHistory.push({ role: 'model', text: answer });
+    document.getElementById('geminiActiveModel').textContent = result.result?.model || model;
+  } catch (error) {
+    pendingBody.textContent = `خطا: ${error.message || 'gemini_request_failed'}`;
+    pendingBody.parentElement.classList.remove('is-pending');
+    geminiHistory.pop();
+    showToast(`پاسخ Gemini دریافت نشد: ${error.message || 'unknown_error'}`);
+  } finally { button.disabled = false; geminiPrompt.focus(); }
+}
+
+document.getElementById('geminiCouncilBtn').addEventListener('click', async () => {
+  const task = geminiPrompt.value.trim();
+  if (!task) { showToast('ابتدا درخواست خود را بنویسید.'); geminiPrompt.focus(); return; }
+  const button = document.getElementById('geminiCouncilBtn');
+  const sendButton = document.getElementById('geminiSendBtn');
+  button.disabled = true; sendButton.disabled = true;
+  geminiPrompt.value = ''; geminiPrompt.style.height = 'auto';
+  const empty = geminiMessages.querySelector('.gemini-empty'); if (empty) empty.remove();
+  addGeminiBubble('user', 'درخواست برای شورای ایجنت‌ها: ' + task);
+  const progress = addGeminiBubble('model', 'سه ایجنت در حال بررسی موازی هستند…', true);
+  try {
+    const response = await window.councilCompanion.runCouncilTask({
+      task, model: document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash'
+    });
+    if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
+    const result = response.result;
+    progress.textContent = result.final;
+    progress.parentElement.classList.remove('is-pending');
+    for (const agent of result.agents || []) {
+      addGeminiBubble('model', `گزارش ${agent.agentName}:\n${agent.text}`);
+    }
+    showToast('شورا کار را بررسی کرد و پاسخ نهایی را ساخت.');
+  } catch (error) {
+    progress.textContent = 'خطا در اجرای شورا: ' + (error.message || 'unknown_error');
+    progress.parentElement.classList.remove('is-pending');
+    showToast('اجرای شورای ایجنت‌ها ناموفق بود.');
+  } finally { button.disabled = false; sendButton.disabled = false; geminiPrompt.focus(); }
+});
+document.getElementById('geminiComposer').addEventListener('submit', event => { event.preventDefault(); sendGeminiPrompt(); });
+geminiPrompt.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); sendGeminiPrompt(); } });
+geminiPrompt.addEventListener('input', () => { geminiPrompt.style.height = 'auto'; geminiPrompt.style.height = `${Math.min(geminiPrompt.scrollHeight, 140)}px`; });
+loadGeminiStatus();
+
+
+const connectorOutput = document.getElementById('connectorOutput');
+const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub', cloudflare: 'Cloudflare', 'mcp-server': 'MCP Server' };
+const cloudflareAuthType = document.getElementById('cloudflareAuthType');
+cloudflareAuthType.addEventListener('change', () => {
+  const globalMode = cloudflareAuthType.value === 'global-api-key';
+  document.getElementById('cloudflareTokenFields').hidden = globalMode;
+  document.getElementById('cloudflareGlobalFields').hidden = !globalMode;
+});
+function showConnectorOutput(value) {
+  connectorOutput.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+}
+async function refreshConnectors() {
+  if (!window.councilCompanion?.listConnectors) return;
+  try {
+    const response = await window.councilCompanion.listConnectors();
+    if (!response?.ok) throw new Error('connector_list_failed');
+    document.getElementById('connectorCount').textContent = toPersianDigits(response.connectors.length);
+    for (const connector of response.connectors) {
+      const state = document.getElementById(connector.id + 'State');
+      if (state) {
+        state.textContent = connector.connected ? 'متصل' : 'قطع';
+        state.classList.toggle('is-connected', connector.connected);
+      }
+    }
+  } catch (error) { showConnectorOutput('خطا در خواندن کانکتورها: ' + (error.message || 'unknown')); }
+  await refreshConnectorApprovals();
+}
+async function refreshConnectorApprovals() {
+  const panel = document.getElementById('connectorApprovals');
+  const list = document.getElementById('connectorApprovalList');
+  if (!window.councilCompanion?.getPendingApprovals) return;
+  const response = await window.councilCompanion.getPendingApprovals();
+  const requests = response?.requests || [];
+  panel.hidden = requests.length === 0;
+  list.innerHTML = '';
+  for (const request of requests) {
+    const row = document.createElement('div');
+    row.className = 'connector-approval-item';
+    const label = document.createElement('span');
+    label.textContent = `${connectorLabels[request.connectorId] || request.connectorId}: ${request.operation} · ${request.risk}${request.details?.toolName ? ' · ' + request.details.toolName : ''}${request.details?.caption ? ' · ' + request.details.caption : ''}`; 
+    const approve = document.createElement('button');
+    approve.textContent = 'تأیید و اجرا';
+    approve.addEventListener('click', async () => {
+      approve.disabled = true;
+      const result = await window.councilCompanion.approveConnectorAction(request.requestId);
+      showConnectorOutput(result?.ok ? result.result : 'خطا: ' + (result?.error || 'approval_failed'));
+      await refreshConnectors();
+    });
+    const deny = document.createElement('button');
+    deny.textContent = 'رد';
+    deny.className = 'deny';
+    deny.addEventListener('click', async () => {
+      const result = await window.councilCompanion.denyConnectorAction(request.requestId);
+      showConnectorOutput(result?.ok ? 'درخواست رد شد.' : result.error);
+      await refreshConnectorApprovals();
+    });
+    row.append(label, approve, deny);
+    list.append(row);
+  }
+}
+function connectorCredentials(id) {
+  if (id === 'instagram') return { accessToken: document.getElementById('instagramToken').value.trim() };
+  if (id === 'notion') return { token: document.getElementById('notionToken').value.trim() };
+  if (id === 'github') return { token: document.getElementById('githubToken').value.trim() };
+  if (id === 'cloudflare') {
+    if (cloudflareAuthType.value === 'global-api-key') return { authType: 'global-api-key', email: document.getElementById('cloudflareEmail').value.trim(), globalApiKey: document.getElementById('cloudflareApiKey').value.trim() };
+    return { authType: 'api-token', apiToken: document.getElementById('cloudflareToken').value.trim() };
+  }
+  if (id === 'mcp-server') return { serverUrl: document.getElementById('mcpServerUrl').value.trim(), token: document.getElementById('mcpToken').value.trim() };
+  return {};
+}
+document.querySelectorAll('[data-connect]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.connect;
+  const credentials = connectorCredentials(id);
+  if (!Object.values(credentials).some(Boolean)) { showToast('ابتدا توکن سرویس را وارد کنید.'); return; }
+  button.disabled = true;
+  try {
+    const result = await window.councilCompanion.connectService({ id, credentials });
+    if (!result?.ok) throw new Error(result?.error || 'connector_connect_failed');
+    const tokenField = document.getElementById(id + 'Token');
+    if (tokenField) tokenField.value = '';
+    if (id === 'mcp-server') document.getElementById('mcpToken').value = '';
+    if (id === 'cloudflare') document.getElementById('cloudflareApiKey').value = '';
+    showToast(`اتصال ${connectorLabels[id]} ذخیره شد.`);
+    const status = await window.councilCompanion.getConnectorStatus(id);
+    document.getElementById(id + 'Detail').textContent = status?.result?.healthy
+      ? (status.result.account?.username || status.result.account?.login || status.result.account?.name || (status.result.toolCount !== undefined ? `${status.result.toolCount} ابزار شناسایی شد.` : 'اتصال تأیید شد.'))
+      : (status?.result?.error || 'توکن ذخیره شد؛ آزمایش اتصال را اجرا کنید.');
+    await refreshConnectors();
+  } catch (error) { showToast(`اتصال ناموفق: ${error.message || 'unknown_error'}`); }
+  finally { button.disabled = false; }
+}));
+document.querySelectorAll('[data-disconnect]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.disconnect;
+  const result = await window.councilCompanion.disconnectService(id);
+  if (result?.ok) {
+    document.getElementById(id + 'Detail').textContent = 'دسترسی این سرویس حذف شد.';
+    showToast(`اتصال ${connectorLabels[id]} قطع شد.`);
+    await refreshConnectors();
+  } else showToast(result?.error || 'disconnect_failed');
+}));
+document.querySelectorAll('[data-test]').forEach(button => button.addEventListener('click', async () => {
+  const id = button.dataset.test;
+  button.disabled = true;
+  try {
+    const response = await window.councilCompanion.getConnectorStatus(id);
+    if (!response?.ok) throw new Error(response?.error || 'connector_status_failed');
+    const result = response.result;
+    document.getElementById(id + 'Detail').textContent = result.healthy
+      ? `متصل شد: ${result.account?.username || result.account?.login || result.account?.name || (result.toolCount !== undefined ? `${result.toolCount} ابزار MCP` : 'حساب معتبر')}`
+      : `خطا: ${result.error || 'اتصال ناموفق'}`;
+    showConnectorOutput(result);
+    await refreshConnectors();
+  } catch (error) { showToast(error.message || 'connector_test_failed'); }
+  finally { button.disabled = false; }
+}));
+document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', async () => {
+  const [id, operation] = button.dataset.action.split(':');
+  let input = {};
+  if (id === 'instagram' && operation === 'publish_image') {
+    input = { imageUrl: document.getElementById('instagramImageUrl').value.trim(), caption: document.getElementById('instagramCaption').value };
+  } else if (id === 'notion' && operation === 'search') {
+    input = { query: document.getElementById('notionQuery').value.trim(), pageSize: 10 };
+  } else if (id === 'mcp-server' && operation === 'call_tool') {
+    const raw = document.getElementById('mcpToolArgs').value.trim() || '{}';
+    try { input = { name: document.getElementById('mcpToolName').value.trim(), arguments: JSON.parse(raw) }; }
+    catch { showToast('ساختار arguments باید JSON معتبر باشد.'); return; }
+  } else if (id === 'cloudflare' && operation === 'list_dns_records') {
+    input = { zoneId: document.getElementById('cloudflareZoneId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'list_workers_scripts') {
+    input = { accountId: document.getElementById('cloudflareAccountId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'list_pages_projects') {
+    input = { accountId: document.getElementById('cloudflareAccountId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'create_dns_record') {
+    input = {
+      zoneId: document.getElementById('cloudflareZoneId').value.trim(),
+      type: document.getElementById('cloudflareDnsType').value,
+      name: document.getElementById('cloudflareRecordName').value.trim(),
+      content: document.getElementById('cloudflareRecordContent').value.trim(),
+      ttl: 1,
+      proxied: document.getElementById('cloudflareProxied').checked
+    };
+  } else if (id === 'cloudflare' && operation === 'update_dns_record') {
+    input = {
+      zoneId: document.getElementById('cloudflareZoneId').value.trim(),
+      recordId: document.getElementById('cloudflareRecordId').value.trim(),
+      type: document.getElementById('cloudflareDnsType').value,
+      name: document.getElementById('cloudflareRecordName').value.trim(),
+      content: document.getElementById('cloudflareRecordContent').value.trim(),
+      proxied: document.getElementById('cloudflareProxied').checked
+    };
+  } else if (id === 'cloudflare' && operation === 'delete_dns_record') {
+    input = { zoneId: document.getElementById('cloudflareZoneId').value.trim(), recordId: document.getElementById('cloudflareRecordId').value.trim() };
+  }
+  button.disabled = true;
+  try {
+    const response = await window.councilCompanion.runConnectorOperation({ id, operation, input });
+    if (!response?.ok) throw new Error(response?.error || 'connector_operation_failed');
+    if (response.result?.requiresApproval) {
+      showConnectorOutput('این عملیات اجرا نشده است. درخواست برای تأیید شما ثبت شد.');
+      showToast('برای اجرای این عملیات، تأیید شما لازم است.');
+      await refreshConnectorApprovals();
+    } else {
+      showConnectorOutput(response.result);
+      showToast('عملیات با موفقیت انجام شد.');
+    }
+  } catch (error) { showConnectorOutput('خطا: ' + (error.message || 'connector_operation_failed')); }
+  finally { button.disabled = false; }
+}));
+
+const omniSetup = document.getElementById('omniSetup');
+const omniApiKey = document.getElementById('omniApiKey');
+const omniStatus = document.getElementById('omniStatus');
+const omniModel = document.getElementById('omniModel');
+const omniModelHint = document.getElementById('omniModelHint');
+const workspaceRunSelect = document.getElementById('workspaceRunSelect');
+const workspaceResume = document.getElementById('workspaceResume');
+const workspacePrompt = document.getElementById('workspacePrompt');
+const workspaceProjectSelect = document.getElementById('workspaceProjectSelect');
+const liveAgentBoard = document.getElementById('liveAgentBoard');
+const liveEventTimeline = document.getElementById('liveEventTimeline');
+const workspaceMemory = document.getElementById('workspaceMemory');
+const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
+let activeRunId = null;
+let activeProjectId = 'default';
+let runClockActive = false;
+let omniConfigured = false;
+let ollamaConfigured = false;
+let liveEvents = [];
+
+function selectedCouncilSettings() {
+  const provider = document.getElementById('agentProvider').value;
+  const localModel = document.getElementById('ollamaModels')?.value || '';
+  return { provider, model: provider === 'ollama' ? localModel : (omniModel.value || 'auto') };
+}
+function updateCouncilAvailability() {
+  const local = document.getElementById('agentProvider')?.value === 'ollama';
+  document.getElementById('workspaceStart').disabled = local ? !ollamaConfigured : !omniConfigured;
+  omniModel.disabled = local || !omniConfigured;
+  document.getElementById('omniRefreshModels').disabled = local || !omniConfigured;
+  const localModels = document.getElementById('ollamaModels');
+  if (localModels) localModels.disabled = !local || !ollamaConfigured;
+}
+function setOmniStatus(ready, text) {
+  omniConfigured = Boolean(ready);
+  omniStatus.textContent = text || (ready ? 'متصل' : 'نیازمند کلید');
+  omniStatus.classList.toggle('is-ready', omniConfigured);
+  updateCouncilAvailability();
+}
+function renderLiveAgents() {
+  liveAgentBoard.innerHTML = '';
+  for (const agent of agentRuntimeState.values()) {
+    const publicAgent = agents.find(item => item.id === agent.id);
+    if (publicAgent) Object.assign(publicAgent, agent);
+    const card = document.createElement('article');
+    card.className = 'live-agent-card' + (agent.statusCls === 'active-status' ? ' is-running' : agent.statusCls === 'done-status' ? ' is-done' : agent.statusCls === 'error-status' ? ' is-error' : '');
+    const name = document.createElement('strong'); name.textContent = agent.name;
+    const role = document.createElement('span'); role.textContent = agent.role;
+    const state = document.createElement('span'); state.className = 'agent-live-state'; state.textContent = agent.status;
+    card.append(name, role, state);
+    liveAgentBoard.append(card);
+  }
+  renderAgents();
+}
+function addLiveEvent(event) {
+  const item = document.createElement('article');
+  item.className = 'live-event';
+  const head = document.createElement('div'); head.className = 'live-event-head';
+  const title = document.createElement('strong');
+  const route = document.createElement('div'); route.className = 'live-event-route';
+  const time = document.createElement('span');
+  const payload = event.payload || {};
+  const labels = {
+    run_created: 'کار جدید ایجاد شد', run_resumed: 'ادامه کار', agent_started: 'شروع فعالیت',
+    agent_message: 'پیام بین ایجنت‌ها', agent_completed: 'مرحله تکمیل شد',
+    synthesis_started: 'شروع جمع‌بندی', run_completed: 'کار تکمیل شد', run_paused: 'کار متوقف شد'
+  };
+  title.textContent = labels[event.type] || event.type;
+  route.textContent = payload.fromName ? payload.fromName + '  ←  ' + (payload.to || 'تیم') : payload.agentName || payload.stage || '';
+  time.textContent = new Date(event.timestamp || Date.now()).toLocaleTimeString('fa-IR');
+  head.append(title, time);
+  item.append(head);
+  if (route.textContent) item.append(route);
+  if (payload.text || payload.task || payload.error) {
+    const body = document.createElement('div');
+    body.className = 'live-event-body';
+    body.textContent = payload.text || payload.task || payload.error;
+    if (body.textContent.length > 1800) {
+      body.classList.add('collapsed');
+      const toggle = document.createElement('button'); toggle.className = 'live-event-toggle'; toggle.textContent = 'نمایش کامل پیام';
+      toggle.addEventListener('click', () => { const collapsed = body.classList.toggle('collapsed'); toggle.textContent = collapsed ? 'نمایش کامل پیام' : 'بستن پیام'; });
+      item.append(body, toggle);
+    } else item.append(body);
+  }
+  liveEventTimeline.append(item);
+  liveEventTimeline.scrollTop = liveEventTimeline.scrollHeight;
+  document.getElementById('omniEventCount').textContent = toPersianDigits(liveEvents.length) + ' رویداد';
+}
+function resetLiveRun() {
+  liveEvents = [];
+  liveEventTimeline.innerHTML = '';
+  for (const agent of agentRuntimeState.values()) {
+    agent.status = 'آماده'; agent.statusCls = '';
+  }
+  renderLiveAgents();
+}
+function applyCouncilEvent(event) {
+  if (!event) return;
+  if (event.type === 'run_created') {
+    activeRunId = event.runId;
+    runClockActive = true;
+    document.getElementById('omniRunState').textContent = 'در حال اجرا';
+    document.getElementById('projectStageState').textContent = 'در حال اجرا';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';
+  }
+  if (event.type === 'run_resumed') {
+    runClockActive = true;
+    document.getElementById('omniRunState').textContent = 'ادامه کار';
+    document.getElementById('projectStageState').textContent = 'ادامه کار';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' جلسه زنده';
+  }
+  if (event.type === 'agent_started') {
+    const agent = agentRuntimeState.get(event.payload.agentId);
+    if (agent) { agent.status = 'در حال فعالیت'; agent.statusCls = 'active-status'; }
+  }
+  if (event.type === 'agent_completed') {
+    const agent = agentRuntimeState.get(event.payload.agentId);
+    if (agent) { agent.status = 'مرحله تکمیل شد'; agent.statusCls = 'done-status'; }
+  }
+  if (event.type === 'run_paused') {
+    runClockActive = false;
+    document.getElementById('projectStageState').textContent = 'متوقف';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' کار متوقف';
+    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+    workspaceResume.disabled = false;
+  }
+  if (event.type === 'synthesis_started') {
+    const coordinator = agentRuntimeState.get('orchestrator');
+    if (coordinator) { coordinator.status = 'در حال جمع‌بندی'; coordinator.statusCls = 'active-status'; }
+  }
+  if (event.type === 'run_completed') {
+    runClockActive = false;
+    document.getElementById('projectStageState').textContent = 'تکمیل شد';
+    document.getElementById('topLiveLabel').lastChild.textContent = ' کار تکمیل شد';
+    const coordinator = agentRuntimeState.get('orchestrator');
+    if (coordinator) { coordinator.status = 'تکمیل شد'; coordinator.statusCls = 'done-status'; }
+    document.getElementById('omniRunState').textContent = 'تکمیل شد';
+    workspaceResume.disabled = true;
+  }
+  liveEvents.push(event);
+  messageTotal = liveEvents.length;
+  document.getElementById('messageCount').textContent = toPersianDigits(messageTotal);
+  addLiveEvent(event);
+  renderLiveAgents();
+}
+async function refreshWorkspaceProjects(selectId = activeProjectId) {
+ const response = await window.councilCompanion.listWorkspaceProjects();
+ if (!response?.ok) throw new Error(response?.error || 'workspace_projects_failed');
+ const projects = response.projects || [];
+ workspaceProjectSelect.innerHTML = '';
+ for (const project of projects) {
+  const option = document.createElement('option');
+  option.value = project.id; option.textContent = project.name; workspaceProjectSelect.append(option);
+ }
+ if (!projects.length) throw new Error('workspace_project_list_empty');
+ activeProjectId = projects.some(project => project.id === selectId) ? selectId : projects[0].id;
+ workspaceProjectSelect.value = activeProjectId;
+ const label = document.querySelector('.session-id strong');
+ if (label) label.textContent = projects.find(project => project.id === activeProjectId)?.name || activeProjectId;
+}
+workspaceProjectSelect.addEventListener('change', async () => {
+ activeProjectId = workspaceProjectSelect.value || 'default';
+ activeRunId = null; resetLiveRun(); workspaceMemory.hidden = true;
+ await refreshWorkspaceRuns();
+});
+document.getElementById('workspaceCreateProject').addEventListener('click', async () => {
+ const name = window.prompt('نام پروژهٔ جدید را وارد کنید:');
+ if (name === null) return;
+ try {
+  const response = await window.councilCompanion.createWorkspaceProject(name);
+  if (!response?.ok) throw new Error(response?.error || 'workspace_project_create_failed');
+  await refreshWorkspaceProjects(response.project.id);
+  await refreshWorkspaceRuns();
+  showToast('پروژه ساخته شد.');
+ } catch (error) { showToast('ساخت پروژه ناموفق بود: ' + error.message); }
+});
+async function refreshWorkspaceRuns(selectRunId = null) {
+  if (!window.councilCompanion?.listWorkspaceRuns) return;
+  const response = await window.councilCompanion.listWorkspaceRuns(activeProjectId);
+  if (!response?.ok) return;
+  const runs = response.runs || [];
+  workspaceRunSelect.innerHTML = '';
+  if (!runs.length) {
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'هنوز کاری ثبت نشده است'; workspaceRunSelect.append(option);
+    workspaceResume.disabled = true;
+    return;
+  }
+  for (const run of runs) {
+    const option = document.createElement('option');
+    option.value = run.id;
+    option.textContent = (run.status === 'completed' ? '✓ ' : run.status === 'paused' ? 'Ⅱ ' : '◷ ') + String(run.task || '').slice(0, 90);
+    workspaceRunSelect.append(option);
+  }
+  const chosen = selectRunId || activeRunId || runs[0].id;
+  workspaceRunSelect.value = chosen;
+  await loadWorkspaceRun(chosen);
+}
+async function loadWorkspaceRun(runId) {
+  if (!runId || !window.councilCompanion?.getWorkspaceRun) return;
+  const response = await window.councilCompanion.getWorkspaceRun(runId, activeProjectId);
+  if (!response?.ok || !response.run) return;
+  const run = response.run;
+  activeRunId = run.id;
+  resetLiveRun();
+  const events = await window.councilCompanion.getWorkspaceEvents(run.id, activeProjectId);
+  if (events?.ok) for (const event of events.events || []) applyCouncilEvent(event);
+  if (run.status === 'paused') {
+    document.getElementById('omniRunState').textContent = 'متوقف؛ قابل ادامه';
+    workspaceResume.disabled = false;
+  } else if (run.status === 'completed') {
+    document.getElementById('omniRunState').textContent = 'تکمیل شد';
+    workspaceResume.disabled = true;
+  } else {
+    document.getElementById('omniRunState').textContent = run.status === 'running' ? 'در حال اجرا' : 'آماده';
+    workspaceResume.disabled = run.status === 'running';
+  }
+  const providerSelect = document.getElementById('agentProvider');
+  providerSelect.value = run.provider === 'ollama' ? 'ollama' : 'omniroute';
+  if (run.provider === 'ollama') {
+    if (ollamaConfigured) {
+      await loadOllamaModels();
+      if ([...ollamaModelsSelect.options].some(option => option.value === run.model)) ollamaModelsSelect.value = run.model;
+    }
+  } else if (run.model) {
+    const exists = [...omniModel.options].some(option => option.value === run.model);
+    if (exists) omniModel.value = run.model;
+  }
+  updateCouncilAvailability();
+}
+async function refreshOmniModels() {
+  if (!window.councilCompanion?.listOmniRouteModels) return;
+  const button = document.getElementById('omniRefreshModels');
+  button.disabled = true; button.textContent = 'در حال دریافت…';
+  try {
+    const response = await window.councilCompanion.listOmniRouteModels();
+    if (!response?.ok) throw new Error(response?.error || 'omniroute_models_failed');
+    const current = localStorage.getItem('council-omni-model') || omniModel.value || 'auto';
+    const models = response.result?.models || [];
+    omniModel.innerHTML = '';
+    const auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = 'auto (انتخاب خودکار)'; omniModel.append(auto);
+    for (const model of models) {
+      const option = document.createElement('option'); option.value = model.id; option.textContent = model.id; omniModel.append(option);
+    }
+    omniModel.value = [...omniModel.options].some(option => option.value === current) ? current : (models[0]?.id || 'auto');
+    omniModel.disabled = false;
+    localStorage.setItem('council-omni-model', omniModel.value);
+    omniModelHint.textContent = toPersianDigits(models.length) + ' مدل از OmniRoute دریافت شد.';
+    showToast('فهرست مدل‌های OmniRoute به‌روز شد.');
+  } catch (error) {
+    omniModelHint.textContent = error.message || 'خطا در دریافت مدل‌ها';
+    showToast('دریافت مدل‌ها ناموفق بود: ' + (error.message || 'unknown'));
+  } finally { button.disabled = !omniConfigured; button.textContent = 'بارگذاری مدل‌ها'; }
+}
+async function loadOmniStatus() {
+  if (!window.councilCompanion?.getOmniRouteStatus) { setOmniStatus(false, 'فقط نسخه دسکتاپ'); return; }
+  const response = await window.councilCompanion.getOmniRouteStatus();
+  if (!response?.ok) { setOmniStatus(false, 'وضعیت نامشخص'); return; }
+  setOmniStatus(response.result.configured && response.result.secureStorage, response.result.configured ? 'کلید ذخیره شده' : 'نیازمند کلید');
+  if (response.result.model && !localStorage.getItem('council-omni-model')) localStorage.setItem('council-omni-model', response.result.model);
+  if (response.result.configured && response.result.secureStorage) await refreshOmniModels();
+}
+omniSetup.addEventListener('submit', async event => {
+  event.preventDefault();
+  const key = omniApiKey.value.trim();
+  if (!key) { omniApiKey.focus(); return; }
+  const button = document.getElementById('omniSaveKey');
+  button.disabled = true; button.textContent = 'در حال ذخیره…';
+  try {
+    const response = await window.councilCompanion.saveOmniRouteKey({ apiKey: key, model: omniModel.value || 'auto' });
+    if (!response?.ok) throw new Error(response?.error || 'omniroute_key_save_failed');
+    omniApiKey.value = '';
+    setOmniStatus(true, 'کلید رمزگذاری شد');
+    await refreshOmniModels();
+    showToast('کلید OmniRoute در حافظه امن ذخیره شد.');
+  } catch (error) {
+    showToast('اتصال OmniRoute انجام نشد: ' + (error.message || 'unknown'));
+  } finally { button.disabled = false; button.textContent = 'ذخیره امن و اتصال'; }
+});
+omniModel.addEventListener('change', () => localStorage.setItem('council-omni-model', omniModel.value));
+document.getElementById('omniRefreshModels').addEventListener('click', refreshOmniModels);
+document.getElementById('workspaceStart').addEventListener('click', async event => {
+  event.preventDefault();
+  const task = workspacePrompt.value.trim();
+  if (!task) { workspacePrompt.focus(); showToast('ابتدا هدف کار را بنویسید.'); return; }
+  const button = document.getElementById('workspaceStart');
+  button.disabled = true; button.textContent = 'در حال اجرای شورا…';
+  resetLiveRun();
+  document.getElementById('omniRunState').textContent = 'در حال اجرا';
+  try {
+    const response = await window.councilCompanion.runCouncilTask({ task, ...selectedCouncilSettings(), projectId: activeProjectId });
+    if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
+    activeRunId = response.result.id;
+    workspacePrompt.value = '';
+    await refreshWorkspaceRuns(activeRunId);
+    showToast('کار تکمیل شد و حافظه پروژه ذخیره شد.');
+  } catch (error) {
+    showToast('اجرای شورا متوقف شد: ' + (error.message || 'unknown'));
+    await refreshWorkspaceRuns(activeRunId);
+  } finally { updateCouncilAvailability(); button.textContent = 'شروع کار با شورا'; }
+});
+document.getElementById('workspaceComposer').addEventListener('submit', event => { event.preventDefault(); document.getElementById('workspaceStart').click(); });
+workspaceResume.addEventListener('click', async () => {
+  const runId = workspaceRunSelect.value;
+  if (!runId) return;
+  const button = workspaceResume;
+  button.disabled = true; button.textContent = 'در حال ادامه…';
+  try {
+    const response = await window.councilCompanion.resumeCouncilTask({ runId, ...selectedCouncilSettings(), projectId: 'default' });
+    if (!response?.ok) throw new Error(response?.error || 'council_resume_failed');
+    await refreshWorkspaceRuns(runId);
+    showToast('کار با مدل انتخاب‌شده ادامه یافت.');
+  } catch (error) {
+    showToast('ادامه کار ناموفق بود: ' + (error.message || 'unknown'));
+    await refreshWorkspaceRuns(runId);
+  } finally { button.disabled = false; button.textContent = 'ادامه با مدل فعال'; }
+});
+workspaceRunSelect.addEventListener('change', () => loadWorkspaceRun(workspaceRunSelect.value));
+document.getElementById('workspaceMemoryBtn').addEventListener('click', async () => {
+  const response = await window.councilCompanion.getWorkspaceMemory(activeProjectId);
+  if (!response?.ok) { showToast('خواندن حافظه پروژه ناموفق بود.'); return; }
+  workspaceMemory.textContent = response.memory || 'هنوز حافظه‌ای برای این پروژه ثبت نشده است.';
+  workspaceMemory.hidden = !workspaceMemory.hidden;
+});
+if (window.councilCompanion?.onCouncilEvent) {
+  window.councilCompanion.onCouncilEvent(event => {
+    if (event.runId !== activeRunId && event.type !== 'run_created') return;
+    applyCouncilEvent(event);
+    if (event.type === 'run_created') activeRunId = event.runId;
+    if (event.type === 'run_completed' || event.type === 'run_paused') refreshWorkspaceRuns(activeRunId);
+  });
+}
+loadOmniStatus();
+refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
+
+refreshConnectors();
+
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
-let seconds = 1397;
-setInterval(() => { if (!isPaused) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
+let seconds = 0;
+setInterval(() => { if (runClockActive) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
+
+const ollamaUrlInput=document.getElementById('ollamaUrl'),ollamaConnectBtn=document.getElementById('ollamaConnect'),ollamaState=document.getElementById('ollamaState'),ollamaModelsSelect=document.getElementById('ollamaModels');
+async function loadOllamaModels(){
+ const res=await window.councilCompanion.listOllamaModels();
+ if(!res?.ok)throw new Error(res.error||'ollama_models_failed');
+ const current=ollamaModelsSelect.value;
+ ollamaModelsSelect.innerHTML='';
+ for(const model of res.result.models){const option=document.createElement('option');option.value=model.id;option.textContent=model.id;ollamaModelsSelect.append(option);}
+ if([...ollamaModelsSelect.options].some(option=>option.value===current))ollamaModelsSelect.value=current;
+ if(!ollamaModelsSelect.options.length)throw new Error('ollama_no_models_found');
+}
+async function restoreOllamaConnection(){
+ try{
+  const status=await window.councilCompanion.ollamaStatus();
+  if(!status?.ok)return;
+  ollamaConfigured=true;ollamaUrlInput.value=status.config.baseUrl||ollamaUrlInput.value;
+  await loadOllamaModels();
+  if(status.config.model&&[...ollamaModelsSelect.options].some(option=>option.value===status.config.model))ollamaModelsSelect.value=status.config.model;
+  ollamaState.textContent='متصل؛ '+ollamaModelsSelect.options.length+' مدل در دسترس است';
+ }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
+ finally{updateCouncilAvailability();}
+}
+document.getElementById('agentProvider').addEventListener('change',updateCouncilAvailability);
+ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
+ollamaConnectBtn.addEventListener('click',async()=>{
+ ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
+ try{
+  const res=await window.councilCompanion.connectOllama({baseUrl:ollamaUrlInput.value,model:ollamaModelsSelect.value||''});
+  if(!res?.ok)throw new Error(res.error);
+  ollamaConfigured=true;await loadOllamaModels();
+  ollamaState.textContent='متصل؛ '+res.result.modelsAvailable+' مدل شناسایی شد';
+ }catch(e){ollamaConfigured=false;ollamaState.textContent='خطا: '+e.message;}
+ finally{ollamaConnectBtn.disabled=false;updateCouncilAvailability();}
+});
+restoreOllamaConnection();
+async function exportCurrentRun(type){
+ if(!activeRunId)throw new Error('اول یک کار را اجرا یا از فهرست انتخاب کنید.');
+ const response=await window.councilCompanion.getWorkspaceRun(activeRunId, activeProjectId);
+ if(!response?.ok||!response.run)throw new Error(response?.error||'workspace_run_not_found');
+ const run=response.run;
+ const names={architect:'معمار',builder:'مجری',critic:'منتقد',builder_revision:'اصلاح مجری',synthesis:'جمع‌بندی نهایی'};
+ const reportRows=Object.entries(run.reports||{}).map(([stage,content])=>({stage:names[stage]||stage,content:String(content||'')}));
+ if(!reportRows.length)throw new Error('هنوز گزارشی برای این کار ثبت نشده است.');
+ const paragraphs=[
+  'درخواست: '+String(run.task||''),
+  'وضعیت: '+String(run.status||''),
+  'مدل: '+String(run.model||''),
+  'تأمین‌کننده: '+String(run.provider||'omniroute'),
+  ...reportRows.map(row=>row.stage+'\n'+row.content)
+ ];
+ const data=type==='xlsx'?{sheets:[
+  {name:'خلاصه',columns:[{header:'فیلد',key:'field',width:24},{header:'مقدار',key:'value',width:80}],rows:[
+   {field:'درخواست',value:run.task||''},{field:'وضعیت',value:run.status||''},{field:'مدل',value:run.model||''},{field:'تأمین‌کننده',value:run.provider||'omniroute'}
+  ]},
+  {name:'گزارش ایجنت‌ها',columns:[{header:'مرحله',key:'stage',width:24},{header:'گزارش',key:'content',width:100}],rows:reportRows}
+ ]}:{title:'گزارش Council Room',paragraphs};
+ const res=await window.councilCompanion.exportArtifact({type,name:'Council-Room-report-'+run.id.slice(0,8),data});
+ if(!res?.ok)throw new Error(res.error||'export_failed');
+ document.getElementById('exportState').textContent=res.result.canceled?'لغو شد':'گزارش ذخیره شد: '+res.result.file;
+}
+for(const [id,type] of [['exportRunXlsx','xlsx'],['exportRunDocx','docx'],['exportRunPdf','pdf']])document.getElementById(id).addEventListener('click',async()=>{const state=document.getElementById('exportState');try{state.textContent='در حال آماده‌سازی گزارش واقعی کار…';await exportCurrentRun(type);}catch(e){state.textContent='خطا: '+e.message;}});
+
+document.getElementById('browserWorkerConnect').addEventListener('click',async()=>{const btn=document.getElementById('browserWorkerConnect'),state=document.getElementById('browserWorkerState');btn.disabled=true;state.textContent='در حال بررسی Worker…';try{const res=await window.councilCompanion.connectCloudBrowser({baseUrl:document.getElementById('browserWorkerUrl').value,token:document.getElementById('browserWorkerToken').value});if(!res?.ok)throw new Error(res.error);state.textContent='اتصال بررسی شد؛ قابلیت‌ها: '+JSON.stringify(res.result.capabilities).slice(0,400);}catch(e){state.textContent='خطا: '+e.message;}finally{btn.disabled=false;}});

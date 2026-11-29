@@ -9,17 +9,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/desktop-companion.css" />
-    <script defer src="/app.js"></script>
-    <script defer src="/desktop-companion.js"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./desktop-companion.css" />
+    <script defer src="./app.js"></script>
+    <script defer src="./desktop-companion.js"></script>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
         <div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><div class="brand-name">COUNCIL<span>ROOM</span></div><div class="brand-caption">شورای توسعه نرم‌افزار</div></div></div>
-        <div class="topbar-center"><div class="live-indicator"><i></i> جلسه زنده</div><div class="session-id">جلسه <strong>OP-001</strong> <span>•</span> ساخت نسخه اولیه opencode</div></div>
-        <div class="topbar-actions"><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><button class="icon-button" id="pauseBtn" aria-label="توقف جلسه" title="توقف جلسه"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="icon-button" aria-label="اعلان‌ها" title="اعلان‌ها"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b class="notification-dot"></b></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
+        <div class="topbar-center"><div class="live-indicator" id="topLiveLabel"><i></i> محیط آماده</div><div class="session-id">فضای کاری <strong>DEFAULT</strong> <span>•</span> حافظه مشترک ایجنت‌ها</div></div>
+        <div class="topbar-actions"><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
       </header>
 
       <main class="workspace">
@@ -30,17 +30,161 @@
         </aside>
 
         <section class="main-column">
-          <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: opencode <span class="separator">/</span> فاز صفر</div><h2>یک CLI امن برای برنامه‌نویسی با ایجنت‌ها بسازیم؟</h2><p>سناریوی نمونه: شناخت مخزن، طراحی runtime، اجرای تست‌ها و ساخت اولین Pull Request.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۲۳:۱۷</strong></div><div class="meta-divider"></div><div class="meta-item"><span>پیام‌ها</span><strong id="messageCount">۳۱</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text">مشورت</strong></div></div></section>
+          <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>رویدادها</span><strong id="messageCount">۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text" id="projectStageState">آماده</strong></div></div></section>
+          <section class="omniroute-workspace panel" id="omnirouteWorkspace">
+            <div class="omni-head">
+              <div><div class="eyebrow">هسته اجرای ایجنت‌ها</div><h3>OmniRoute <span id="omniStatus" class="omni-status">نیازمند کلید</span></h3><p>یک کلید برای همه مدل‌های متصل به OmniRoute. حافظه پروژه مستقل از مدل است.</p></div>
+              <span class="omni-logo">Ω</span>
+            </div>
+            <form id="omniSetup" class="omni-setup" autocomplete="off">
+              <label for="omniApiKey">کلید Endpoint از OmniRoute</label>
+              <div class="omni-key-row"><input id="omniApiKey" type="password" placeholder="sk-..." autocomplete="new-password" spellcheck="false" /><button type="submit" id="omniSaveKey">ذخیره امن و اتصال</button></div>
+              <div class="omni-connection-note"><span>API Base URL</span><code>http://127.0.0.1:20128/v1</code><span>کلید با safeStorage رمزگذاری می‌شود.</span></div>
+            </form>
+            <div class="omni-controls">
+              <label for="agentProvider">مزوّد اجرای ایجنت‌ها</label>
+              <select id="agentProvider"><option value="omniroute">OmniRoute</option><option value="ollama">Ollama محلی</option></select>
+              <label for="omniModel">مدل فعال</label>
+              <select id="omniModel" disabled><option value="auto">auto</option></select>
+              <button id="omniRefreshModels" type="button" class="omni-secondary">بارگذاری مدل‌ها</button>
+              <span id="omniModelHint">پس از اتصال، مدل‌ها از OmniRoute خوانده می‌شوند.</span>
+            </div>
+            <div class="omni-history">
+              <label for="workspaceProjectSelect">پروژهٔ فعال</label>
+              <select id="workspaceProjectSelect"><option value="default">پروژهٔ پیش‌فرض</option></select>
+              <button id="workspaceCreateProject" type="button" class="omni-secondary">پروژهٔ جدید</button>
+              <label for="workspaceRunSelect">کارهای ذخیره‌شده</label>
+              <select id="workspaceRunSelect"><option value="">هنوز کاری ثبت نشده است</option></select>
+              <button id="workspaceResume" type="button" class="omni-secondary" disabled>ادامه با مدل فعال</button>
+              <button id="workspaceMemoryBtn" type="button" class="omni-secondary">مشاهده حافظه پروژه</button>
+            </div>
+            <div class="omni-agent-area">
+              <div class="omni-section-title"><strong>وضعیت زنده ایجنت‌ها</strong><span id="omniRunState">آماده</span></div>
+              <div id="liveAgentBoard" class="live-agent-board"><div class="omni-empty">هنوز اجرایی شروع نشده است.</div></div>
+              <div class="omni-section-title"><strong>گفت‌وگو و تحویل‌کار بین ایجنت‌ها</strong><span id="omniEventCount">۰ رویداد</span></div>
+              <div id="liveEventTimeline" class="live-event-timeline"><div class="omni-empty">وقتی کار شروع شود، پیام‌ها و تحویل‌کارها اینجا نمایش داده می‌شوند.</div></div>
+            </div>
+            <form id="workspaceComposer" class="workspace-composer">
+              <textarea id="workspacePrompt" rows="2" placeholder="یک هدف یا کار چندمرحله‌ای برای تیم بنویسید…"></textarea>
+              <button id="workspaceStart" type="submit" disabled>شروع کار با شورا</button>
+            </form>
+            <div id="workspaceMemory" class="workspace-memory" hidden></div>
+          </section>
           <div class="progress-strip panel"><div class="progress-label"><span>پیشرفت سناریو</span><strong>۷۴٪</strong></div><div class="progress-track"><span style="width:74%"></span></div><div class="stage-steps"><span class="done"><i>✓</i> درخواست</span><span class="done"><i>✓</i> شناخت repo</span><span class="active"><i></i> مشورت</span><span><i></i> حکم نهایی</span><span><i></i> Pull Request</span></div></div>
+          <section class="gateway-panel panel">
+            <div class="gateway-panel-head">
+              <div><div class="eyebrow">اتصال مدل‌ها</div><h3>Providerها <span id="gatewayCount">۰</span></h3><p>کلیدها فقط از متغیر محیطی ویندوز خوانده می‌شوند.</p></div>
+              <div class="gateway-actions"><button id="exportGatewayBtn" class="gateway-secondary">خروجی تنظیمات</button><button id="addGatewayBtn" class="gateway-primary">افزودن Provider</button></div>
+            </div>
+            <div id="gatewayList" class="gateway-list"></div>
+            <form id="gatewayForm" class="gateway-form" hidden onsubmit="return false">
+              <div class="gateway-form-head"><strong id="gatewayFormTitle">افزودن Provider</strong><select id="gatewayPreset" aria-label="الگوی Provider"></select></div>
+              <div class="gateway-fields">
+                <label>نام نمایشی<input id="gatewayName" type="text" autocomplete="off"></label>
+                <label>Base URL<input id="gatewayBaseUrl" type="url" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+                <label>مدل<input id="gatewayModel" type="text" placeholder="model-id" autocomplete="off"></label>
+                <label>نام متغیر Secret<input id="gatewayKeyEnv" type="text" placeholder="OPENROUTER_API_KEY" autocomplete="off"></label>
+              </div>
+              <p class="gateway-security-note">کلید API را در این فرم وارد نکنید. متغیر محیطی را در PowerShell تنظیم کنید و سپس برنامه را از همان پنجره اجرا کنید. نسخه دسکتاپ فقط اتصال Providerهای مجاز را آزمایش می‌کند.</p>
+              <div class="gateway-form-actions"><button type="button" id="checkGatewayBtn" class="gateway-secondary">تست اتصال</button><button type="button" id="saveGatewayBtn" class="gateway-primary">ذخیره تنظیمات</button><button type="button" id="cancelGatewayBtn" class="gateway-cancel">انصراف</button></div>
+            </form>
+          </section>
 
-          <section class="discussion panel"><div class="section-header"><div><div class="section-title-line"><h3>جریان گفت‌وگو</h3><span class="unread-pill"><i></i> ۳ پیام جدید</span></div><p>سناریوی زنده ساخت opencode؛ هر پیام به یک تصمیم یا خروجی وصل است.</p></div><div class="discussion-tools"><div class="filter-select"><select id="agentFilter" aria-label="فیلتر بر اساس ایجنت"><option value="all">همه ایجنت‌ها</option><option value="architect">معمار</option><option value="security">امنیت</option><option value="backend">بک‌اند</option><option value="qa">تست</option><option value="critic">منتقد مخالف</option><option value="devops">DevOps</option></select><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div><button class="view-toggle active" data-view="all">همه</button><button class="view-toggle" data-view="critical">مهم</button></div></div><div class="timeline" id="timeline"></div><div class="typing-row" id="typingRow"><span class="typing-avatar avatar judge-avatar">ق</span><span><strong>قاضی نهایی</strong> در حال جمع‌بندی نظرهاست</span><span class="typing-dots"><i></i><i></i><i></i></span></div><div class="composer"><div class="composer-avatar avatar owner-avatar">ح</div><div class="composer-input-wrap"><textarea id="messageInput" rows="1" placeholder="دستور یا سؤال جدیدی برای اتاق بنویسید…"></textarea><div class="composer-bottom"><span class="composer-hint"><kbd>@</kbd> برای خطاب به یک ایجنت &nbsp; <kbd>⌘</kbd><kbd>↵</kbd> ارسال</span><button class="send-button" id="sendBtn">ارسال به اتاق <svg viewBox="0 0 24 24"><path d="m5 12 14-7-3 14-4-5-7-2Zm7 2 3 2"/></svg></button></div></div></div></section>
+          <section class="gemini-workspace panel" id="geminiWorkspace" hidden>
+            <div class="gemini-head">
+              <div><div class="eyebrow">دستیار هوش مصنوعی</div><h3>Gemini <span class="gemini-status" id="geminiStatus">در انتظار اتصال</span></h3><p>کلید API را وارد کنید و گفتگو را شروع کنید.</p></div>
+              <span class="gemini-mark" aria-hidden="true">✦</span>
+            </div>
+            <form id="geminiSetup" class="gemini-setup" autocomplete="off">
+              <label for="geminiApiKey">کلید API گوگل</label>
+              <div class="gemini-key-row"><input id="geminiApiKey" type="password" placeholder="کلید Gemini را وارد کنید" autocomplete="new-password" spellcheck="false" required /><button type="submit" id="geminiConnectBtn">ذخیره و اتصال</button></div>
+              <div class="gemini-model-row"><label for="geminiModel">مدل</label><input id="geminiModel" value="gemini-2.5-flash" spellcheck="false" /></div>
+              <p class="gemini-privacy">کلید با قابلیت رمزگذاری امن Electron ذخیره می‌شود. کلید به صفحه وب یا تاریخچه گفتگو فرستاده نمی‌شود.</p>
+              <button type="button" class="gemini-clear" id="geminiClearBtn" hidden>حذف کلید ذخیره‌شده</button>
+            </form>
+            <div class="gemini-chat" id="geminiChat" hidden>
+              <div class="gemini-messages" id="geminiMessages" aria-live="polite"><div class="gemini-empty">اتصال برقرار شد. سؤال یا درخواست خود را بنویسید.</div></div>
+              <form id="geminiComposer" class="gemini-composer"><textarea id="geminiPrompt" rows="2" placeholder="پیام خود را برای Gemini بنویسید…"></textarea><button type="button" id="geminiCouncilBtn" class="gemini-council-button">ارسال به شورا</button><button type="submit" id="geminiSendBtn">ارسال</button></form>
+              <div class="gemini-chat-footer"><span>مدل: <b id="geminiActiveModel">gemini-2.5-flash</b></span><span>برای ارسال از Ctrl + Enter استفاده کنید.</span></div>
+            </div>
+          </section>
+
+          <section class="connectors-workspace panel" id="connectorsWorkspace">
+            <div class="connectors-head"><div><div class="eyebrow">اتصال به سرویس‌ها</div><h3>کانکتورها <span id="connectorCount">۵</span></h3><p>هر سرویس دسترسی مستقل دارد. عملیات حساس فقط پس از تأیید شما اجرا می‌شود.</p></div><span class="connectors-symbol">⌘</span></div>
+            <div class="connector-grid">
+              <article class="connector-card" data-connector="instagram">
+                <div class="connector-card-head"><span class="connector-brand instagram-brand">◎</span><div><strong>Instagram</strong><small>پروفایل، پست‌ها و انتشار تصویر</small></div><span class="connector-state" id="instagramState">قطع</span></div>
+                <label for="instagramToken">Access Token اینستاگرام</label><input id="instagramToken" type="password" placeholder="توکن حساب حرفه‌ای" autocomplete="new-password" />
+                <div class="connector-actions"><button data-connect="instagram">اتصال امن</button><button data-test="instagram">آزمایش</button><button data-disconnect="instagram" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="instagramDetail">نیازمند حساب Professional و مجوز instagram_business_basic است.</div>
+                <div class="connector-inline"><button data-action="instagram:list_media">نمایش پست‌های اخیر</button><input id="instagramImageUrl" type="url" placeholder="نشانی HTTPS تصویر عمومی" /><input id="instagramCaption" type="text" placeholder="متن کپشن" /><button data-action="instagram:publish_image" class="connector-publish">درخواست انتشار</button></div>
+              </article>
+              <article class="connector-card" data-connector="notion">
+                <div class="connector-card-head"><span class="connector-brand notion-brand">N</span><div><strong>Notion</strong><small>جست‌وجوی صفحات و دیتابیس‌ها</small></div><span class="connector-state" id="notionState">قطع</span></div>
+                <label for="notionToken">Internal Integration Token</label><input id="notionToken" type="password" placeholder="secret_..." autocomplete="new-password" />
+                <div class="connector-actions"><button data-connect="notion">اتصال امن</button><button data-test="notion">آزمایش</button><button data-disconnect="notion" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="notionDetail">صفحات موردنیاز را در Notion به Integration متصل کنید.</div>
+                <div class="connector-inline"><input id="notionQuery" type="text" placeholder="عبارت جست‌وجو" /><button data-action="notion:search">جست‌وجو</button></div>
+              </article>
+              <article class="connector-card" data-connector="mcp-server">
+                <div class="connector-card-head"><span class="connector-brand mcp-brand">M</span><div><strong>MCP Server</strong><small>اتصال به ابزارهای خارجی</small></div><span class="connector-state" id="mcp-serverState">قطع</span></div>
+                <label for="mcpServerUrl">نشانی HTTPS سرور MCP</label><input id="mcpServerUrl" type="url" placeholder="https://mcp.example.com/mcp" autocomplete="off" />
+                <label for="mcpToken">Bearer Token (اختیاری)</label><input id="mcpToken" type="password" placeholder="توکن دسترسی" autocomplete="new-password" />
+                <div class="connector-actions"><button data-connect="mcp-server">اتصال امن</button><button data-test="mcp-server">آزمایش</button><button data-disconnect="mcp-server" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="mcp-serverDetail">ابزارهای سرور فهرست می‌شوند. اجرای هر ابزار نیازمند تأیید شماست.</div>
+                <div class="connector-inline"><button data-action="mcp-server:list_tools">فهرست ابزارها</button><input id="mcpToolName" type="text" placeholder="نام ابزار MCP" /><input id="mcpToolArgs" type="text" placeholder='JSON arguments: {"query":"..."}' /><button data-action="mcp-server:call_tool" class="connector-publish">درخواست اجرا</button></div>
+              </article>
+              <article class="connector-card" data-connector="github">
+                <div class="connector-card-head"><span class="connector-brand github-brand">⌘</span><div><strong>GitHub</strong><small>نمایش مخزن‌های حساب</small></div><span class="connector-state" id="githubState">قطع</span></div>
+                <label for="githubToken">Fine-grained Personal Access Token</label><input id="githubToken" type="password" placeholder="github_pat_..." autocomplete="new-password" />
+                <div class="connector-actions"><button data-connect="github">اتصال امن</button><button data-test="github">آزمایش</button><button data-disconnect="github" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="githubDetail">فقط دسترسی خواندن مخزن‌ها در این نسخه فعال است.</div>
+                <div class="connector-inline"><button data-action="github:list_repositories">نمایش مخزن‌ها</button></div>
+              </article>
+              <article class="connector-card" data-connector="cloudflare">
+                <div class="connector-card-head"><span class="connector-brand" style="background:#fff0df;color:#ef7d22">☁</span><div><strong>Cloudflare</strong><small>دامنه‌ها، DNS، Workers و Pages</small></div><span class="connector-state" id="cloudflareState">قطع</span></div>
+                <label for="cloudflareAuthType">روش احراز هویت</label>
+                <select id="cloudflareAuthType" style="width:100%">
+                  <option value="api-token">API Token (پیشنهادی)</option>
+                  <option value="global-api-key">Global API Key (قدیمی و دسترسی گسترده)</option>
+                </select>
+                <div id="cloudflareTokenFields">
+                  <label for="cloudflareToken">Cloudflare API Token</label><input id="cloudflareToken" type="password" placeholder="cfut_..." autocomplete="new-password" />
+                </div>
+                <div id="cloudflareGlobalFields" hidden>
+                  <label for="cloudflareEmail">ایمیل حساب Cloudflare</label><input id="cloudflareEmail" type="email" placeholder="you@example.com" autocomplete="off" />
+                  <label for="cloudflareApiKey">Global API Key</label><input id="cloudflareApiKey" type="password" placeholder="Global API Key" autocomplete="new-password" />
+                </div>
+                <div class="connector-actions"><button data-connect="cloudflare">اتصال امن</button><button data-test="cloudflare">آزمایش</button><button data-disconnect="cloudflare" class="connector-quiet">قطع</button></div>
+                <div class="connector-detail" id="cloudflareDetail">API Token را با دسترسی‌های محدود بسازید. کلید پس از اتصال در حافظه امن سیستم ذخیره می‌شود.</div>
+                <div class="connector-inline"><button data-action="cloudflare:list_accounts">نمایش حساب‌ها</button><button data-action="cloudflare:list_zones">نمایش دامنه‌ها و Zoneها</button></div>
+                <div class="connector-inline"><input id="cloudflareAccountId" type="text" placeholder="Account ID برای Workers و Pages" /><button data-action="cloudflare:list_workers_scripts">فهرست Workers</button><button data-action="cloudflare:list_pages_projects">فهرست Pages</button></div>
+                <div class="connector-inline"><input id="cloudflareZoneId" type="text" placeholder="Zone ID برای DNS" /><button data-action="cloudflare:list_dns_records">نمایش رکوردهای DNS</button></div>
+                <div class="connector-inline"><select id="cloudflareDnsType"><option>A</option><option>AAAA</option><option>CNAME</option><option>TXT</option><option>MX</option><option>NS</option><option>SRV</option><option>CAA</option></select><input id="cloudflareRecordName" type="text" placeholder="نام رکورد؛ مثل www.example.com" /><input id="cloudflareRecordContent" type="text" placeholder="مقدار رکورد یا IP" /><label><input id="cloudflareProxied" type="checkbox" /> پراکسی روشن</label><button data-action="cloudflare:create_dns_record" class="connector-publish">درخواست ایجاد DNS</button></div>
+                <div class="connector-inline"><input id="cloudflareRecordId" type="text" placeholder="Record ID برای ویرایش یا حذف" /><button data-action="cloudflare:update_dns_record" class="connector-publish">درخواست ویرایش DNS</button><button data-action="cloudflare:delete_dns_record" class="connector-publish">درخواست حذف DNS</button></div>
+              </article>
+            </div>
+            <div class="connector-output" id="connectorOutput" aria-live="polite">خروجی عملیات کانکتورها اینجا نمایش داده می‌شود.</div>
+            <div class="connector-approvals" id="connectorApprovals" hidden><strong>درخواست‌های نیازمند تأیید</strong><div id="connectorApprovalList"></div></div>
+            <p class="connector-security">کلیدها با رمزگذاری امن سیستم‌عامل ذخیره می‌شوند و وارد prompt ایجنت نمی‌شوند. دسترسی‌ها را فقط به اندازه نیاز فعال کنید. تغییر DNS بدون تأیید شما انجام نمی‌شود.</p>
+          </section>
+
+          <section class="discussion panel" hidden><div class="section-header"><div><div class="section-title-line"><h3>جریان گفت‌وگو</h3><span class="unread-pill"><i></i> ۳ پیام جدید</span></div><p>سناریوی زنده ساخت opencode؛ هر پیام به یک تصمیم یا خروجی وصل است.</p></div><div class="discussion-tools"><div class="filter-select"><select id="agentFilter" aria-label="فیلتر بر اساس ایجنت"><option value="all">همه ایجنت‌ها</option><option value="architect">معمار</option><option value="security">امنیت</option><option value="backend">بک‌اند</option><option value="qa">تست</option><option value="critic">منتقد مخالف</option><option value="devops">DevOps</option></select><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div><button class="view-toggle active" data-view="all">همه</button><button class="view-toggle" data-view="critical">مهم</button></div></div><div class="timeline" id="timeline"></div><div class="typing-row" id="typingRow"><span class="typing-avatar avatar judge-avatar">ق</span><span><strong>قاضی نهایی</strong> در حال جمع‌بندی نظرهاست</span><span class="typing-dots"><i></i><i></i><i></i></span></div><div class="composer"><div class="composer-avatar avatar owner-avatar">ح</div><div class="composer-input-wrap"><textarea id="messageInput" rows="1" placeholder="دستور یا سؤال جدیدی برای اتاق بنویسید…"></textarea><div class="composer-bottom"><span class="composer-hint"><kbd>@</kbd> برای خطاب به یک ایجنت &nbsp; <kbd>⌘</kbd><kbd>↵</kbd> ارسال</span><button class="send-button" id="sendBtn">ارسال به اتاق <svg viewBox="0 0 24 24"><path d="m5 12 14-7-3 14-4-5-7-2Zm7 2 3 2"/></svg></button></div></div></div></section>
         </section>
 
-        <aside class="right-rail"><section class="verdict-card panel"><div class="verdict-head"><div><div class="eyebrow">تصمیم نهایی <span class="live-line"></span></div><h3>حکم قاضی</h3></div><span class="verdict-status">تأیید مشروط</span></div><div class="decision-box"><div class="decision-label">پیشنهاد انتخاب‌شده</div><div class="decision-name">Modular Agent Runtime <span>+</span> Tool Sandbox</div><div class="confidence"><div><span>اطمینان تصمیم</span><strong>۹۱٪</strong></div><div class="confidence-track"><span></span></div></div></div><div class="verdict-section"><div class="mini-heading"><span class="mini-icon good">✓</span><strong>چرا این گزینه؟</strong></div><ul><li>شروع سریع با مرزهای قابل‌استخراج</li><li>اجرای ابزارها در sandbox جداگانه</li><li>قابل تست و قابل مشاهده در هر مرحله</li></ul></div><div class="verdict-section risk-section"><div class="mini-heading"><span class="mini-icon warn">!</span><strong>شرایط و ریسک‌ها</strong></div><ul><li>توکن GitHub هرگز وارد prompt نشود</li><li>Pull Request قبل از merge بررسی انسانی شود</li></ul></div><div class="next-action"><span class="next-icon">→</span><div><small>گام بعدی</small><strong>ساخت branch و اولین Pull Request</strong></div></div><button class="primary-action" id="approveBtn">تأیید حکم و شروع اجرا <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button><button class="text-action" id="detailsBtn">مشاهده متن کامل حکم <span>←</span></button></section>
+        <aside class="right-rail" hidden><section class="verdict-card panel"><div class="verdict-head"><div><div class="eyebrow">تصمیم نهایی <span class="live-line"></span></div><h3>حکم قاضی</h3></div><span class="verdict-status">تأیید مشروط</span></div><div class="decision-box"><div class="decision-label">پیشنهاد انتخاب‌شده</div><div class="decision-name">Modular Agent Runtime <span>+</span> Tool Sandbox</div><div class="confidence"><div><span>اطمینان تصمیم</span><strong>۹۱٪</strong></div><div class="confidence-track"><span></span></div></div></div><div class="verdict-section"><div class="mini-heading"><span class="mini-icon good">✓</span><strong>چرا این گزینه؟</strong></div><ul><li>شروع سریع با مرزهای قابل‌استخراج</li><li>اجرای ابزارها در sandbox جداگانه</li><li>قابل تست و قابل مشاهده در هر مرحله</li></ul></div><div class="verdict-section risk-section"><div class="mini-heading"><span class="mini-icon warn">!</span><strong>شرایط و ریسک‌ها</strong></div><ul><li>توکن GitHub هرگز وارد prompt نشود</li><li>Pull Request قبل از merge بررسی انسانی شود</li></ul></div><div class="next-action"><span class="next-icon">→</span><div><small>گام بعدی</small><strong>ساخت branch و اولین Pull Request</strong></div></div><button class="primary-action" id="approveBtn">تأیید حکم و شروع اجرا <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button><button class="text-action" id="detailsBtn">مشاهده متن کامل حکم <span>←</span></button></section>
           <section class="disputes-card panel"><div class="rail-title"><div><div class="eyebrow">گفت‌وگوی چالشی</div><h3>اختلاف‌نظرها <span class="count-badge orange">۲</span></h3></div><button class="small-icon" aria-label="بیشتر"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div><div class="dispute-item"><div class="dispute-top"><span class="dispute-tag orange-tag">باز</span><span class="dispute-time">۲ دقیقه پیش</span></div><strong>سطح دسترسی ابزارها</strong><p>آیا shell باید برای همه ایجنت‌ها فعال باشد؟</p><div class="dispute-voices"><span class="mini-avatar architect-avatar">م</span><span class="mini-avatar security-avatar">ا</span><span class="voice-count">+۲ نظر</span></div></div><div class="dispute-item"><div class="dispute-top"><span class="dispute-tag purple-tag">حل‌شده</span><span class="dispute-time">۵ دقیقه پیش</span></div><strong>مدل اجرای تست</strong><p>تست‌ها در sandbox اجرا شوند یا CI؟</p><div class="dispute-voices"><span class="mini-avatar backend-avatar">ب</span><span class="mini-avatar qa-avatar">ت</span><span class="voice-count">+۳ نظر</span></div></div><button class="full-width-action">مشاهده همه اختلاف‌نظرها <span>←</span></button></section>
           <section class="approval-card panel"><div class="approval-icon">!</div><div><div class="eyebrow">نیازمند اقدام شما</div><strong>اجرای تست‌های integration در CI</strong><p>قاضی برای ادامه ساخت Pull Request منتظر تأیید مدیر پروژه است.</p><div class="approval-actions"><button id="approvalBtn" class="approve-small">تأیید</button><button class="decline-small">بررسی بعدی</button></div></div></section></aside>
       </main>
       <section class="companion-modal" id="companionModal" aria-hidden="true"><div class="companion-modal-card panel"><div class="companion-modal-head"><div><div class="eyebrow">Windows Companion</div><h3>ابزارهای شناسایی‌شده روی ویندوز</h3></div><button class="small-icon" id="closeCompanion" aria-label="بستن"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div><p class="companion-description">فقط نام، مسیر اجرایی و نسخه بررسی می‌شود؛ محتوای فایل‌ها و Secretها خوانده نمی‌شوند.</p><div class="companion-scan-status" id="companionStatus">برای شروع، دکمه شناسایی را بزنید.</div><div class="companion-results" id="companionResults"></div><button class="primary-action" id="scanCompanion">شناسایی ایجنت‌ها و ابزارها</button></div></section>
+      <section class="panel" id="extendedToolsPanel" style="padding:24px;margin:20px 0">
+        <div class="eyebrow">ابزارهای جدید</div><h2>Ollama، فایل‌ها و رایانه ابری</h2>
+        <div class="tool-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
+          <section style="border:1px solid var(--panel-border,#334155);border-radius:14px;padding:18px"><h3>Ollama محلی</h3><label for="ollamaUrl">آدرس</label><input id="ollamaUrl" value="http://127.0.0.1:11434" style="width:100%" /><button id="ollamaConnect" type="button" class="primary-action">اتصال Ollama</button><div id="ollamaState" role="status">بررسی نشده</div><select id="ollamaModels" style="width:100%"><option value="">مدل‌ها پس از اتصال</option></select></section>
+          <section style="border:1px solid var(--panel-border,#334155);border-radius:14px;padding:18px"><h3>خروجی گزارش ایجنت‌ها</h3><p>گزارش واقعی کار انتخاب‌شده را به Word، Excel یا PDF تبدیل کنید.</p><button id="exportRunXlsx" type="button">خروجی Excel</button><button id="exportRunDocx" type="button">خروجی Word</button><button id="exportRunPdf" type="button">خروجی PDF</button><small>نکته: برای گزارش فارسی، Word یا Excel را انتخاب کنید. PDF فعلاً پشتیبانی کامل از چینش راست‌به‌چپ ندارد.</small><div id="exportState" role="status"></div></section>
+          <section style="border:1px solid var(--panel-border,#334155);border-radius:14px;padding:18px"><h3>اتصال Browser Worker</h3><label for="browserWorkerUrl">آدرس Worker خودتان</label><input id="browserWorkerUrl" placeholder="https://your-worker.example" style="width:100%" /><label for="browserWorkerToken">توکن اتصال</label><input id="browserWorkerToken" type="password" placeholder="Token" autocomplete="off" style="width:100%" /><button id="browserWorkerConnect" type="button" class="primary-action">بررسی و اتصال</button><div id="browserWorkerState" role="status">متصل نیست</div><small>این بخش فقط سلامت و قابلیت‌های Worker را بررسی می‌کند. ایزوله‌بودن سرویس را تضمین نمی‌کند و اجرای مرورگر هنوز فعال نیست.</small></section>
+        </div>
+      </section>
       <div class="toast" id="toast" role="status"></div>
     </div>
   </body>

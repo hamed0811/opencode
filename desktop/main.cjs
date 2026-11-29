@@ -1,10 +1,184 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, shell, safeStorage, dialog } = require('electron');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { runOpenCodePrompt } = require('./opencode-runner.cjs');
+const { createOpenAICompatibleProvider } = require('../runtime/providers/openai-compatible.cjs');
+const { createGeminiClient, DEFAULT_MODEL: GEMINI_MODEL_DEFAULT } = require('../runtime/providers/gemini-rest.cjs');
+const { createConnectorHost } = require('../runtime/connectors/connector-host.cjs');
+const { EncryptedSecretVault } = require('./secret-vault.cjs');
+const instagramConnector = require('../runtime/connectors/instagram.cjs');
+const notionConnector = require('../runtime/connectors/notion.cjs');
+const githubConnector = require('../runtime/connectors/github.cjs');
+const cloudflareConnector = require('../runtime/connectors/cloudflare.cjs');
+const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
+const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
+const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
+const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
+const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
+const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
+const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 
 let mainWindow;
 let tray;
+let connectorHost;
+let secretVault;
+let workspaceStore;
+let activeProjectRun = false;
+
+const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
+
+async function readGeminiKey() {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('secure_storage_unavailable');
+  try {
+    return safeStorage.decryptString(await fs.readFile(GEMINI_KEY_FILE()));
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+async function saveGeminiKey(value) {
+  const key = String(value || '').trim();
+  if (key.length < 20 || key.length > 512) throw new Error('invalid_gemini_api_key');
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('secure_storage_unavailable');
+  await fs.mkdir(app.getPath('userData'), { recursive: true });
+  await fs.writeFile(GEMINI_KEY_FILE(), safeStorage.encryptString(key), { mode: 0o600 });
+  return { configured: true };
+}
+
+
+async function getOmniRouteCredentials() {
+  const credentials = await secretVault.get('provider:omniroute');
+  if (!credentials?.apiKey) throw new Error('omniroute_key_missing');
+  return credentials;
+}
+
+async function saveOmniRouteKey(payload = {}) {
+  const apiKey = String(payload.apiKey || '').trim();
+  const baseUrl = String(payload.baseUrl || OMNIROUTE_BASE_URL).trim();
+  const model = String(payload.model || OMNIROUTE_MODEL).trim();
+  const client = createOmniRouteClient({ apiKey, baseUrl, model });
+  const health = await client.healthCheck();
+  await secretVault.set('provider:omniroute', { apiKey, baseUrl, model });
+  return { configured: true, baseUrl, model, modelsAvailable: health.models || 0 };
+}
+
+async function getOmniRouteStatus() {
+  const credentials = await secretVault.get('provider:omniroute');
+  return {
+    configured: Boolean(credentials?.apiKey),
+    baseUrl: credentials?.baseUrl || OMNIROUTE_BASE_URL,
+    model: credentials?.model || OMNIROUTE_MODEL,
+    secureStorage: safeStorage.isEncryptionAvailable()
+  };
+}
+
+async function listOmniRouteModels() {
+  const credentials = await getOmniRouteCredentials();
+  const client = createOmniRouteClient(credentials);
+  return { models: await client.listModels(), baseUrl: credentials.baseUrl || OMNIROUTE_BASE_URL };
+}
+
+function createWorkspaceCouncil() {
+  return createCouncilOrchestrator({
+    projectId: 'default',
+    store: workspaceStore,
+    onEvent: event => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
+    },
+    chat: async (messages, context) => {
+      const provider = String(context.provider || 'omniroute').toLowerCase();
+      if (provider === 'ollama') {
+        const credentials = await getOllamaConfig();
+        const model = String(context.model || credentials.model || '').trim();
+        if (!model) throw new Error('ollama_model_required');
+        return createOllamaClient({ ...credentials, model }).chat(messages, { model });
+      }
+      if (provider !== 'omniroute') throw new Error('council_provider_unsupported');
+      const credentials = await getOmniRouteCredentials();
+      const client = createOmniRouteClient({ ...credentials, model: context.model });
+      return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25 });
+    }
+  });
+}
+
+async function runCouncilTask(payload = {}) {
+  if (activeProjectRun) throw new Error('project_run_already_active');
+  activeProjectRun = true;
+  try {
+    const provider = String(payload.provider || 'omniroute').trim().toLowerCase();
+    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    let model = String(payload.model || '').trim();
+    if (provider === 'ollama') {
+      const config = await getOllamaConfig();
+      model = model || config.model;
+      if (!model) throw new Error('ollama_model_required');
+      await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else {
+      model = model || OMNIROUTE_MODEL;
+    }
+    return await createWorkspaceCouncil().run(payload.task, { model, provider, projectId: payload.projectId || 'default' });
+  } finally { activeProjectRun = false; }
+}
+
+async function resumeCouncilTask(payload = {}) {
+  if (activeProjectRun) throw new Error('project_run_already_active');
+  activeProjectRun = true;
+  try {
+    const projectId = payload.projectId || 'default';
+    const prior = await workspaceStore.getRun(projectId, String(payload.runId || ''));
+    if (!prior) throw new Error('run_not_found');
+    const provider = String(payload.provider || prior.provider || 'omniroute').trim().toLowerCase();
+    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    let model = String(payload.model || prior.model || '').trim();
+    if (provider === 'ollama') {
+      const config = await getOllamaConfig();
+      model = model || config.model;
+      if (!model) throw new Error('ollama_model_required');
+      await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else {
+      model = model || OMNIROUTE_MODEL;
+    }
+    return await createWorkspaceCouncil().resume(payload.runId, { model, provider, projectId });
+  } finally { activeProjectRun = false; }
+}
+
+
+async function saveOllamaConfig(payload = {}) {
+  const baseUrl = String(payload.baseUrl || OLLAMA_BASE_URL).trim();
+  const model = String(payload.model || '').trim();
+  const client = createOllamaClient({ baseUrl, model });
+  const health = await client.healthCheck();
+  const models = await client.listModels();
+  await secretVault.set('provider:ollama', { baseUrl, model });
+  return { connected: true, baseUrl, model, modelsAvailable: models.length, health };
+}
+async function getOllamaConfig() { return await secretVault.get('provider:ollama') || { baseUrl: OLLAMA_BASE_URL, model: '' }; }
+async function listOllamaModels() { const cfg=await getOllamaConfig(); const client=createOllamaClient(cfg); return { models:await client.listModels(),baseUrl:cfg.baseUrl }; }
+async function ollamaChat(payload={}) { const cfg=await getOllamaConfig(); if(!cfg.model&&!payload.model)throw new Error('ollama_model_required');return createOllamaClient(cfg).chat(payload.messages,{model:payload.model||cfg.model,options:payload.options}); }
+async function saveCloudBrowserConfig(payload={}) {
+ const config={baseUrl:String(payload.baseUrl||'').trim(),token:String(payload.token||'').trim()};
+ const client=createCloudBrowserClient(config); const health=await client.health(); const capabilities=await client.capabilities();
+ await secretVault.set('connector:cloud-browser',config); return {connected:true,health,capabilities};
+}
+async function getCloudBrowserStatus(){const config=await secretVault.get('connector:cloud-browser');return{configured:Boolean(config?.baseUrl),baseUrl:config?.baseUrl||'',tokenConfigured:Boolean(config?.token)};}
+async function exportArtifact(payload={}) {
+ const type=String(payload.type||'').toLowerCase(),data=payload.data||{};
+ const ext={xlsx:'.xlsx',docx:'.docx',pdf:'.pdf'}[type];if(!ext)throw new Error('artifact_format_unsupported');
+ const choice=await dialog.showSaveDialog(mainWindow,{defaultPath:String(payload.name||'document')+ext,filters:[{name:type.toUpperCase(),extensions:[type]}]});
+ if(choice.canceled||!choice.filePath)return{canceled:true};
+ const outputDir=path.dirname(choice.filePath),name=path.basename(choice.filePath);
+ const result=type==='xlsx'?await writeXlsx({outputDir,name,sheets:data.sheets||[]}):type==='docx'?await writeDocx({outputDir,name,title:data.title,paragraphs:data.paragraphs||[],tables:data.tables||[]}):await writePdf({outputDir,name,title:data.title,paragraphs:data.paragraphs||[]});
+ return result;
+}
+async function geminiChat(payload = {}) {
+  const key = await readGeminiKey();
+  if (!key) throw new Error('gemini_api_key_missing');
+  const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
+  return createGeminiClient({ apiKey: key }).generateContent(payload.messages, model);
+}
+
 
 const candidates = [
   { id: 'opencode', name: 'OpenCode', commands: ['opencode'] },
@@ -79,13 +253,120 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
+  workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
+  await workspaceStore.listProjects();
+  for (const project of await workspaceStore.listProjects()) await workspaceStore.recoverInterruptedRuns(project.id);
+  connectorHost = createConnectorHost({ vault: secretVault });
+  connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
+  connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
+  connectorHost.register(githubConnector.manifest, githubConnector.createGitHubConnector());
+  connectorHost.register(cloudflareConnector.manifest, cloudflareConnector.createCloudflareConnector());
+  connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
+
   ipcMain.handle('companion:detect', detectLocalTools);
+
+  ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
+  ipcMain.handle('connectors:connect', async (_event, payload = {}) => {
+    try { return { ok: true, result: await connectorHost.connect(payload.id, payload.credentials || {}) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_connect_failed' }; }
+  });
+  ipcMain.handle('connectors:disconnect', async (_event, id) => {
+    try { return { ok: true, result: await connectorHost.disconnect(String(id || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_disconnect_failed' }; }
+  });
+  ipcMain.handle('connectors:status', async (_event, id) => {
+    try { return { ok: true, result: await connectorHost.status(String(id || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_status_failed' }; }
+  });
+  ipcMain.handle('connectors:execute', async (_event, payload = {}) => {
+    try { return { ok: true, result: await connectorHost.execute(payload.id, payload.operation, payload.input || {}) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_operation_failed' }; }
+  });
+  ipcMain.handle('connectors:pending', async () => ({ ok: true, requests: await connectorHost.listPending() }));
+  ipcMain.handle('connectors:approve', async (_event, requestId) => {
+    try { return { ok: true, result: await connectorHost.approve(String(requestId || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_approval_failed' }; }
+  });
+  ipcMain.handle('connectors:deny', async (_event, requestId) => {
+    try { return { ok: true, result: await connectorHost.deny(String(requestId || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_denial_failed' }; }
+  });
+
+
+  ipcMain.handle('ollama:status',async()=>{try{const cfg=await getOllamaConfig();const client=createOllamaClient(cfg);const h=await client.healthCheck();return{ok:true,config:cfg,health:h};}catch(error){return{ok:false,error:error.message||'ollama_status_failed'};}});
+  ipcMain.handle('ollama:connect',async(_event,payload)=>{try{return{ok:true,result:await saveOllamaConfig(payload)};}catch(error){return{ok:false,error:error.message||'ollama_connect_failed'};}});
+  ipcMain.handle('ollama:models',async()=>{try{return{ok:true,result:await listOllamaModels()};}catch(error){return{ok:false,error:error.message||'ollama_models_failed'};}});
+  ipcMain.handle('ollama:chat',async(_event,payload)=>{try{return{ok:true,result:await ollamaChat(payload)};}catch(error){return{ok:false,error:error.message||'ollama_chat_failed'};}});
+  ipcMain.handle('artifacts:export',async(_event,payload)=>{try{return{ok:true,result:await exportArtifact(payload)};}catch(error){return{ok:false,error:error.message||'artifact_export_failed'};}});
+  ipcMain.handle('browser-worker:status',async()=>{try{return{ok:true,result:await getCloudBrowserStatus()};}catch(error){return{ok:false,error:error.message||'browser_worker_status_failed'};}});
+  ipcMain.handle('browser-worker:connect',async(_event,payload)=>{try{return{ok:true,result:await saveCloudBrowserConfig(payload)};}catch(error){return{ok:false,error:error.message||'browser_worker_connect_failed'};}});
+  ipcMain.handle('gemini:status', async () => { try { return { ok: true, configured: Boolean(await readGeminiKey()), secureStorage: safeStorage.isEncryptionAvailable(), defaultModel: GEMINI_MODEL_DEFAULT }; } catch (error) { return { ok: false, configured: false, error: error.message || 'gemini_status_failed' }; } });
+  ipcMain.handle('gemini:save-key', async (_event, key) => { try { return { ok: true, result: await saveGeminiKey(key) }; } catch (error) { return { ok: false, error: error.message || 'gemini_key_save_failed' }; } });
+  ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
+  ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
+  ipcMain.handle('council:run', async (_event, payload) => { try { return { ok: true, result: await runCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_run_failed' }; } });
+  ipcMain.handle('council:resume', async (_event, payload) => { try { return { ok: true, result: await resumeCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_resume_failed' }; } });
+  ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
+  ipcMain.handle('omniroute:save-key', async (_event, payload) => { try { return { ok: true, result: await saveOmniRouteKey(payload) }; } catch (error) { return { ok: false, error: error.message || 'omniroute_key_save_failed' }; } });
+  ipcMain.handle('omniroute:models', async () => { try { return { ok: true, result: await listOmniRouteModels() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_models_failed' }; } });
+  ipcMain.handle('workspace:list-projects', async () => { try { return { ok: true, projects: await workspaceStore.listProjects() }; } catch (error) { return { ok: false, error: error.message || 'workspace_projects_failed' }; } });
+  ipcMain.handle('workspace:create-project', async (_event, name) => { try { return { ok: true, project: await workspaceStore.createProject(name) }; } catch (error) { return { ok: false, error: error.message || 'workspace_project_create_failed' }; } });
+  ipcMain.handle('workspace:list-runs', async (_event, projectId = 'default') => { try { return { ok: true, runs: await workspaceStore.listRuns(String(projectId || 'default'), 50) }; } catch (error) { return { ok: false, error: error.message || 'workspace_runs_failed' }; } });
+  ipcMain.handle('workspace:get-run', async (_event, payload = {}) => { try { return { ok: true, run: await workspaceStore.getRun(String(payload.projectId || 'default'), String(payload.runId || '')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_run_failed' }; } });
+  ipcMain.handle('workspace:get-events', async (_event, payload = {}) => { try { return { ok: true, events: await workspaceStore.listEvents(String(payload.projectId || 'default'), { runId: String(payload.runId || ''), limit: 500 }) }; } catch (error) { return { ok: false, error: error.message || 'workspace_events_failed' }; } });
+  ipcMain.handle('workspace:get-memory', async (_event, projectId = 'default') => { try { return { ok: true, memory: await workspaceStore.getMemory(String(projectId || 'default')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_memory_failed' }; } });
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
     } catch (error) {
       return { ok: false, error: error.message || 'opencode_failed' };
+    }
+  });
+  ipcMain.handle('provider:test', async (_event, payload = {}) => {
+    try {
+      const parsed = new URL(String(payload.baseUrl || ''));
+      const allowedKeys = new Map([
+        ['api.openai.com', 'OPENAI_API_KEY'],
+        ['openrouter.ai', 'OPENROUTER_API_KEY'],
+        ['api.openrouter.ai', 'OPENROUTER_API_KEY'],
+        ['api.groq.com', 'GROQ_API_KEY'],
+        ['api.z.ai', 'ZAI_API_KEY'],
+        ['localhost', 'OMNIROUTE_API_KEY'],
+        ['127.0.0.1', 'OMNIROUTE_API_KEY']
+      ]);
+      const expectedKey = allowedKeys.get(parsed.hostname);
+      if (!expectedKey) throw new Error('provider_host_not_allowed');
+      if (payload.apiKeyEnv !== expectedKey) throw new Error('provider_secret_mapping_not_allowed');
+      if (parsed.protocol === 'http:' && (!['localhost', '127.0.0.1'].includes(parsed.hostname) || parsed.port !== '20128')) {
+        throw new Error('provider_local_endpoint_not_allowed');
+      }
+      if (parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') {
+        throw new Error('provider_port_not_allowed');
+      }
+      const allowedPaths = {
+        'api.openai.com': ['/v1'],
+        'openrouter.ai': ['/api/v1'],
+        'api.openrouter.ai': ['/api/v1', '/v1'],
+        'api.groq.com': ['/openai/v1'],
+        'api.z.ai': ['/v1', '/api/paas/v4']
+      };
+      if (allowedPaths[parsed.hostname] && !allowedPaths[parsed.hostname].includes(parsed.pathname.replace(/\/+$/, ''))) {
+        throw new Error('provider_path_not_allowed');
+      }
+      if (['localhost', '127.0.0.1'].includes(parsed.hostname) && parsed.pathname.replace(/\/+$/, '') !== '/v1') {
+        throw new Error('provider_local_path_not_allowed');
+      }
+      const provider = createOpenAICompatibleProvider({
+        id: payload.id,
+        baseUrl: payload.baseUrl,
+        model: payload.model,
+        apiKeyEnv: payload.apiKeyEnv
+      }, { env: process.env });
+      return { ok: true, result: await provider.healthCheck() };
+    } catch (error) {
+      return { ok: false, error: error.message || 'provider_test_failed' };
     }
   });
   ipcMain.handle('companion:open-path', (_event, target) => shell.openPath(target));
