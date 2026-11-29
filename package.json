@@ -34,7 +34,8 @@
       "prompts/**/*",
       "desktop/**/*",
       "package.json",
-      "runtime/**/*"
+      "runtime/**/*",
+      "tools/**/*"
     ],
     "win": {
       "target": [
