@@ -560,13 +560,15 @@ let liveEvents = [];
 function selectedCouncilSettings() {
   const provider = document.getElementById('agentProvider').value;
   const localModel = document.getElementById('ollamaModels')?.value || '';
-  return { provider, model: provider === 'ollama' ? localModel : (omniModel.value || 'auto') };
+  return { provider, model: provider === 'ollama' ? localModel : (omniModel.value || (provider === 'opencode-free' ? 'deepseek-v4.1-flash-free' : 'auto')) };
 }
 function updateCouncilAvailability() {
-  const local = document.getElementById('agentProvider')?.value === 'ollama';
-  document.getElementById('workspaceStart').disabled = local ? !ollamaConfigured : !omniConfigured;
-  omniModel.disabled = local || !omniConfigured;
-  document.getElementById('omniRefreshModels').disabled = local || !omniConfigured;
+  const provider = document.getElementById('agentProvider')?.value || 'opencode-free';
+  const local = provider === 'ollama';
+  const ready = provider === 'opencode-free' || (provider === 'omniroute' ? omniConfigured : ollamaConfigured);
+  document.getElementById('workspaceStart').disabled = !ready;
+  omniModel.disabled = local || !ready;
+  document.getElementById('omniRefreshModels').disabled = local || !ready;
   const localModels = document.getElementById('ollamaModels');
   if (localModels) localModels.disabled = !local || !ollamaConfigured;
 }
@@ -754,7 +756,7 @@ async function loadWorkspaceRun(runId) {
     workspaceResume.disabled = run.status === 'running';
   }
   const providerSelect = document.getElementById('agentProvider');
-  providerSelect.value = run.provider === 'ollama' ? 'ollama' : 'omniroute';
+  providerSelect.value = ['opencode-free','ollama','omniroute'].includes(run.provider) ? run.provider : 'opencode-free';
   if (run.provider === 'ollama') {
     if (ollamaConfigured) {
       await loadOllamaModels();
@@ -790,6 +792,22 @@ async function refreshOmniModels() {
     showToast('دریافت مدل‌ها ناموفق بود: ' + (error.message || 'unknown'));
   } finally { button.disabled = !omniConfigured; button.textContent = 'بارگذاری مدل‌ها'; }
 }
+async function loadOpenCodeFreeModels() {
+  const hint = document.getElementById('omniModelHint');
+  const current = localStorage.getItem('council-opencode-free-model') || 'deepseek-v4.1-flash-free';
+  try {
+    const response = await window.councilCompanion.listOpenCodeFreeModels();
+    if (!response?.ok) throw new Error(response?.error || 'opencode_free_models_failed');
+    const models = response.result.models || [];
+    omniModel.innerHTML = '';
+    for (const model of models) { const option = document.createElement('option'); option.value = model.id; option.textContent = model.name || model.id; omniModel.append(option); }
+    omniModel.value = [...omniModel.options].some(x => x.value === current) ? current : (response.result.defaultModel || 'deepseek-v4.1-flash-free');
+    if (![...omniModel.options].some(x => x.value === omniModel.value)) { const option=document.createElement('option'); option.value='deepseek-v4.1-flash-free'; option.textContent='DeepSeek V4.1 Flash Free'; omniModel.append(option); omniModel.value=option.value; }
+    hint.textContent = toPersianDigits(models.length) + ' مدل رایگان در کاتالوگ؛ بدون API Key. فهرست ممکن است تغییر کند.';
+    localStorage.setItem('council-opencode-free-model', omniModel.value);
+  } catch (error) { hint.textContent = 'فهرست داخلی رایگان فعال است؛ اتصال سرویس هنگام اجرا بررسی می‌شود.'; }
+  updateCouncilAvailability();
+}
 async function loadOmniStatus() {
   if (!window.councilCompanion?.getOmniRouteStatus) { setOmniStatus(false, 'فقط نسخه دسکتاپ'); return; }
   const response = await window.councilCompanion.getOmniRouteStatus();
@@ -815,7 +833,7 @@ omniSetup.addEventListener('submit', async event => {
     showToast('اتصال OmniRoute انجام نشد: ' + (error.message || 'unknown'));
   } finally { button.disabled = false; button.textContent = 'ذخیره امن و اتصال'; }
 });
-omniModel.addEventListener('change', () => localStorage.setItem('council-omni-model', omniModel.value));
+omniModel.addEventListener('change', () => { localStorage.setItem('council-omni-model', omniModel.value); localStorage.setItem('council-opencode-free-model', omniModel.value); });
 document.getElementById('omniRefreshModels').addEventListener('click', refreshOmniModels);
 document.getElementById('workspaceStart').addEventListener('click', async event => {
   event.preventDefault();
@@ -869,6 +887,7 @@ if (window.councilCompanion?.onCouncilEvent) {
   });
 }
 loadOmniStatus();
+loadOpenCodeFreeModels();
 refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
 
 refreshConnectors();
@@ -898,7 +917,7 @@ async function restoreOllamaConnection(){
  }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
  finally{updateCouncilAvailability();}
 }
-document.getElementById('agentProvider').addEventListener('change',updateCouncilAvailability);
+document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniSetup').hidden=p!=='omniroute';document.getElementById('omniStatus').textContent=p==='opencode-free'?'بدون کلید':p==='ollama'?'محلی':'نیازمند کلید';updateCouncilAvailability();});
 ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
 ollamaConnectBtn.addEventListener('click',async()=>{
  ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
