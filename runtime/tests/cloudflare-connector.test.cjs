@@ -19,7 +19,7 @@ test('Cloudflare API Token uses Bearer auth and verifies the token', async () =>
   const result = await connector.healthCheck(credentials);
   assert.equal(result.healthy, true);
   assert.equal(new URL(seen.url).origin, new URL(API_ORIGIN).origin);
-  assert.match(new URL(seen.url).pathname, /\/user\/tokens\/verify$/);
+  assert.equal(new URL(seen.url).pathname, '/client/v4/user/tokens/verify');
   assert.equal(seen.options.headers.authorization, 'Bearer cfut-example-token');
   assert.equal(seen.options.headers['X-Auth-Key'], undefined);
 });
@@ -53,7 +53,7 @@ test('Cloudflare connector lists DNS records and encodes filters', async () => {
   assert.equal(result[0].name, 'www.example.com');
   const url = new URL(seen.url);
   assert.equal(url.origin, new URL(API_ORIGIN).origin);
-  assert.match(url.pathname, /\/zones\/zone123\/dns_records$/);
+  assert.match(url.pathname, /\/client\/v4\/zones\/zone123\/dns_records$/);
   assert.equal(url.searchParams.get('name'), 'www.example.com');
   assert.equal(url.searchParams.get('type'), 'A');
 });
