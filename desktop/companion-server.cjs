@@ -58,7 +58,7 @@ function createCompanionServer(options={}){
    return json(res,202,{accepted:true,message:'task_queued'});
   }
   if(req.method==='GET'&&url.pathname==='/v1/devices')return json(res,200,{devices:[...devices].map(([id,d])=>({id,name:d.name,createdAt:d.createdAt,current:id===session.id}))});
-  if(req.method==='DELETE'&&url.pathname.startsWith('/v1/devices/')){const id=decodeURIComponent(url.pathname.slice('/v1/devices/'.length));devices.delete(id);return json(res,200,{revoked:true});}
+  if(req.method==='DELETE'&&url.pathname.startsWith('/v1/devices/')){const id=decodeURIComponent(url.pathname.slice('/v1/devices/'.length));if(id!==session.id)return json(res,403,{error:'device_revocation_not_allowed'});devices.delete(id);return json(res,200,{revoked:true});}
   return json(res,404,{error:'route_not_found'});
  }
  const httpServer=http.createServer((req,res)=>{if(!isPrivateAddress(req.socket.remoteAddress||''))return json(res,403,{error:'private_network_only'});route(req,res).catch(error=>json(res,error.status||500,{error:error.message||'companion_internal_error'}));});
