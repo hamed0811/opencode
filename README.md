@@ -138,3 +138,11 @@ The market room can receive real quotes and OHLC candles from a Windows MetaTrad
 The bridge binds to 127.0.0.1 and requires the token on every request. It exposes only health, symbol discovery and historical/current OHLC plus quote reads. It has no order, position-management or account-trading endpoint. The token exists only in the desktop app's memory and must be entered again after restart. Never expose port 8765 to the public internet. The terminal login is managed inside MetaTrader 5, not in Council Room.
 
 The market room calculates EMA20, EMA50, RSI14, MACD and a last-bar range proxy from returned MT5 candles. The displayed agent roles are deterministic analysis modules, not autonomous LLM agents. News analysis, multi-agent LLM debate, backtesting and trade execution are not included. No live order execution is implemented.
+
+## Built-in OpenCode free models (default)
+
+Council Room now selects the OpenCode free-model provider by default. It sends requests to the official OpenCode inference endpoint at `https://opencode.ai/inference/openai/v1` without an API key or user-supplied secret. The default model is `deepseek-v4.1-flash-free`. The built-in catalog also includes Big Pickle, Flint 40B Free, Hy4 Flash Free and Beam Free. The app attempts to refresh the model catalog from the service and uses a bundled fallback catalog if the model-list endpoint is unavailable.
+
+Free-model availability, quotas, model IDs and regional access are controlled by OpenCode and can change. A no-key client does not guarantee anonymous service access in every region or at every time. If the official endpoint rejects an unauthenticated request or limits access, the app shows the provider error; it does not silently switch to a paid model. OmniRoute and Ollama remain optional alternatives. The app does not bundle model weights or provider credentials.
+
+The default provider is used by Council runs, resumed runs and the MT5 AI market analysis. The model selector applies to the Council and market analysis. No API key is required for this default provider.
