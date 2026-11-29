@@ -37,7 +37,7 @@ flutter build ios --release
 - Do not forward the companion port from your router.
 - Do not use this first local-LAN transport on public Wi-Fi.
 - The current HTTP transport does not provide TLS encryption. The pairing code is single-use and expires after five minutes. Device tokens expire after 30 days or when the Windows companion service stops.
-- The Windows companion service is not a cloud service. The Windows app must stay open.
+- The Windows companion service is not a cloud service. The Windows host process must keep running. When the mobile service is active, closing the desktop window keeps the app in the Windows tray. Do not select Exit from the tray menu.
 - A task is submitted to the Windows host. It uses the configured default OpenCode-free provider. It does not run inference on the phone.
 - The mobile client polls events every three seconds. WebSocket push, push notifications, remote access, background jobs after Windows shutdown, file transfer and approval controls are not yet implemented.
 
