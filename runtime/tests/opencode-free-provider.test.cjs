@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');
+const {BASE_URL,DEFAULT_MODEL,FREE_MODELS,createOpenCodeFreeClient}=require('../providers/opencode-free.cjs');
+test('OpenCode free provider has built-in default catalog and no API key requirement',()=>{assert.equal(DEFAULT_MODEL,'deepseek-v4.1-flash-free');assert.ok(FREE_MODELS.some(x=>x.id===DEFAULT_MODEL));assert.equal(BASE_URL,'https://opencode.ai/inference/openai/v1');});
+test('free provider calls official endpoint without Authorization header',async()=>{let request;const client=createOpenCodeFreeClient({fetch:async(url,init)=>{request={url,init};return{ok:true,json:async()=>({choices:[{message:{content:'READY'}}]})};}});const result=await client.chat([{role:'user',content:'ping'}]);assert.equal(result.text,'READY');assert.equal(request.url,BASE_URL+'/chat/completions');assert.equal(request.init.headers.authorization,undefined);assert.equal(JSON.parse(request.init.body).model,DEFAULT_MODEL);});
+test('free provider rejects invalid model identifiers',async()=>{const client=createOpenCodeFreeClient({fetch:async()=>({ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})})});await assert.rejects(()=>client.chat([{role:'user',content:'x'}],{model:'bad model'}),/opencode_free_model_invalid/);});
