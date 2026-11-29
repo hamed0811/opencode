@@ -509,6 +509,15 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
       ttl: 1,
       proxied: document.getElementById('cloudflareProxied').checked
     };
+  } else if (id === 'cloudflare' && operation === 'update_dns_record') {
+    input = {
+      zoneId: document.getElementById('cloudflareZoneId').value.trim(),
+      recordId: document.getElementById('cloudflareRecordId').value.trim(),
+      type: document.getElementById('cloudflareDnsType').value,
+      name: document.getElementById('cloudflareRecordName').value.trim(),
+      content: document.getElementById('cloudflareRecordContent').value.trim(),
+      proxied: document.getElementById('cloudflareProxied').checked
+    };
   } else if (id === 'cloudflare' && operation === 'delete_dns_record') {
     input = { zoneId: document.getElementById('cloudflareZoneId').value.trim(), recordId: document.getElementById('cloudflareRecordId').value.trim() };
   }
