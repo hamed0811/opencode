@@ -405,7 +405,7 @@ app.whenReady().then(async () => {
   tray = new Tray(path.join(__dirname, 'tray-icon.png'));
   tray.setToolTip('Council Room — Windows Companion');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'باز کردن Council Room', click: () => mainWindow?.show() },
+    { label: 'باز کردن Council Room', click: () => { if (!mainWindow) createWindow(); else mainWindow.show(); } },
     { label: 'شناسایی ایجنت‌های ویندوز', click: () => mainWindow?.webContents.send('companion:scan-requested') },
     { type: 'separator' },
     { label: 'خروج', click: () => app.quit() }
@@ -414,4 +414,4 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => { mobileCompanion?.stop().catch(() => {}); });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin' && !mobileCompanion?.listening) app.quit(); });
