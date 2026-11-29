@@ -18,6 +18,7 @@ const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MOD
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
+const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
 
 let mainWindow;
 let tray;
@@ -25,6 +26,7 @@ let connectorHost;
 let secretVault;
 let workspaceStore;
 let activeProjectRun = false;
+let mt5BridgeConfig = null;
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -294,6 +296,12 @@ app.whenReady().then(async () => {
     catch (error) { return { ok: false, error: error.message || 'connector_denial_failed' }; }
   });
 
+
+
+  ipcMain.handle('mt5:connect', async (_event, payload = {}) => { try { const config = { baseUrl: String(payload.baseUrl || MT5_BRIDGE_URL), token: String(payload.token || '') }; const client = createMt5Client(config); const health = await client.health(); if (!health.connected) throw new Error('mt5_terminal_not_connected'); mt5BridgeConfig = config; return { ok: true, health }; } catch (error) { mt5BridgeConfig = null; return { ok: false, error: error.message || 'mt5_connect_failed' }; } });
+  ipcMain.handle('mt5:status', async () => { if (!mt5BridgeConfig) return { ok: false, connected: false }; try { const health = await createMt5Client(mt5BridgeConfig).health(); return { ok: true, health }; } catch (error) { return { ok: false, connected: false, error: error.message || 'mt5_status_failed' }; } });
+  ipcMain.handle('mt5:symbols', async () => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); return { ok: true, result: await createMt5Client(mt5BridgeConfig).symbols() }; } catch (error) { return { ok: false, error: error.message || 'mt5_symbols_failed' }; } });
+  ipcMain.handle('mt5:rates', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const result = await createMt5Client(mt5BridgeConfig).rates(payload); return { ok: true, result: { ...result, indicators: calculateIndicators(result.bars) } }; } catch (error) { return { ok: false, error: error.message || 'mt5_rates_failed' }; } });
 
   ipcMain.handle('ollama:status',async()=>{try{const cfg=await getOllamaConfig();const client=createOllamaClient(cfg);const h=await client.healthCheck();return{ok:true,config:cfg,health:h};}catch(error){return{ok:false,error:error.message||'ollama_status_failed'};}});
   ipcMain.handle('ollama:connect',async(_event,payload)=>{try{return{ok:true,result:await saveOllamaConfig(payload)};}catch(error){return{ok:false,error:error.message||'ollama_connect_failed'};}});
