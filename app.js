@@ -368,7 +368,13 @@ loadGeminiStatus();
 
 
 const connectorOutput = document.getElementById('connectorOutput');
-const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub', 'mcp-server': 'MCP Server' };
+const connectorLabels = { instagram: 'Instagram', notion: 'Notion', github: 'GitHub', cloudflare: 'Cloudflare', 'mcp-server': 'MCP Server' };
+const cloudflareAuthType = document.getElementById('cloudflareAuthType');
+cloudflareAuthType.addEventListener('change', () => {
+  const globalMode = cloudflareAuthType.value === 'global-api-key';
+  document.getElementById('cloudflareTokenFields').hidden = globalMode;
+  document.getElementById('cloudflareGlobalFields').hidden = !globalMode;
+});
 function showConnectorOutput(value) {
   connectorOutput.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
@@ -425,6 +431,10 @@ function connectorCredentials(id) {
   if (id === 'instagram') return { accessToken: document.getElementById('instagramToken').value.trim() };
   if (id === 'notion') return { token: document.getElementById('notionToken').value.trim() };
   if (id === 'github') return { token: document.getElementById('githubToken').value.trim() };
+  if (id === 'cloudflare') {
+    if (cloudflareAuthType.value === 'global-api-key') return { authType: 'global-api-key', email: document.getElementById('cloudflareEmail').value.trim(), globalApiKey: document.getElementById('cloudflareApiKey').value.trim() };
+    return { authType: 'api-token', apiToken: document.getElementById('cloudflareToken').value.trim() };
+  }
   if (id === 'mcp-server') return { serverUrl: document.getElementById('mcpServerUrl').value.trim(), token: document.getElementById('mcpToken').value.trim() };
   return {};
 }
@@ -439,6 +449,7 @@ document.querySelectorAll('[data-connect]').forEach(button => button.addEventLis
     const tokenField = document.getElementById(id + 'Token');
     if (tokenField) tokenField.value = '';
     if (id === 'mcp-server') document.getElementById('mcpToken').value = '';
+    if (id === 'cloudflare') document.getElementById('cloudflareApiKey').value = '';
     showToast(`اتصال ${connectorLabels[id]} ذخیره شد.`);
     const status = await window.councilCompanion.getConnectorStatus(id);
     document.getElementById(id + 'Detail').textContent = status?.result?.healthy
@@ -483,6 +494,23 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
     const raw = document.getElementById('mcpToolArgs').value.trim() || '{}';
     try { input = { name: document.getElementById('mcpToolName').value.trim(), arguments: JSON.parse(raw) }; }
     catch { showToast('ساختار arguments باید JSON معتبر باشد.'); return; }
+  } else if (id === 'cloudflare' && operation === 'list_dns_records') {
+    input = { zoneId: document.getElementById('cloudflareZoneId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'list_workers_scripts') {
+    input = { accountId: document.getElementById('cloudflareAccountId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'list_pages_projects') {
+    input = { accountId: document.getElementById('cloudflareAccountId').value.trim() };
+  } else if (id === 'cloudflare' && operation === 'create_dns_record') {
+    input = {
+      zoneId: document.getElementById('cloudflareZoneId').value.trim(),
+      type: document.getElementById('cloudflareDnsType').value,
+      name: document.getElementById('cloudflareRecordName').value.trim(),
+      content: document.getElementById('cloudflareRecordContent').value.trim(),
+      ttl: 1,
+      proxied: document.getElementById('cloudflareProxied').checked
+    };
+  } else if (id === 'cloudflare' && operation === 'delete_dns_record') {
+    input = { zoneId: document.getElementById('cloudflareZoneId').value.trim(), recordId: document.getElementById('cloudflareRecordId').value.trim() };
   }
   button.disabled = true;
   try {
