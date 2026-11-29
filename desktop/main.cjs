@@ -282,7 +282,7 @@ app.whenReady().then(async () => {
   connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
 
   ipcMain.handle('companion:detect', detectLocalTools);
-  ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
+  ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, resumeTask: resumeCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
   ipcMain.handle('mobile-companion:stop', async () => { try { await mobileCompanion?.stop(); mobileCompanion = null; return { ok: true }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_stop_failed' }; } });
   ipcMain.handle('agent-characters:list', async () => ({ ok: true, characters: CHARACTERS, profile: agentCharacterProfile }));
   ipcMain.handle('agent-characters:set', async (_event, payload = {}) => { try { return { ok: true, profile: await saveAgentCharacters(payload.characters || {}) }; } catch (error) { return { ok: false, error: error.message || 'agent_character_save_failed' }; } });
