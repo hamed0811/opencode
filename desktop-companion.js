@@ -36,4 +36,42 @@
   } else {
     button.classList.add('browser-mode');
   }
+
+  const startMobile = document.getElementById('startMobileCompanion');
+  const stopMobile = document.getElementById('stopMobileCompanion');
+  const pairPanel = document.getElementById('mobilePairPanel');
+  const pairCode = document.getElementById('mobilePairCode');
+  const pairAddresses = document.getElementById('mobilePairAddresses');
+  const pairExpiry = document.getElementById('mobilePairExpiry');
+  startMobile?.addEventListener('click', async () => {
+    startMobile.disabled = true;
+    startMobile.textContent = 'در حال راه‌اندازی…';
+    try {
+      const result = await window.councilCompanion.startMobileCompanion();
+      if (!result?.ok) throw new Error(result?.error || 'mobile_companion_start_failed');
+      const info = result.result;
+      pairCode.textContent = info.pairCode;
+      pairAddresses.innerHTML = '';
+      for (const address of (info.addresses || [])) {
+        const line = document.createElement('div');
+        line.textContent = 'http://' + address + ':' + info.port;
+        pairAddresses.append(line);
+      }
+      pairExpiry.textContent = 'اعتبار کد: ' + Math.floor(info.expiresInSeconds / 60) + ' دقیقه. فقط شبکه خصوصی و مورد اعتماد.';
+      pairPanel.hidden = false;
+      status.textContent = 'سرویس موبایل فعال است. کد را فقط در دستگاه خود وارد کنید.';
+    } catch (error) { status.textContent = 'راه‌اندازی موبایل ناموفق بود: ' + error.message; }
+    finally { startMobile.disabled = false; startMobile.textContent = 'تولید کد اتصال موبایل'; }
+  });
+  stopMobile?.addEventListener('click', async () => {
+    stopMobile.disabled = true;
+    try {
+      const result = await window.councilCompanion.stopMobileCompanion();
+      if (!result?.ok) throw new Error(result?.error || 'mobile_companion_stop_failed');
+      pairPanel.hidden = true;
+      status.textContent = 'اتصال موبایل قطع شد و دستگاه‌های جفت‌شده باطل شدند.';
+    } catch (error) { status.textContent = 'قطع اتصال ناموفق بود: ' + error.message; }
+    finally { stopMobile.disabled = false; }
+  });
+
 })();
