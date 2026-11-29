@@ -146,3 +146,13 @@ Council Room now selects the OpenCode free-model provider by default. It sends r
 Free-model availability, quotas, model IDs and regional access are controlled by OpenCode and can change. A no-key client does not guarantee anonymous service access in every region or at every time. If the official endpoint rejects an unauthenticated request or limits access, the app shows the provider error; it does not silently switch to a paid model. OmniRoute and Ollama remain optional alternatives. The app does not bundle model weights or provider credentials.
 
 The default provider is used by Council runs, resumed runs and the MT5 AI market analysis. The model selector applies to the Council and market analysis. No API key is required for this default provider.
+
+## Mobile companion and agent characters
+
+The `mobile/` folder contains the Flutter companion for Android and iOS. The Windows desktop can start a local companion API from **Companion → Activate mobile connection**. Pair the phone with the six-digit one-time code. The mobile app can list projects and runs, submit Council tasks, and poll the desktop event history. It stores the device token with Flutter Secure Storage.
+
+The desktop and mobile clients share eight character IDs: robot, human, cat, fox, owl, alien, orb and dragon. Each agent has its own saved character. Character appearance does not change model behavior.
+
+**Mobile companion status: local-network beta.** The current transport uses HTTP without TLS. Use a trusted private Wi-Fi network only. Do not expose the port to the Internet or use it on public Wi-Fi. The Windows desktop must remain open. WebSocket push, notifications, file transfer, remote access and mobile approvals are not implemented.
+
+To create Android/iOS platform folders and build an Android APK, run `mobile/setup-platforms.ps1` from PowerShell after installing Flutter. iOS builds require macOS and Xcode. See `mobile/README.md`.
