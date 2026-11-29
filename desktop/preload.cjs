@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   stopMobileCompanion: () => ipcRenderer.invoke('mobile-companion:stop'),
   listAgentCharacters: () => ipcRenderer.invoke('agent-characters:list'),
   setAgentCharacters: (characters) => ipcRenderer.invoke('agent-characters:set', { characters }),
+  onAgentCharactersUpdated: (callback) => ipcRenderer.on('agent-characters:updated', (_event, profile) => callback(profile)),
   runOpenCodePrompt: (prompt, options = {}) => ipcRenderer.invoke('opencode:run-prompt', { prompt, ...options }),
   testProvider: (config) => ipcRenderer.invoke('provider:test', config),
   getGeminiStatus: () => ipcRenderer.invoke('gemini:status'),
