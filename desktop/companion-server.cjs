@@ -65,6 +65,7 @@ function createCompanionServer(options={}){
  return Object.freeze({
   async start(){pairCode=String(crypto.randomInt(100000,1000000));pairExpiresAt=Date.now()+5*60*1000;if(server?.listening)return this.info();server=httpServer;await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'0.0.0.0',resolve);});return this.info();},
   info(){return{port:server?.address()?.port||0,addresses:getLanAddresses(),pairCode,pairExpiresAt,expiresInSeconds:Math.max(0,Math.floor((pairExpiresAt-Date.now())/1000))};},
+  setProfile(value){profile={...profile,...normalizeCharacterMap(value)};return profile;},
   async stop(){pairCode='';pairExpiresAt=0;devices.clear();if(server?.listening)await new Promise(resolve=>server.close(resolve));server=null;},
   get listening(){return Boolean(server?.listening);}
  });
