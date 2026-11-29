@@ -13,7 +13,7 @@ function getLanAddresses(){
  return [...new Set(out)];
 }
 function createCompanionServer(options={}){
- const store=options.workspaceStore,runTask=options.runTask,isBusy=options.isBusy||(()=>false),saveProfile=options.saveProfile||async()=>{};
+ const store=options.workspaceStore,runTask=options.runTask,isBusy=options.isBusy||(()=>false),saveProfile=options.saveProfile||(async()=>{});
  if(!store||typeof runTask!=='function')throw new TypeError('companion_dependencies_required');
  let server=null,pairCode='',pairExpiresAt=0,failedPairs=0,lockedUntil=0;
  const devices=new Map();
