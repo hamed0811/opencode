@@ -898,6 +898,7 @@ if (window.councilCompanion?.onCouncilEvent) {
 loadAgentCharacterProfile();
 document.getElementById('agentList').addEventListener('click',event=>{const button=event.target.closest('[data-agent]');if(!button)return;selectedCharacterAgent=button.dataset.agent;renderAgents();renderCharacterPicker();});
 document.getElementById('characterPickerGrid')?.addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button)setAgentCharacter(selectedCharacterAgent,button.dataset.character);});
+window.councilCompanion?.onAgentCharactersUpdated?.(profile=>{agentCharacters={...agentCharacters,...profile};renderAgents();renderLiveAgents();renderCharacterPicker();});
 loadOmniStatus();
 loadOpenCodeFreeModels();
 refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
