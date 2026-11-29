@@ -39,7 +39,7 @@ function createCloudflareConnector(options = {}) {
 
   async function request(path, method, credentials, body) {
     let url;
-    try { url = new URL(String(path).replace(/^\\/+/, ''), API_ORIGIN); } catch { throw new Error('cloudflare_invalid_api_path'); }
+    try { url = new URL(path.startsWith('/') ? path.slice(1) : path, API_ORIGIN); } catch { throw new Error('cloudflare_invalid_api_path'); }
     if (url.origin !== new URL(API_ORIGIN).origin || !url.pathname.startsWith('/client/v4/') || url.pathname.includes('..')) {
       throw new Error('cloudflare_api_path_not_allowed');
     }
