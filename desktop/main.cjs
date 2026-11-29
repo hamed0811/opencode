@@ -20,6 +20,8 @@ const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../ru
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
+const { createCompanionServer } = require('./companion-server.cjs');
+const { CHARACTERS, DEFAULT_AGENT_CHARACTERS, normalizeCharacterMap } = require('../runtime/agent-characters.cjs');
 
 let mainWindow;
 let tray;
@@ -28,6 +30,11 @@ let secretVault;
 let workspaceStore;
 let activeProjectRun = false;
 let mt5BridgeConfig = null;
+let mobileCompanion = null;
+let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
+const AGENT_CHARACTER_FILE = () => path.join(app.getPath('userData'), 'agent-characters.json');
+async function loadAgentCharacters() { try { agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS, ...normalizeCharacterMap(JSON.parse(await fs.readFile(AGENT_CHARACTER_FILE(), 'utf8'))) }; } catch (error) { if (error.code !== 'ENOENT') console.warn('Agent character preferences could not be loaded.'); } }
+async function saveAgentCharacters(value = {}) { agentCharacterProfile = { ...agentCharacterProfile, ...normalizeCharacterMap(value) }; await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(AGENT_CHARACTER_FILE(), JSON.stringify(agentCharacterProfile, null, 2), { mode: 0o600 }); mobileCompanion?.setProfile(agentCharacterProfile); if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('agent-characters:updated', agentCharacterProfile); return agentCharacterProfile; }
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -265,6 +272,7 @@ app.whenReady().then(async () => {
   secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
   workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
   await workspaceStore.listProjects();
+  await loadAgentCharacters();
   for (const project of await workspaceStore.listProjects()) await workspaceStore.recoverInterruptedRuns(project.id);
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
@@ -274,6 +282,10 @@ app.whenReady().then(async () => {
   connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
 
   ipcMain.handle('companion:detect', detectLocalTools);
+  ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, resumeTask: resumeCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
+  ipcMain.handle('mobile-companion:stop', async () => { try { await mobileCompanion?.stop(); mobileCompanion = null; return { ok: true }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_stop_failed' }; } });
+  ipcMain.handle('agent-characters:list', async () => ({ ok: true, characters: CHARACTERS, profile: agentCharacterProfile }));
+  ipcMain.handle('agent-characters:set', async (_event, payload = {}) => { try { return { ok: true, profile: await saveAgentCharacters(payload.characters || {}) }; } catch (error) { return { ok: false, error: error.message || 'agent_character_save_failed' }; } });
 
   ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
   ipcMain.handle('connectors:connect', async (_event, payload = {}) => {
@@ -305,7 +317,7 @@ app.whenReady().then(async () => {
 
 
 
-  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const ai = createOpenCodeFreeClient(); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: OPENCODE_FREE_MODEL, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } } });
+  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const ai = createOpenCodeFreeClient(); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: OPENCODE_FREE_MODEL, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } });
 
   ipcMain.handle('mt5:connect', async (_event, payload = {}) => { try { const config = { baseUrl: String(payload.baseUrl || MT5_BRIDGE_URL), token: String(payload.token || '') }; const client = createMt5Client(config); const health = await client.health(); if (!health.connected) throw new Error('mt5_terminal_not_connected'); mt5BridgeConfig = config; return { ok: true, health }; } catch (error) { mt5BridgeConfig = null; return { ok: false, error: error.message || 'mt5_connect_failed' }; } });
   ipcMain.handle('mt5:status', async () => { if (!mt5BridgeConfig) return { ok: false, connected: false }; try { const health = await createMt5Client(mt5BridgeConfig).health(); return { ok: true, health }; } catch (error) { return { ok: false, connected: false, error: error.message || 'mt5_status_failed' }; } });
@@ -393,7 +405,7 @@ app.whenReady().then(async () => {
   tray = new Tray(path.join(__dirname, 'tray-icon.png'));
   tray.setToolTip('Council Room — Windows Companion');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'باز کردن Council Room', click: () => mainWindow?.show() },
+    { label: 'باز کردن Council Room', click: () => { if (!mainWindow) createWindow(); else mainWindow.show(); } },
     { label: 'شناسایی ایجنت‌های ویندوز', click: () => mainWindow?.webContents.send('companion:scan-requested') },
     { type: 'separator' },
     { label: 'خروج', click: () => app.quit() }
@@ -401,4 +413,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (!mainWindow) createWindow(); else mainWindow.show(); });
 });
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => { mobileCompanion?.stop().catch(() => {}); });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin' && !mobileCompanion?.listening) app.quit(); });
