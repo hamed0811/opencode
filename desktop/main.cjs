@@ -15,6 +15,7 @@ const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
+const { createOpenCodeFreeClient, DEFAULT_MODEL: OPENCODE_FREE_MODEL } = require('../runtime/providers/opencode-free.cjs');
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
@@ -90,7 +91,8 @@ function createWorkspaceCouncil() {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
     },
     chat: async (messages, context) => {
-      const provider = String(context.provider || 'omniroute').toLowerCase();
+      const provider = String(context.provider || 'opencode-free').toLowerCase();
+      if (provider === 'opencode-free') { const client = createOpenCodeFreeClient(); return client.chat(messages, { model: context.model || OPENCODE_FREE_MODEL, maxTokens: 4096, temperature: 0.25 }); }
       if (provider === 'ollama') {
         const credentials = await getOllamaConfig();
         const model = String(context.model || credentials.model || '').trim();
@@ -109,14 +111,16 @@ async function runCouncilTask(payload = {}) {
   if (activeProjectRun) throw new Error('project_run_already_active');
   activeProjectRun = true;
   try {
-    const provider = String(payload.provider || 'omniroute').trim().toLowerCase();
-    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    const provider = String(payload.provider || 'opencode-free').trim().toLowerCase();
+    if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
     let model = String(payload.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else if (provider === 'opencode-free') {
+      model = model || OPENCODE_FREE_MODEL;
     } else {
       model = model || OMNIROUTE_MODEL;
     }
@@ -131,14 +135,16 @@ async function resumeCouncilTask(payload = {}) {
     const projectId = payload.projectId || 'default';
     const prior = await workspaceStore.getRun(projectId, String(payload.runId || ''));
     if (!prior) throw new Error('run_not_found');
-    const provider = String(payload.provider || prior.provider || 'omniroute').trim().toLowerCase();
-    if (!['omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    const provider = String(payload.provider || prior.provider || 'opencode-free').trim().toLowerCase();
+    if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
     let model = String(payload.model || prior.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
+    } else if (provider === 'opencode-free') {
+      model = model || OPENCODE_FREE_MODEL;
     } else {
       model = model || OMNIROUTE_MODEL;
     }
@@ -299,7 +305,7 @@ app.whenReady().then(async () => {
 
 
 
-  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const credentials = await getOmniRouteCredentials(); const ai = createOmniRouteClient(credentials); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: credentials.model || OMNIROUTE_MODEL, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } } });
+  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const ai = createOpenCodeFreeClient(); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: OPENCODE_FREE_MODEL, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } } });
 
   ipcMain.handle('mt5:connect', async (_event, payload = {}) => { try { const config = { baseUrl: String(payload.baseUrl || MT5_BRIDGE_URL), token: String(payload.token || '') }; const client = createMt5Client(config); const health = await client.health(); if (!health.connected) throw new Error('mt5_terminal_not_connected'); mt5BridgeConfig = config; return { ok: true, health }; } catch (error) { mt5BridgeConfig = null; return { ok: false, error: error.message || 'mt5_connect_failed' }; } });
   ipcMain.handle('mt5:status', async () => { if (!mt5BridgeConfig) return { ok: false, connected: false }; try { const health = await createMt5Client(mt5BridgeConfig).health(); return { ok: true, health }; } catch (error) { return { ok: false, connected: false, error: error.message || 'mt5_status_failed' }; } });
@@ -319,6 +325,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
   ipcMain.handle('council:run', async (_event, payload) => { try { return { ok: true, result: await runCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_run_failed' }; } });
   ipcMain.handle('council:resume', async (_event, payload) => { try { return { ok: true, result: await resumeCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_resume_failed' }; } });
+  ipcMain.handle('opencode-free:models', async () => { try { return { ok: true, result: { models: await createOpenCodeFreeClient().listModels(), defaultModel: OPENCODE_FREE_MODEL } }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_models_failed' }; } });
+  ipcMain.handle('opencode-free:status', async () => { try { const result = await createOpenCodeFreeClient().healthCheck(); return { ok: true, result }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_status_failed' }; } });
   ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
   ipcMain.handle('omniroute:save-key', async (_event, payload) => { try { return { ok: true, result: await saveOmniRouteKey(payload) }; } catch (error) { return { ok: false, error: error.message || 'omniroute_key_save_failed' }; } });
   ipcMain.handle('omniroute:models', async () => { try { return { ok: true, result: await listOmniRouteModels() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_models_failed' }; } });
