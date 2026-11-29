@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   cloudBrowserStatus: () => ipcRenderer.invoke('browser-worker:status'),
   connectCloudBrowser: (payload) => ipcRenderer.invoke('browser-worker:connect', payload),
   saveOmniRouteKey: (payload) => ipcRenderer.invoke('omniroute:save-key', payload),
+  listOpenCodeFreeModels: () => ipcRenderer.invoke('opencode-free:models'),
+  openCodeFreeStatus: () => ipcRenderer.invoke('opencode-free:status'),
   listOmniRouteModels: () => ipcRenderer.invoke('omniroute:models'),
   listWorkspaceProjects: () => ipcRenderer.invoke('workspace:list-projects'),
   createWorkspaceProject: (name) => ipcRenderer.invoke('workspace:create-project', name),
