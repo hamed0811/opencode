@@ -20,6 +20,8 @@ const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../ru
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
+const { createCompanionServer } = require('./companion-server.cjs');
+const { CHARACTERS, DEFAULT_AGENT_CHARACTERS, normalizeCharacterMap } = require('../runtime/agent-characters.cjs');
 
 let mainWindow;
 let tray;
@@ -28,6 +30,11 @@ let secretVault;
 let workspaceStore;
 let activeProjectRun = false;
 let mt5BridgeConfig = null;
+let mobileCompanion = null;
+let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
+const AGENT_CHARACTER_FILE = () => path.join(app.getPath('userData'), 'agent-characters.json');
+async function loadAgentCharacters() { try { agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS, ...normalizeCharacterMap(JSON.parse(await fs.readFile(AGENT_CHARACTER_FILE(), 'utf8'))) }; } catch (error) { if (error.code !== 'ENOENT') console.warn('Agent character preferences could not be loaded.'); } }
+async function saveAgentCharacters(value = {}) { agentCharacterProfile = { ...agentCharacterProfile, ...normalizeCharacterMap(value) }; await fs.mkdir(app.getPath('userData'), { recursive: true }); await fs.writeFile(AGENT_CHARACTER_FILE(), JSON.stringify(agentCharacterProfile, null, 2), { mode: 0o600 }); return agentCharacterProfile; }
 
 const GEMINI_KEY_FILE = () => path.join(app.getPath('userData'), 'gemini-key.enc');
 
@@ -265,6 +272,7 @@ app.whenReady().then(async () => {
   secretVault = new EncryptedSecretVault({ safeStorage, filePath: path.join(app.getPath('userData'), 'connectors-vault.enc') });
   workspaceStore = new WorkspaceStore(path.join(app.getPath('userData'), 'workspaces'));
   await workspaceStore.listProjects();
+  await loadAgentCharacters();
   for (const project of await workspaceStore.listProjects()) await workspaceStore.recoverInterruptedRuns(project.id);
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
@@ -274,6 +282,10 @@ app.whenReady().then(async () => {
   connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
 
   ipcMain.handle('companion:detect', detectLocalTools);
+  ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, initialProfile: agentCharacterProfile }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
+  ipcMain.handle('mobile-companion:stop', async () => { try { await mobileCompanion?.stop(); mobileCompanion = null; return { ok: true }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_stop_failed' }; } });
+  ipcMain.handle('agent-characters:list', async () => ({ ok: true, characters: CHARACTERS, profile: agentCharacterProfile }));
+  ipcMain.handle('agent-characters:set', async (_event, payload = {}) => { try { return { ok: true, profile: await saveAgentCharacters(payload.characters || {}) }; } catch (error) { return { ok: false, error: error.message || 'agent_character_save_failed' }; } });
 
   ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
   ipcMain.handle('connectors:connect', async (_event, payload = {}) => {
@@ -401,4 +413,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (!mainWindow) createWindow(); else mainWindow.show(); });
 });
 
+app.on('before-quit', () => { mobileCompanion?.stop().catch(() => {}); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
