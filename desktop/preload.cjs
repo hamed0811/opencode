@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   runCouncilTask: (payload) => ipcRenderer.invoke('council:run', payload),
   resumeCouncilTask: (payload) => ipcRenderer.invoke('council:resume', payload),
   getOmniRouteStatus: () => ipcRenderer.invoke('omniroute:status'),
+  analyzeMt5Market: (params) => ipcRenderer.invoke('mt5:ai-analysis', params),
   connectMt5Bridge: (config) => ipcRenderer.invoke('mt5:connect', config),
   mt5Status: () => ipcRenderer.invoke('mt5:status'),
   mt5Symbols: () => ipcRenderer.invoke('mt5:symbols'),
