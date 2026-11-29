@@ -345,7 +345,7 @@ document.getElementById('geminiCouncilBtn').addEventListener('click', async () =
   const progress = addGeminiBubble('model', 'سه ایجنت در حال بررسی موازی هستند…', true);
   try {
     const response = await window.councilCompanion.runCouncilTask({
-      task, model: document.getElementById('geminiModel').value.trim() || 'gemini-2.5-flash'
+      task, provider: 'opencode-free', model: document.getElementById('omniModel').value || 'deepseek-v4.1-flash-free'
     });
     if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
     const result = response.result;
@@ -574,7 +574,7 @@ function updateCouncilAvailability() {
 }
 function setOmniStatus(ready, text) {
   omniConfigured = Boolean(ready);
-  omniStatus.textContent = text || (ready ? 'متصل' : 'نیازمند کلید');
+  omniStatus.textContent = document.getElementById('agentProvider')?.value === 'opencode-free' ? 'بدون کلید' : (text || (ready ? 'متصل' : 'نیازمند کلید'));
   omniStatus.classList.toggle('is-ready', omniConfigured);
   updateCouncilAvailability();
 }
