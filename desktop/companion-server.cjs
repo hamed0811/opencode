@@ -13,7 +13,7 @@ function getLanAddresses(){
  return [...new Set(out)];
 }
 function createCompanionServer(options={}){
- const store=options.workspaceStore,runTask=options.runTask,isBusy=options.isBusy||(()=>false),saveProfile=options.saveProfile||(async()=>{});
+ const store=options.workspaceStore,runTask=options.runTask,resumeTask=options.resumeTask||runTask,isBusy=options.isBusy||(()=>false),saveProfile=options.saveProfile||(async()=>{});
  if(!store||typeof runTask!=='function')throw new TypeError('companion_dependencies_required');
  let server=null,pairCode='',pairExpiresAt=0,failedPairs=0,lockedUntil=0;
  const devices=new Map();
@@ -41,6 +41,15 @@ function createCompanionServer(options={}){
   if(req.method==='GET'&&url.pathname==='/v1/memory'){const projectId=String(url.searchParams.get('projectId')||'default');return json(res,200,{memory:await store.getMemory(projectId)});}
   if(req.method==='GET'&&url.pathname==='/v1/characters')return json(res,200,{characters:CHARACTERS,profile});
   if(req.method==='PUT'&&url.pathname==='/v1/profile'){const body=await readBody(req);profile={...profile,...normalizeCharacterMap(body.characters)};await saveProfile(profile);return json(res,200,{profile});}
+  if(req.method==='POST'&&url.pathname.startsWith('/v1/runs/')&&url.pathname.endsWith('/resume')){
+   if(isBusy())return json(res,409,{error:'run_already_active'});
+   const runId=decodeURIComponent(url.pathname.slice('/v1/runs/'.length,-'/resume'.length));
+   const body=await readBody(req),projectId=String(body.projectId||'default'),prior=await store.getRun(projectId,runId);
+   if(!prior)return json(res,404,{error:'run_not_found'});
+   if(prior.status==='completed')return json(res,409,{error:'run_already_completed'});
+   Promise.resolve().then(()=>resumeTask({runId,projectId,provider:'opencode-free'})).catch(()=>{});
+   return json(res,202,{accepted:true,message:'resume_queued'});
+  }
   if(req.method==='POST'&&url.pathname==='/v1/messages'){
    const body=await readBody(req),text=String(body.text||'').trim(),projectId=String(body.projectId||'default');
    if(!text||text.length>12000)return json(res,400,{error:'message_length_invalid'});if(isBusy())return json(res,409,{error:'run_already_active'});
