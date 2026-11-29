@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createCloudflareConnector, API_ORIGIN } = require('../connectors/cloudflare.cjs');
+const { createConnectorHost } = require('../connectors/connector-host.cjs');
 
 function ok(result) {
   return { ok: true, status: 200, json: async () => ({ success: true, result }) };
@@ -72,4 +73,30 @@ test('Cloudflare DNS writes expose approval details without credential values', 
     zoneId: 'zone123', type: 'A', name: 'www.example.com', content: '192.0.2.1', ttl: 300
   });
   assert.deepEqual(connector.describeApproval('create_dns_record', input), { caption: 'DNS A www.example.com' });
+});
+
+
+test('Cloudflare DNS mutations stay blocked until human approval', async () => {
+  const values = new Map();
+  const vault = {
+    get: async id => values.get(id) || null,
+    set: async (id, value) => values.set(id, value),
+    delete: async id => values.delete(id)
+  };
+  let mutations = 0;
+  const connector = createCloudflareConnector({ fetch: async (url, options) => {
+    if (options.method === 'POST') mutations += 1;
+    return ok({ id: 'record-new' });
+  }});
+  const host = createConnectorHost({ vault });
+  host.register(require('../connectors/cloudflare.cjs').manifest, connector);
+  await host.connect('cloudflare', { authType: 'api-token', apiToken: 'secret-token' });
+  const queued = await host.execute('cloudflare', 'create_dns_record', {
+    zoneId: 'zone123', type: 'A', name: 'www.example.com', content: '192.0.2.10'
+  });
+  assert.equal(queued.requiresApproval, true);
+  assert.equal(mutations, 0);
+  const completed = await host.approve(queued.requestId);
+  assert.equal(completed.approved, true);
+  assert.equal(mutations, 1);
 });
