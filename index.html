@@ -153,7 +153,7 @@
                 </div>
                 <div id="cloudflareGlobalFields" hidden>
                   <label for="cloudflareEmail">ایمیل حساب Cloudflare</label><input id="cloudflareEmail" type="email" placeholder="you@example.com" autocomplete="off" />
-                  <label for="cloudflareApiKey">Global API Key</label><input id="cloudflareApiKey" type="password" placeholder="cfk_..." autocomplete="new-password" />
+                  <label for="cloudflareApiKey">Global API Key</label><input id="cloudflareApiKey" type="password" placeholder="Global API Key" autocomplete="new-password" />
                 </div>
                 <div class="connector-actions"><button data-connect="cloudflare">اتصال امن</button><button data-test="cloudflare">آزمایش</button><button data-disconnect="cloudflare" class="connector-quiet">قطع</button></div>
                 <div class="connector-detail" id="cloudflareDetail">API Token را با دسترسی‌های محدود بسازید. کلید پس از اتصال در حافظه امن سیستم ذخیره می‌شود.</div>
@@ -161,7 +161,7 @@
                 <div class="connector-inline"><input id="cloudflareAccountId" type="text" placeholder="Account ID برای Workers و Pages" /><button data-action="cloudflare:list_workers_scripts">فهرست Workers</button><button data-action="cloudflare:list_pages_projects">فهرست Pages</button></div>
                 <div class="connector-inline"><input id="cloudflareZoneId" type="text" placeholder="Zone ID برای DNS" /><button data-action="cloudflare:list_dns_records">نمایش رکوردهای DNS</button></div>
                 <div class="connector-inline"><select id="cloudflareDnsType"><option>A</option><option>AAAA</option><option>CNAME</option><option>TXT</option><option>MX</option><option>NS</option><option>SRV</option><option>CAA</option></select><input id="cloudflareRecordName" type="text" placeholder="نام رکورد؛ مثل www.example.com" /><input id="cloudflareRecordContent" type="text" placeholder="مقدار رکورد یا IP" /><label><input id="cloudflareProxied" type="checkbox" /> پراکسی روشن</label><button data-action="cloudflare:create_dns_record" class="connector-publish">درخواست ایجاد DNS</button></div>
-                <div class="connector-inline"><input id="cloudflareRecordId" type="text" placeholder="Record ID برای حذف" /><button data-action="cloudflare:delete_dns_record" class="connector-publish">درخواست حذف DNS</button></div>
+                <div class="connector-inline"><input id="cloudflareRecordId" type="text" placeholder="Record ID برای ویرایش یا حذف" /><button data-action="cloudflare:update_dns_record" class="connector-publish">درخواست ویرایش DNS</button><button data-action="cloudflare:delete_dns_record" class="connector-publish">درخواست حذف DNS</button></div>
               </article>
             </div>
             <div class="connector-output" id="connectorOutput" aria-live="polite">خروجی عملیات کانکتورها اینجا نمایش داده می‌شود.</div>
