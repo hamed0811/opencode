@@ -125,3 +125,16 @@ GitHub Actions runs syntax checks and the runtime test suite on Windows and Ubun
 - Review permissions before connecting a service.
 
 See `docs/agent-runtime/CONNECTOR-SDK.md` and `docs/agent-runtime/MUSE-INSPIRED-UX.md` for connector design and product direction.
+
+## MetaTrader 5 market room (read-only)
+
+The market room can receive real quotes and OHLC candles from a Windows MetaTrader 5 desktop terminal through a local Python bridge. The terminal must be installed, open and logged in. Use a demo account for validation.
+
+1. On the Windows PC, open the repository folder and run PowerShell as the normal desktop user.
+2. Run `tools/mt5-bridge/start-bridge.ps1`. The script installs the official Python `MetaTrader5` package, creates a temporary bridge token and starts a loopback-only service.
+3. Copy the printed token into the MetaTrader 5 connection panel in Council Room.
+4. Select the broker's exact symbol (for example XAUUSD or a broker-specific suffix) and timeframe. Press **دریافت داده زنده**.
+
+The bridge binds to 127.0.0.1 and requires the token on every request. It exposes only health, symbol discovery and historical/current OHLC plus quote reads. It has no order, position-management or account-trading endpoint. The token exists only in the desktop app's memory and must be entered again after restart. Never expose port 8765 to the public internet. The terminal login is managed inside MetaTrader 5, not in Council Room.
+
+The market room calculates EMA20, EMA50, RSI14, MACD and a last-bar range proxy from returned MT5 candles. The displayed agent roles are deterministic analysis modules, not autonomous LLM agents. News analysis, multi-agent LLM debate, backtesting and trade execution are not included. No live order execution is implemented.
