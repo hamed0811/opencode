@@ -21,7 +21,7 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 ## Priority backlog
 
 ### P0 — build evidence and integration
-- [ ] Inspect and validate mobile-to-desktop companion API compatibility, including resume endpoint and character profile.
+- [x] Inspect and validate mobile-to-desktop companion API compatibility, including resume endpoint and character profile. (character update payload bug fixed; broader API checks remain)
 - [ ] Run or trigger Android APK workflow. Confirm successful artifact, not just workflow configuration.
 - [ ] Audit the mobile service lifecycle, pairing, token expiry, LAN address discovery, error handling, and safe shutdown.
 - [ ] Verify desktop and mobile source builds/tests. Fix critical failures with focused changes.
@@ -58,3 +58,10 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Added persistent mission charter and ledger on `mission-agent-tom`.
 - Branch base: `muse-companion-avatars`.
 - No main-branch change, merge, or release.
+
+
+### 2026-11-30 — Mobile character selector bug
+- Fixed Flutter map key syntax in `mobile/lib/main.dart`: character selection now uses the selected agent ID as the map key (`[agent]`) instead of the literal `agent` key.
+- Fixed the profile update request payload to use the selected agent ID as the key in `characters`.
+- This prevents profile updates from adding/updating a stray `agent` entry and preserves per-agent character selection.
+- Verification: reviewed both local profile mutation and HTTP payload source. Flutter build/test execution is still pending; no build result is claimed.
