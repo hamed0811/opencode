@@ -2,7 +2,7 @@
 const http=require('node:http');
 const os=require('node:os');
 const crypto=require('node:crypto');
-const {CHARACTERS,DEFAULT_AGENT_CHARACTERS,normalizeCharacterMap}=require('./agent-characters.cjs');
+const {CHARACTERS,DEFAULT_AGENT_CHARACTERS,normalizeCharacterMap}=require('../runtime/agent-characters.cjs');
 function isPrivateAddress(value=''){
  const ip=String(value).replace(/^::ffff:/,'').split('%')[0];
  return ip==='127.0.0.1'||ip==='::1'||/^10\./.test(ip)||/^192\.168\./.test(ip)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(ip)||/^fc[0-9a-f]{2}:/i.test(ip)||/^fd[0-9a-f]{2}:/i.test(ip)||/^fe80:/i.test(ip);
@@ -47,7 +47,7 @@ function createCompanionServer(options={}){
    const body=await readBody(req),projectId=String(body.projectId||'default'),prior=await store.getRun(projectId,runId);
    if(!prior)return json(res,404,{error:'run_not_found'});
    if(prior.status==='completed')return json(res,409,{error:'run_already_completed'});
-   Promise.resolve().then(()=>resumeTask({runId,projectId,provider:'opencode-free'})).catch(()=>{});
+   Promise.resolve().then(()=>resumeTask({runId,projectId})).catch(()=>{});
    return json(res,202,{accepted:true,message:'resume_queued'});
   }
   if(req.method==='POST'&&url.pathname==='/v1/messages'){
