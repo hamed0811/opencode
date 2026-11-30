@@ -1,0 +1,60 @@
+# Tom — Mission Ledger
+
+Updated: 2026-11-30
+
+## Goal
+Complete Council Room as **Tom**: a polished multi-agent desktop workspace with a mobile companion. Use a cat-themed identity inspired by Garfield, without using official logos or claiming affiliation.
+
+## History / evidence so far
+- Reviewed repository `hamed0811/opencode`.
+- Reviewed `muse-companion-avatars` as the most feature-complete starting point among inspected branches.
+- Compared branch against main: branch contains substantial work not yet merged into main.
+- Desktop runtime, providers, connector modules, event history, project memory, export code, and test files are present on the inspected branch.
+- Flutter mobile source is present. Pairing code, secure token storage, project/run/event views, task submission, run resume, and character selection are described in mobile files.
+- Mobile workflow generates Android platform files and builds APK in GitHub Actions, but a successful build artifact has not been verified yet.
+- Mobile transport is HTTP over private LAN, not TLS. It must not be exposed to public Internet.
+- Character roster includes robot, human, cat, fox, owl, alien, orb, and dragon.
+- The mobile companion documentation indicates limitations: polling instead of WebSocket; no push notifications; no file transfer; no approval controls; desktop must remain running.
+- Existing TODO notes call out multi-project completeness, runtime integration, OAuth lifecycle, approval persistence, sandboxing, cancellation/budget policies, and installer/live-provider testing.
+- Current mission branch is `mission-agent-tom`, created from `muse-companion-avatars`. No merge to main has been performed.
+
+## Priority backlog
+
+### P0 — build evidence and integration
+- [ ] Inspect and validate mobile-to-desktop companion API compatibility, including resume endpoint and character profile.
+- [ ] Run or trigger Android APK workflow. Confirm successful artifact, not just workflow configuration.
+- [ ] Audit the mobile service lifecycle, pairing, token expiry, LAN address discovery, error handling, and safe shutdown.
+- [ ] Verify desktop and mobile source builds/tests. Fix critical failures with focused changes.
+- [ ] Add a release checklist and evidence log for Windows and APK packaging.
+
+### P1 — product completion
+- [ ] Implement/verify project creation and switching with isolated project data and memories.
+- [ ] Ensure agent status, event timeline, approvals, and buttons reflect actual runtime data.
+- [ ] Add clear pause/cancel/resume controls and safe error recovery.
+- [ ] Verify provider selection and model switching across OmniRoute and Ollama.
+- [ ] Finish Persian/English localization and accessibility checks.
+
+### P2 — companion features
+- [ ] WebSocket event delivery (replace or complement polling).
+- [ ] Approval controls on mobile, with approval state and audit trail.
+- [ ] File transfer with strict project-scoped permissions.
+- [ ] Notifications, if supported without requiring an unsafe exposed service.
+- [ ] Secure remote connection option. Do not expose HTTP companion port to Internet.
+
+### P3 — release / identity
+- [ ] Rebrand app UI, installer, icon, documentation and package identifiers as Tom.
+- [ ] Create cat-inspired iconography and UI assets. Avoid copied Garfield artwork/logos.
+- [ ] Build and test Windows installer and portable package.
+- [ ] Build Android release APK, check install, pairing and task execution.
+- [ ] Produce a final release report with hashes, test evidence, limitations, and installation links.
+
+## Current session
+- [x] Created mission agent charter and ledger branch.
+- [ ] Verify repository tests and mobile build.
+- [ ] Continue implementation based on verification findings.
+
+## Change log
+### 2026-11-30
+- Added persistent mission charter and ledger on `mission-agent-tom`.
+- Branch base: `muse-companion-avatars`.
+- No main-branch change, merge, or release.
