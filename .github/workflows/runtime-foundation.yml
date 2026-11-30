@@ -5,6 +5,7 @@ on:
     branches: [agent-runtime-foundation]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: runtime-foundation-${{ github.event_name }}-${{ github.ref }}
