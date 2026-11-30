@@ -72,3 +72,13 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Found the APK workflow was checking out `muse-companion-avatars`, not the mission branch. Changed checkout ref to `mission-agent-tom`.
 - Commit evidence: mobile source `03ffca62adcd7483ebdcf2f65b408237148f4e1d`; workflow `5e6d7923b91d010a3dc88788f95efb05ceb7fa2c`.
 - Static source review completed. Flutter analyze/build has not run because no Flutter execution environment is available through this GitHub connection. Workflow is manual and cannot be dispatched through the connected GitHub tool.
+
+
+### 2026-11-30 — Mobile/Windows end-to-end source audit (in progress)
+- Reviewed the mobile Flutter source, companion HTTP service, Windows Electron main/preload paths, OpenCode runner, orchestrator, workspace store, agent runner/pool, provider wiring, package scripts, and CI workflow configuration.
+- Found and fixed a critical desktop companion module path: `desktop/companion-server.cjs` was requiring `./agent-characters.cjs`, which does not exist in the desktop folder. It now loads `../runtime/agent-characters.cjs`.
+- Found that mobile run-resume requests forced `opencode-free`, overriding the saved run's provider. Resume now omits this override so Windows uses the stored provider/model unless the request explicitly specifies one.
+- Added regression coverage for loading the desktop companion module and preserving provider selection during resume.
+- Enabled manual dispatch for the runtime foundation CI workflow.
+- Verification remains incomplete: connected GitHub tools can edit/read files but do not execute the Node test suite, Flutter analyze/build, or dispatch the workflow. No successful test/build claim is made.
+- Additional risks identified during static review remain under investigation. This is not a full release audit.
