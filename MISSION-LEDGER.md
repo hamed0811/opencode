@@ -61,7 +61,14 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 
 
 ### 2026-11-30 — Mobile character selector bug
-- Fixed Flutter map key syntax in `mobile/lib/main.dart`: character selection now uses the selected agent ID as the map key (`[agent]`) instead of the literal `agent` key.
-- Fixed the profile update request payload to use the selected agent ID as the key in `characters`.
+- Fixed Flutter map key syntax in `mobile/lib/main.dart`: character selection uses the selected agent ID as a dynamic map key (`agent: id` in Dart syntax).
+- Fixed the profile update request payload to use the selected agent ID as the key in `characters` (Dart map syntax `agent: id`).
 - This prevents profile updates from adding/updating a stray `agent` entry and preserves per-agent character selection.
 - Verification: reviewed both local profile mutation and HTTP payload source. Flutter build/test execution is still pending; no build result is claimed.
+
+
+### Follow-up audit — 2026-11-30
+- Corrected the prior edit: Dart map literals use `agent: id` for a variable key; JavaScript-style `[agent]: id` is not valid Dart syntax. The mobile file was corrected accordingly.
+- Found the APK workflow was checking out `muse-companion-avatars`, not the mission branch. Changed checkout ref to `mission-agent-tom`.
+- Commit evidence: mobile source `03ffca62adcd7483ebdcf2f65b408237148f4e1d`; workflow `5e6d7923b91d010a3dc88788f95efb05ceb7fa2c`.
+- Static source review completed. Flutter analyze/build has not run because no Flutter execution environment is available through this GitHub connection. Workflow is manual and cannot be dispatched through the connected GitHub tool.
