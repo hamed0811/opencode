@@ -1,0 +1,32 @@
+### branch
+mission-agent-tom
+### head
+8ad1b27414e4569eb126bc0f2116bab473ce8f9d
+### status
+## [32mmission-agent-tom[m...[31morigin/mission-agent-tom[m
+[31m??[m audit/
+### latest 20
+[33m8ad1b27[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmission-agent-tom[m[33m, [m[1;31morigin/mission-agent-tom[m[33m)[m Add data leakage prevention skill
+[33m4c683fb[m Record mobile and Windows source audit findings
+[33m550a3f1[m Allow manual runtime verification for mission branch
+[33m6c9e85a[m Add regression coverage for desktop companion import and resume provider
+[33md41d592[m Fix companion server character module path and preserve run provider on resume
+[33m15eca8c[m Record mobile syntax correction and workflow branch fix
+[33m5e6d792[m Build mobile APK from mission branch
+[33m03ffca6[m Correct Dart dynamic map keys in mobile character updates
+[33m8b5f994[m Record mobile character selector fix
+[33mae25e54[m Fix mobile agent character map keys
+[33m9ea4faa[m Add Tom mission ledger and backlog
+[33m4de9c84[m Add persistent Tom mission agent charter
+[33m242fce7[m Add manual Android APK build workflow
+[33m4d4a87c[m Refresh shared agent character profiles on mobile
+[33m9ef70a7[m Expose profile synchronization from desktop host to mobile service
+[33m078e2b4[m Synchronize desktop character selections to paired mobile clients
+[33m624cfd8[m Keep mobile avatar profile synchronized with desktop changes
+[33m0c553c5[m Fix malformed MT5 AI IPC handler syntax
+[33m2c4d0c9[m Test paired device self-revocation
+[33m8a83cb9[m Revoke paired mobile device when user disconnects
+### fetch main exit
+0
+### ahead-behind
+0	342

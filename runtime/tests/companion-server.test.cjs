@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createCompanionServer,isPrivateAddress}=require('../companion-server.cjs');
+const {createCompanionServer,isPrivateAddress}=require('../../desktop/companion-server.cjs');
 const {createCompanionServer: createDesktopCompanionServer}=require('../../desktop/companion-server.cjs');
 test('companion server only accepts private and loopback addresses',()=>{assert.equal(isPrivateAddress('127.0.0.1'),true);assert.equal(isPrivateAddress('::ffff:192.168.1.5'),true);assert.equal(isPrivateAddress('8.8.8.8'),false);});
 test('mobile pairing issues token and protects project/task APIs',async(t)=>{

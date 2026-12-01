@@ -9,12 +9,13 @@ const CHARACTERS = Object.freeze([
  {id:'orb',name:'گوی هوشمند',shape:'orb',color:'#61a8e8'},
  {id:'dragon',name:'اژدها',shape:'dragon',color:'#d47cbb'}
 ]);
-const DEFAULT_AGENT_CHARACTERS=Object.freeze({architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'});
+ const DEFAULT_AGENT_CHARACTERS=Object.freeze({architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'});
+ const KNOWN_AGENT_IDS=new Set(Object.keys(DEFAULT_AGENT_CHARACTERS));
 function isCharacterId(value){return CHARACTERS.some(item=>item.id===value);}
 function normalizeCharacterMap(value={}) {
  const result={};
  for(const [agentId,characterId] of Object.entries(value||{})){
-  if(/^[a-z][a-z0-9_-]{0,40}$/.test(agentId)&&isCharacterId(characterId))result[agentId]=characterId;
+  if(KNOWN_AGENT_IDS.has(agentId)&&isCharacterId(characterId))result[agentId]=characterId;
  }
  return result;
 }

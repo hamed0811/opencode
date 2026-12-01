@@ -1,0 +1,958 @@
+===== npm-ci =====
+COMMAND: npm ci --ignore-scripts --no-audit --no-fund
+npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated fstream@1.0.12: This package is no longer supported.
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+npm warn deprecated jpeg-exif@1.1.4: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+
+added 481 packages in 6s
+EXIT_CODE: 0
+
+===== affected-characters =====
+COMMAND: node --test runtime/tests/agent-characters.test.cjs
+TAP version 13
+# Subtest: character catalog has eight distinct selectable shapes
+ok 1 - character catalog has eight distinct selectable shapes
+  ---
+  duration_ms: 1.148375
+  type: 'test'
+  ...
+# Subtest: character preferences reject unknown agents and character IDs
+ok 2 - character preferences reject unknown agents and character IDs
+  ---
+  duration_ms: 1.596962
+  type: 'test'
+  ...
+# Subtest: character preferences accept only registered agent roles
+ok 3 - character preferences accept only registered agent roles
+  ---
+  duration_ms: 0.241225
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.920854
+EXIT_CODE: 0
+
+===== affected-companion =====
+COMMAND: node --test runtime/tests/companion-server.test.cjs
+TAP version 13
+# Subtest: companion server only accepts private and loopback addresses
+ok 1 - companion server only accepts private and loopback addresses
+  ---
+  duration_ms: 1.397765
+  type: 'test'
+  ...
+# Subtest: mobile pairing issues token and protects project/task APIs
+ok 2 - mobile pairing issues token and protects project/task APIs
+  ---
+  duration_ms: 121.451921
+  type: 'test'
+  ...
+# Subtest: desktop companion server loads the shared character module
+ok 3 - desktop companion server loads the shared character module
+  ---
+  duration_ms: 0.567693
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 314.174016
+EXIT_CODE: 0
+
+===== npm-test =====
+COMMAND: npm test
+
+> council-room-desktop@0.1.0 test
+> node --test runtime/tests/*.test.cjs
+
+TAP version 13
+# Subtest: character catalog has eight distinct selectable shapes
+ok 1 - character catalog has eight distinct selectable shapes
+  ---
+  duration_ms: 1.186292
+  type: 'test'
+  ...
+# Subtest: character preferences reject unknown agents and character IDs
+ok 2 - character preferences reject unknown agents and character IDs
+  ---
+  duration_ms: 1.66642
+  type: 'test'
+  ...
+# Subtest: character preferences accept only registered agent roles
+ok 3 - character preferences accept only registered agent roles
+  ---
+  duration_ms: 0.240716
+  type: 'test'
+  ...
+# Subtest: task pool respects concurrency and preserves input order
+ok 4 - task pool respects concurrency and preserves input order
+  ---
+  duration_ms: 16.704867
+  type: 'test'
+  ...
+# Subtest: task pool validates limits and stops scheduling after a failure
+ok 5 - task pool validates limits and stops scheduling after a failure
+  ---
+  duration_ms: 1.208445
+  type: 'test'
+  ...
+# Subtest: artifact filenames strip path and invalid characters
+ok 6 - artifact filenames strip path and invalid characters
+  ---
+  duration_ms: 1.343881
+  type: 'test'
+  ...
+# Subtest: Browser Worker accepts HTTPS or localhost and rejects unsafe URL
+ok 7 - Browser Worker accepts HTTPS or localhost and rejects unsafe URL
+  ---
+  duration_ms: 1.618214
+  type: 'test'
+  ...
+# Subtest: Worker connection health/capability endpoints are fetched with bearer token
+ok 8 - Worker connection health/capability endpoints are fetched with bearer token
+  ---
+  duration_ms: 0.81421
+  type: 'test'
+  ...
+# Subtest: Cloudflare API Token uses Bearer auth and verifies the token
+ok 9 - Cloudflare API Token uses Bearer auth and verifies the token
+  ---
+  duration_ms: 2.966879
+  type: 'test'
+  ...
+# Subtest: Cloudflare Global API Key uses email and legacy key headers
+ok 10 - Cloudflare Global API Key uses email and legacy key headers
+  ---
+  duration_ms: 0.544137
+  type: 'test'
+  ...
+# Subtest: Cloudflare connector lists DNS records and encodes filters
+ok 11 - Cloudflare connector lists DNS records and encodes filters
+  ---
+  duration_ms: 1.503029
+  type: 'test'
+  ...
+# Subtest: Cloudflare input validation rejects unsafe IDs and unsupported DNS record types
+ok 12 - Cloudflare input validation rejects unsafe IDs and unsupported DNS record types
+  ---
+  duration_ms: 0.7882
+  type: 'test'
+  ...
+# Subtest: Cloudflare DNS writes expose approval details without credential values
+ok 13 - Cloudflare DNS writes expose approval details without credential values
+  ---
+  duration_ms: 1.769485
+  type: 'test'
+  ...
+# Subtest: Cloudflare DNS mutations stay blocked until human approval
+ok 14 - Cloudflare DNS mutations stay blocked until human approval
+  ---
+  duration_ms: 1.549102
+  type: 'test'
+  ...
+# Subtest: companion server only accepts private and loopback addresses
+ok 15 - companion server only accepts private and loopback addresses
+  ---
+  duration_ms: 1.515329
+  type: 'test'
+  ...
+# Subtest: mobile pairing issues token and protects project/task APIs
+ok 16 - mobile pairing issues token and protects project/task APIs
+  ---
+  duration_ms: 138.731824
+  type: 'test'
+  ...
+# Subtest: desktop companion server loads the shared character module
+ok 17 - desktop companion server loads the shared character module
+  ---
+  duration_ms: 0.560974
+  type: 'test'
+  ...
+# Subtest: connector host validates and executes read operations
+ok 18 - connector host validates and executes read operations
+  ---
+  duration_ms: 4.188772
+  type: 'test'
+  ...
+# Subtest: connector host requires a one-time human approval for publish actions
+ok 19 - connector host requires a one-time human approval for publish actions
+  ---
+  duration_ms: 1.636322
+  type: 'test'
+  ...
+# Subtest: connector host rejects unregistered and expired approvals
+ok 20 - connector host rejects unregistered and expired approvals
+  ---
+  duration_ms: 0.508345
+  type: 'test'
+  ...
+# Subtest: Electron entry page uses relative local assets and packages runtime modules
+ok 21 - Electron entry page uses relative local assets and packages runtime modules
+  ---
+  duration_ms: 2.170793
+  type: 'test'
+  ...
+# Subtest: locale bundles set direction and fall back to English
+ok 22 - locale bundles set direction and fall back to English
+  ---
+  duration_ms: 1.794634
+  type: 'test'
+  ...
+# Subtest: connector write operations require approval
+ok 23 - connector write operations require approval
+  ---
+  duration_ms: 1.362129
+  type: 'test'
+  ...
+# Subtest: connector manifests reject duplicate and malformed operations
+ok 24 - connector manifests reject duplicate and malformed operations
+  ---
+  duration_ms: 0.489752
+  type: 'test'
+  ...
+# Subtest: Gemini client sends API key in header and parses model text
+ok 25 - Gemini client sends API key in header and parses model text
+  ---
+  duration_ms: 1.858856
+  type: 'test'
+  ...
+# Subtest: Gemini client maps authentication and rate-limit errors
+ok 26 - Gemini client maps authentication and rate-limit errors
+  ---
+  duration_ms: 1.119239
+  type: 'test'
+  ...
+# Subtest: Gemini client rejects missing user message and unsafe model names
+ok 27 - Gemini client rejects missing user message and unsafe model names
+  ---
+  duration_ms: 0.382839
+  type: 'test'
+  ...
+# Subtest: Gemini client maps system messages to systemInstruction
+ok 28 - Gemini client maps system messages to systemInstruction
+  ---
+  duration_ms: 0.428919
+  type: 'test'
+  ...
+# Subtest: Gemini client lists available models without generation
+ok 29 - Gemini client lists available models without generation
+  ---
+  duration_ms: 2.185751
+  type: 'test'
+  ...
+# Subtest: GitHub connector uses fixed API origin and read-only repository route
+ok 30 - GitHub connector uses fixed API origin and read-only repository route
+  ---
+  duration_ms: 1.978135
+  type: 'test'
+  ...
+# Subtest: Instagram connector pins requests to Meta host and keeps token out of URL
+ok 31 - Instagram connector pins requests to Meta host and keeps token out of URL
+  ---
+  duration_ms: 2.462029
+  type: 'test'
+  ...
+# Subtest: Instagram publish requires HTTPS and valid bounded caption
+ok 32 - Instagram publish requires HTTPS and valid bounded caption
+  ---
+  duration_ms: 1.212114
+  type: 'test'
+  ...
+# Subtest: Instagram connector maps invalid tokens and permissions
+ok 33 - Instagram connector maps invalid tokens and permissions
+  ---
+  duration_ms: 1.159707
+  type: 'test'
+  ...
+# Subtest: MCP connector rejects insecure and private server destinations
+ok 34 - MCP connector rejects insecure and private server destinations
+  ---
+  duration_ms: 11.596562
+  type: 'test'
+  ...
+# Subtest: MCP connector initializes a session and lists tools
+ok 35 - MCP connector initializes a session and lists tools
+  ---
+  duration_ms: 1.471939
+  type: 'test'
+  ...
+# Subtest: MCP tool calls validate input before execution
+ok 36 - MCP tool calls validate input before execution
+  ---
+  duration_ms: 2.238626
+  type: 'test'
+  ...
+# Subtest: MT5 bridge accepts loopback only
+ok 37 - MT5 bridge accepts loopback only
+  ---
+  duration_ms: 1.712336
+  type: 'test'
+  ...
+# Subtest: indicators calculate from OHLC bars
+ok 38 - indicators calculate from OHLC bars
+  ---
+  duration_ms: 0.961601
+  type: 'test'
+  ...
+# Subtest: indicators reject insufficient bars
+ok 39 - indicators reject insufficient bars
+  ---
+  duration_ms: 0.233898
+  type: 'test'
+  ...
+# Subtest: Notion connector pins API host and sends token in authorization header
+ok 40 - Notion connector pins API host and sends token in authorization header
+  ---
+  duration_ms: 1.511341
+  type: 'test'
+  ...
+# Subtest: Ollama client only allows loopback URLs
+ok 41 - Ollama client only allows loopback URLs
+  ---
+  duration_ms: 1.638686
+  type: 'test'
+  ...
+# Subtest: Ollama list and chat use API endpoints
+ok 42 - Ollama list and chat use API endpoints
+  ---
+  duration_ms: 1.098906
+  type: 'test'
+  ...
+# Subtest: OmniRoute client discovers models with the supplied endpoint key
+ok 43 - OmniRoute client discovers models with the supplied endpoint key
+  ---
+  duration_ms: 3.579291
+  type: 'test'
+  ...
+# Subtest: OmniRoute client sends agent messages to the selected model
+ok 44 - OmniRoute client sends agent messages to the selected model
+  ---
+  duration_ms: 0.809534
+  type: 'test'
+  ...
+# Subtest: OmniRoute client rejects invalid keys and non-local endpoints
+ok 45 - OmniRoute client rejects invalid keys and non-local endpoints
+  ---
+  duration_ms: 0.600703
+  type: 'test'
+  ...
+# Subtest: OpenCode free provider has built-in default catalog and no API key requirement
+ok 46 - OpenCode free provider has built-in default catalog and no API key requirement
+  ---
+  duration_ms: 1.209726
+  type: 'test'
+  ...
+# Subtest: free provider calls official endpoint without Authorization header
+ok 47 - free provider calls official endpoint without Authorization header
+  ---
+  duration_ms: 0.785698
+  type: 'test'
+  ...
+# Subtest: free provider rejects invalid model identifiers
+ok 48 - free provider rejects invalid model identifiers
+  ---
+  duration_ms: 0.744491
+  type: 'test'
+  ...
+# Subtest: council agents hand work to one another and persist every stage
+ok 49 - council agents hand work to one another and persist every stage
+  ---
+  duration_ms: 60.870663
+  type: 'test'
+  ...
+# Subtest: paused council run resumes at the failed stage with a different model
+ok 50 - paused council run resumes at the failed stage with a different model
+  ---
+  duration_ms: 51.515754
+  type: 'test'
+  ...
+# Subtest: provider selection persists across every council stage and resume
+ok 51 - provider selection persists across every council stage and resume
+  ---
+  duration_ms: 43.828702
+  type: 'test'
+  ...
+# Subtest: council rejects blank tasks and missing models
+ok 52 - council rejects blank tasks and missing models
+  ---
+  duration_ms: 4.047988
+  type: 'test'
+  ...
+# Subtest: provider registry registers, lists and removes providers
+ok 53 - provider registry registers, lists and removes providers
+  ---
+  duration_ms: 3.535138
+  type: 'test'
+  ...
+# Subtest: provider validates configuration and rejects credential-bearing URLs
+ok 54 - provider validates configuration and rejects credential-bearing URLs
+  ---
+  duration_ms: 2.109739
+  type: 'test'
+  ...
+# Subtest: OpenAI-compatible provider discovers models and sends chat with env-only secret
+ok 55 - OpenAI-compatible provider discovers models and sends chat with env-only secret
+  ---
+  duration_ms: 121.378172
+  type: 'test'
+  ...
+# Subtest: provider never returns the secret in an error and fails closed without a key
+ok 56 - provider never returns the secret in an error and fails closed without a key
+  ---
+  duration_ms: 1.107834
+  type: 'test'
+  ...
+# Subtest: run lifecycle reaches completed and emits trace events
+ok 57 - run lifecycle reaches completed and emits trace events
+  ---
+  duration_ms: 4.951767
+  type: 'test'
+  ...
+# Subtest: review rejection fails the run
+ok 58 - review rejection fails the run
+  ---
+  duration_ms: 1.076671
+  type: 'test'
+  ...
+# Subtest: invalid transitions and duplicate execution are rejected
+ok 59 - invalid transitions and duplicate execution are rejected
+  ---
+  duration_ms: 0.621003
+  type: 'test'
+  ...
+# Subtest: planning failure records failed state
+ok 60 - planning failure records failed state
+  ---
+  duration_ms: 0.396516
+  type: 'test'
+  ...
+# Subtest: optional event store persists run lifecycle events
+ok 61 - optional event store persists run lifecycle events
+  ---
+  duration_ms: 25.556427
+  type: 'test'
+  ...
+# Subtest: encrypted vault persists secrets without plaintext on disk
+ok 62 - encrypted vault persists secrets without plaintext on disk
+  ---
+  duration_ms: 13.283322
+  type: 'test'
+  ...
+# Subtest: skill registry validates, registers and lists prompt-only skills
+ok 63 - skill registry validates, registers and lists prompt-only skills
+  ---
+  duration_ms: 3.345007
+  type: 'test'
+  ...
+# Subtest: skill registry rejects malformed manifests and oversized instructions
+ok 64 - skill registry rejects malformed manifests and oversized instructions
+  ---
+  duration_ms: 0.453969
+  type: 'test'
+  ...
+# Subtest: workspace filesystem reads and lists only within its root
+ok 65 - workspace filesystem reads and lists only within its root
+  ---
+  duration_ms: 15.028979
+  type: 'test'
+  ...
+# Subtest: workspace writes require host approval and reject path traversal
+ok 66 - workspace writes require host approval and reject path traversal
+  ---
+  duration_ms: 5.143079
+  type: 'test'
+  ...
+# Subtest: workspace store persists runs, events and project memory with secret redaction
+ok 67 - workspace store persists runs, events and project memory with secret redaction
+  ---
+  duration_ms: 18.165024
+  type: 'test'
+  ...
+# Subtest: workspace store marks active runs as paused after an app restart
+ok 68 - workspace store marks active runs as paused after an app restart
+  ---
+  duration_ms: 13.240343
+  type: 'test'
+  ...
+# Subtest: workspace store creates and lists independent named projects
+ok 69 - workspace store creates and lists independent named projects
+  ---
+  duration_ms: 9.633377
+  type: 'test'
+  ...
+# Subtest: runs, events and memory stay isolated between projects
+ok 70 - runs, events and memory stay isolated between projects
+  ---
+  duration_ms: 10.910401
+  type: 'test'
+  ...
+1..70
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 761.283627
+EXIT_CODE: 0
+
+===== npm-check =====
+COMMAND: npm run check
+
+> council-room-desktop@0.1.0 check
+> node --check desktop/main.cjs && node --check desktop/preload.cjs && node --check desktop/companion-server.cjs && node --check runtime/agent-characters.cjs && node --check desktop/secret-vault.cjs && node --check app.js && npm test
+
+
+> council-room-desktop@0.1.0 test
+> node --test runtime/tests/*.test.cjs
+
+TAP version 13
+# Subtest: character catalog has eight distinct selectable shapes
+ok 1 - character catalog has eight distinct selectable shapes
+  ---
+  duration_ms: 1.229443
+  type: 'test'
+  ...
+# Subtest: character preferences reject unknown agents and character IDs
+ok 2 - character preferences reject unknown agents and character IDs
+  ---
+  duration_ms: 1.667322
+  type: 'test'
+  ...
+# Subtest: character preferences accept only registered agent roles
+ok 3 - character preferences accept only registered agent roles
+  ---
+  duration_ms: 0.238928
+  type: 'test'
+  ...
+# Subtest: task pool respects concurrency and preserves input order
+ok 4 - task pool respects concurrency and preserves input order
+  ---
+  duration_ms: 16.525748
+  type: 'test'
+  ...
+# Subtest: task pool validates limits and stops scheduling after a failure
+ok 5 - task pool validates limits and stops scheduling after a failure
+  ---
+  duration_ms: 1.032272
+  type: 'test'
+  ...
+# Subtest: artifact filenames strip path and invalid characters
+ok 6 - artifact filenames strip path and invalid characters
+  ---
+  duration_ms: 1.250801
+  type: 'test'
+  ...
+# Subtest: Browser Worker accepts HTTPS or localhost and rejects unsafe URL
+ok 7 - Browser Worker accepts HTTPS or localhost and rejects unsafe URL
+  ---
+  duration_ms: 1.68114
+  type: 'test'
+  ...
+# Subtest: Worker connection health/capability endpoints are fetched with bearer token
+ok 8 - Worker connection health/capability endpoints are fetched with bearer token
+  ---
+  duration_ms: 0.880336
+  type: 'test'
+  ...
+# Subtest: Cloudflare API Token uses Bearer auth and verifies the token
+ok 9 - Cloudflare API Token uses Bearer auth and verifies the token
+  ---
+  duration_ms: 3.748407
+  type: 'test'
+  ...
+# Subtest: Cloudflare Global API Key uses email and legacy key headers
+ok 10 - Cloudflare Global API Key uses email and legacy key headers
+  ---
+  duration_ms: 0.616514
+  type: 'test'
+  ...
+# Subtest: Cloudflare connector lists DNS records and encodes filters
+ok 11 - Cloudflare connector lists DNS records and encodes filters
+  ---
+  duration_ms: 1.702728
+  type: 'test'
+  ...
+# Subtest: Cloudflare input validation rejects unsafe IDs and unsupported DNS record types
+ok 12 - Cloudflare input validation rejects unsafe IDs and unsupported DNS record types
+  ---
+  duration_ms: 0.876242
+  type: 'test'
+  ...
+# Subtest: Cloudflare DNS writes expose approval details without credential values
+ok 13 - Cloudflare DNS writes expose approval details without credential values
+  ---
+  duration_ms: 1.955382
+  type: 'test'
+  ...
+# Subtest: Cloudflare DNS mutations stay blocked until human approval
+ok 14 - Cloudflare DNS mutations stay blocked until human approval
+  ---
+  duration_ms: 1.733645
+  type: 'test'
+  ...
+# Subtest: companion server only accepts private and loopback addresses
+ok 15 - companion server only accepts private and loopback addresses
+  ---
+  duration_ms: 2.55885
+  type: 'test'
+  ...
+# Subtest: mobile pairing issues token and protects project/task APIs
+ok 16 - mobile pairing issues token and protects project/task APIs
+  ---
+  duration_ms: 141.342113
+  type: 'test'
+  ...
+# Subtest: desktop companion server loads the shared character module
+ok 17 - desktop companion server loads the shared character module
+  ---
+  duration_ms: 0.620149
+  type: 'test'
+  ...
+# Subtest: connector host validates and executes read operations
+ok 18 - connector host validates and executes read operations
+  ---
+  duration_ms: 7.347596
+  type: 'test'
+  ...
+# Subtest: connector host requires a one-time human approval for publish actions
+ok 19 - connector host requires a one-time human approval for publish actions
+  ---
+  duration_ms: 1.85509
+  type: 'test'
+  ...
+# Subtest: connector host rejects unregistered and expired approvals
+ok 20 - connector host rejects unregistered and expired approvals
+  ---
+  duration_ms: 0.619476
+  type: 'test'
+  ...
+# Subtest: Electron entry page uses relative local assets and packages runtime modules
+ok 21 - Electron entry page uses relative local assets and packages runtime modules
+  ---
+  duration_ms: 2.131129
+  type: 'test'
+  ...
+# Subtest: locale bundles set direction and fall back to English
+ok 22 - locale bundles set direction and fall back to English
+  ---
+  duration_ms: 1.629964
+  type: 'test'
+  ...
+# Subtest: connector write operations require approval
+ok 23 - connector write operations require approval
+  ---
+  duration_ms: 1.439693
+  type: 'test'
+  ...
+# Subtest: connector manifests reject duplicate and malformed operations
+ok 24 - connector manifests reject duplicate and malformed operations
+  ---
+  duration_ms: 0.461354
+  type: 'test'
+  ...
+# Subtest: Gemini client sends API key in header and parses model text
+ok 25 - Gemini client sends API key in header and parses model text
+  ---
+  duration_ms: 2.039215
+  type: 'test'
+  ...
+# Subtest: Gemini client maps authentication and rate-limit errors
+ok 26 - Gemini client maps authentication and rate-limit errors
+  ---
+  duration_ms: 1.247199
+  type: 'test'
+  ...
+# Subtest: Gemini client rejects missing user message and unsafe model names
+ok 27 - Gemini client rejects missing user message and unsafe model names
+  ---
+  duration_ms: 0.388033
+  type: 'test'
+  ...
+# Subtest: Gemini client maps system messages to systemInstruction
+ok 28 - Gemini client maps system messages to systemInstruction
+  ---
+  duration_ms: 0.475418
+  type: 'test'
+  ...
+# Subtest: Gemini client lists available models without generation
+ok 29 - Gemini client lists available models without generation
+  ---
+  duration_ms: 2.367562
+  type: 'test'
+  ...
+# Subtest: GitHub connector uses fixed API origin and read-only repository route
+ok 30 - GitHub connector uses fixed API origin and read-only repository route
+  ---
+  duration_ms: 2.015099
+  type: 'test'
+  ...
+# Subtest: Instagram connector pins requests to Meta host and keeps token out of URL
+ok 31 - Instagram connector pins requests to Meta host and keeps token out of URL
+  ---
+  duration_ms: 2.021114
+  type: 'test'
+  ...
+# Subtest: Instagram publish requires HTTPS and valid bounded caption
+ok 32 - Instagram publish requires HTTPS and valid bounded caption
+  ---
+  duration_ms: 1.023271
+  type: 'test'
+  ...
+# Subtest: Instagram connector maps invalid tokens and permissions
+ok 33 - Instagram connector maps invalid tokens and permissions
+  ---
+  duration_ms: 1.056724
+  type: 'test'
+  ...
+# Subtest: MCP connector rejects insecure and private server destinations
+ok 34 - MCP connector rejects insecure and private server destinations
+  ---
+  duration_ms: 10.351143
+  type: 'test'
+  ...
+# Subtest: MCP connector initializes a session and lists tools
+ok 35 - MCP connector initializes a session and lists tools
+  ---
+  duration_ms: 1.43797
+  type: 'test'
+  ...
+# Subtest: MCP tool calls validate input before execution
+ok 36 - MCP tool calls validate input before execution
+  ---
+  duration_ms: 2.201653
+  type: 'test'
+  ...
+# Subtest: MT5 bridge accepts loopback only
+ok 37 - MT5 bridge accepts loopback only
+  ---
+  duration_ms: 1.803807
+  type: 'test'
+  ...
+# Subtest: indicators calculate from OHLC bars
+ok 38 - indicators calculate from OHLC bars
+  ---
+  duration_ms: 0.8555
+  type: 'test'
+  ...
+# Subtest: indicators reject insufficient bars
+ok 39 - indicators reject insufficient bars
+  ---
+  duration_ms: 0.272995
+  type: 'test'
+  ...
+# Subtest: Notion connector pins API host and sends token in authorization header
+ok 40 - Notion connector pins API host and sends token in authorization header
+  ---
+  duration_ms: 1.59679
+  type: 'test'
+  ...
+# Subtest: Ollama client only allows loopback URLs
+ok 41 - Ollama client only allows loopback URLs
+  ---
+  duration_ms: 1.870408
+  type: 'test'
+  ...
+# Subtest: Ollama list and chat use API endpoints
+ok 42 - Ollama list and chat use API endpoints
+  ---
+  duration_ms: 1.055665
+  type: 'test'
+  ...
+# Subtest: OmniRoute client discovers models with the supplied endpoint key
+ok 43 - OmniRoute client discovers models with the supplied endpoint key
+  ---
+  duration_ms: 3.734081
+  type: 'test'
+  ...
+# Subtest: OmniRoute client sends agent messages to the selected model
+ok 44 - OmniRoute client sends agent messages to the selected model
+  ---
+  duration_ms: 0.907151
+  type: 'test'
+  ...
+# Subtest: OmniRoute client rejects invalid keys and non-local endpoints
+ok 45 - OmniRoute client rejects invalid keys and non-local endpoints
+  ---
+  duration_ms: 0.672368
+  type: 'test'
+  ...
+# Subtest: OpenCode free provider has built-in default catalog and no API key requirement
+ok 46 - OpenCode free provider has built-in default catalog and no API key requirement
+  ---
+  duration_ms: 1.436657
+  type: 'test'
+  ...
+# Subtest: free provider calls official endpoint without Authorization header
+ok 47 - free provider calls official endpoint without Authorization header
+  ---
+  duration_ms: 0.852118
+  type: 'test'
+  ...
+# Subtest: free provider rejects invalid model identifiers
+ok 48 - free provider rejects invalid model identifiers
+  ---
+  duration_ms: 0.825985
+  type: 'test'
+  ...
+# Subtest: council agents hand work to one another and persist every stage
+ok 49 - council agents hand work to one another and persist every stage
+  ---
+  duration_ms: 84.519651
+  type: 'test'
+  ...
+# Subtest: paused council run resumes at the failed stage with a different model
+ok 50 - paused council run resumes at the failed stage with a different model
+  ---
+  duration_ms: 47.673357
+  type: 'test'
+  ...
+# Subtest: provider selection persists across every council stage and resume
+ok 51 - provider selection persists across every council stage and resume
+  ---
+  duration_ms: 49.342311
+  type: 'test'
+  ...
+# Subtest: council rejects blank tasks and missing models
+ok 52 - council rejects blank tasks and missing models
+  ---
+  duration_ms: 3.440959
+  type: 'test'
+  ...
+# Subtest: provider registry registers, lists and removes providers
+ok 53 - provider registry registers, lists and removes providers
+  ---
+  duration_ms: 3.402608
+  type: 'test'
+  ...
+# Subtest: provider validates configuration and rejects credential-bearing URLs
+ok 54 - provider validates configuration and rejects credential-bearing URLs
+  ---
+  duration_ms: 1.911763
+  type: 'test'
+  ...
+# Subtest: OpenAI-compatible provider discovers models and sends chat with env-only secret
+ok 55 - OpenAI-compatible provider discovers models and sends chat with env-only secret
+  ---
+  duration_ms: 107.373391
+  type: 'test'
+  ...
+# Subtest: provider never returns the secret in an error and fails closed without a key
+ok 56 - provider never returns the secret in an error and fails closed without a key
+  ---
+  duration_ms: 2.986481
+  type: 'test'
+  ...
+# Subtest: run lifecycle reaches completed and emits trace events
+ok 57 - run lifecycle reaches completed and emits trace events
+  ---
+  duration_ms: 4.789394
+  type: 'test'
+  ...
+# Subtest: review rejection fails the run
+ok 58 - review rejection fails the run
+  ---
+  duration_ms: 1.065873
+  type: 'test'
+  ...
+# Subtest: invalid transitions and duplicate execution are rejected
+ok 59 - invalid transitions and duplicate execution are rejected
+  ---
+  duration_ms: 0.732741
+  type: 'test'
+  ...
+# Subtest: planning failure records failed state
+ok 60 - planning failure records failed state
+  ---
+  duration_ms: 0.383675
+  type: 'test'
+  ...
+# Subtest: optional event store persists run lifecycle events
+ok 61 - optional event store persists run lifecycle events
+  ---
+  duration_ms: 19.662187
+  type: 'test'
+  ...
+# Subtest: encrypted vault persists secrets without plaintext on disk
+ok 62 - encrypted vault persists secrets without plaintext on disk
+  ---
+  duration_ms: 24.296781
+  type: 'test'
+  ...
+# Subtest: skill registry validates, registers and lists prompt-only skills
+ok 63 - skill registry validates, registers and lists prompt-only skills
+  ---
+  duration_ms: 3.264424
+  type: 'test'
+  ...
+# Subtest: skill registry rejects malformed manifests and oversized instructions
+ok 64 - skill registry rejects malformed manifests and oversized instructions
+  ---
+  duration_ms: 0.474335
+  type: 'test'
+  ...
+# Subtest: workspace filesystem reads and lists only within its root
+ok 65 - workspace filesystem reads and lists only within its root
+  ---
+  duration_ms: 15.78293
+  type: 'test'
+  ...
+# Subtest: workspace writes require host approval and reject path traversal
+ok 66 - workspace writes require host approval and reject path traversal
+  ---
+  duration_ms: 5.269874
+  type: 'test'
+  ...
+# Subtest: workspace store persists runs, events and project memory with secret redaction
+ok 67 - workspace store persists runs, events and project memory with secret redaction
+  ---
+  duration_ms: 19.316509
+  type: 'test'
+  ...
+# Subtest: workspace store marks active runs as paused after an app restart
+ok 68 - workspace store marks active runs as paused after an app restart
+  ---
+  duration_ms: 7.639077
+  type: 'test'
+  ...
+# Subtest: workspace store creates and lists independent named projects
+ok 69 - workspace store creates and lists independent named projects
+  ---
+  duration_ms: 5.697743
+  type: 'test'
+  ...
+# Subtest: runs, events and memory stay isolated between projects
+ok 70 - runs, events and memory stay isolated between projects
+  ---
+  duration_ms: 13.507611
+  type: 'test'
+  ...
+1..70
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 776.935389
+EXIT_CODE: 0
