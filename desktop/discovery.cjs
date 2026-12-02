@@ -12,7 +12,11 @@ const AGENTS = [
   ['goose', 'Goose', 'goose'],
   ['cline', 'Cline CLI', 'cline'],
   ['qwen-code', 'Qwen Code', 'qwen'],
-  ['kimi', 'Kimi CLI', 'kimi']
+  ['kimi', 'Kimi CLI', 'kimi'],
+  ['copilot', 'GitHub Copilot CLI', 'copilot'],
+  ['amp', 'Amp CLI', 'amp'],
+  ['openhands', 'OpenHands CLI', 'openhands'],
+  ['continue', 'Continue CLI', 'cn']
 ];
 const TOOLS = [
   ['git', 'Git', 'git'], ['node', 'Node.js', 'node'],
@@ -89,7 +93,7 @@ async function scanLocalProviders() {
     return {
       id: provider.id,
       name: provider.name,
-      status: result.ok ? 'connected' : 'offline',
+      status: result.ok ? 'connected' : [401, 403].includes(result.status) ? 'auth_required' : 'offline',
       endpoint: provider.url,
       models: result.ok ? modelNames(result.data) : [],
       httpStatus: result.status || null
