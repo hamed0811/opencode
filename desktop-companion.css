@@ -15,3 +15,5 @@
 .discovery-section .companion-result{margin-top:6px}
 .companion-result small{display:block;overflow-wrap:anywhere;line-height:1.65;margin-top:3px}
 @media(max-width:600px){.companion-modal-card{max-height:92vh}.companion-results{grid-template-columns:1fr;max-height:60vh}}
+
+.companion-result.requires_auth{border-color:#80602b;background:#211b10}.companion-result.requires_auth strong:before{content:'!';color:#f3bd5b;margin-left:5px}
