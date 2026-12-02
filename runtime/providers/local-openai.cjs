@@ -1,6 +1,7 @@
 'use strict';
 
 const LOCAL_MODEL_ENDPOINTS = Object.freeze([
+  { id: 'ollama', name: 'Ollama', port: 11434, type: 'ollama' },
   { id: 'lm-studio', name: 'LM Studio', port: 1234 },
   { id: 'vllm', name: 'vLLM', port: 8000 },
   { id: 'llama-local', name: 'llama.cpp / LocalAI', port: 8080 },
@@ -56,6 +57,15 @@ async function scanLocalModelProviders(options = {}) {
   const fetchImpl = options.fetch || globalThis.fetch;
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch_not_available');
   const results = await Promise.all(LOCAL_MODEL_ENDPOINTS.map(async candidate => {
+    if (candidate.type === 'ollama') {
+      const baseUrl = 'http://127.0.0.1:' + candidate.port;
+      const payload = await fetchJson(fetchImpl, baseUrl + '/api/tags', options.timeoutMs || 900);
+      const models = Array.isArray(payload?.models) ? payload.models.map(item => ({
+        id: String(item.name || ''), name: String(item.name || '')
+      })).filter(item => item.id) : [];
+      if (!models.length) return null;
+      return { id: candidate.id, name: candidate.name, type: 'ollama', baseUrl, port: candidate.port, status: 'connected', models, modelsCount: models.length };
+    }
     const baseUrl = 'http://127.0.0.1:' + candidate.port + '/v1';
     const payload = await fetchJson(fetchImpl, baseUrl + '/models', options.timeoutMs || 900);
     if (!payload) return null;
