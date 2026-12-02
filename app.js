@@ -1274,7 +1274,7 @@ function setupWorkspaceTabs() {
     catalog.className = 'mcp-connector-catalog settings-card';
     catalog.innerHTML =
       '<div class="mcp-catalog-head"><div><strong>برنامه‌های بیشتر</strong><p>اتصال از طریق MCP Server سرویس شما انجام می‌شود. این صفحه OAuth مستقیم ندارد.</p></div><span id="mcpCatalogCount">۰ سرویس</span></div>' +
-      '<div class="mcp-catalog-controls"><input id="mcpCatalogSearch" type="search" placeholder="جست‌وجوی برنامه…" autocomplete="off"><div class="mcp-catalog-filters" role="group" aria-label="فیلتر برنامه‌ها"><button type="button" data-mcp-filter="all" class="active">همه</button><button type="button" data-mcp-filter="connected">متصل</button><button type="button" data-mcp-filter="available">متصل نیست</button></div></div>' +
+      '<div class="mcp-catalog-controls"><input id="mcpCatalogSearch" type="search" placeholder="جست‌وجوی برنامه…" autocomplete="off"><select id="mcpCatalogCategory" aria-label="دسته برنامه"><option value="all">همه دسته‌ها</option><option value="email">ایمیل</option><option value="calendar">تقویم</option><option value="files">فایل و فضای ابری</option><option value="communication">ارتباطات</option><option value="projects">مدیریت پروژه</option><option value="crm">CRM</option><option value="creative">طراحی و محتوا</option><option value="development">توسعه</option></select><div class="mcp-catalog-filters" role="group" aria-label="وضعیت اتصال"><button type="button" data-mcp-filter="all" class="active">همه</button><button type="button" data-mcp-filter="connected">متصل</button><button type="button" data-mcp-filter="available">متصل نیست</button></div></div>' +
       '<div class="mcp-catalog-grid" id="mcpCatalogGrid"><div class="mcp-catalog-empty">در حال بارگذاری فهرست برنامه‌ها…</div></div>' +
       '<div class="mcp-connect-panel" id="mcpConnectPanel" hidden><div class="mcp-connect-head"><strong id="mcpConnectTitle">اتصال برنامه</strong><button type="button" id="mcpConnectClose" aria-label="بستن">×</button></div><p>نشانی MCP Server باید HTTPS عمومی باشد. اتصال به آدرس‌های محلی یا شبکه خصوصی مسدود است.</p><label for="mcpConnectUrl">نشانی MCP Server</label><input id="mcpConnectUrl" type="url" placeholder="https://your-mcp-server.example/mcp" dir="ltr" autocomplete="off"><label for="mcpConnectToken">Bearer Token (اختیاری)</label><input id="mcpConnectToken" type="password" autocomplete="new-password" dir="ltr"><div class="mcp-connect-actions"><button type="button" id="mcpConnectSubmit">اعتبارسنجی و اتصال</button><button type="button" id="mcpConnectCancel" class="omni-secondary">انصراف</button></div><small id="mcpConnectStatus" role="status"></small></div>';
     const catalogHost = document.createElement('div');
@@ -1290,7 +1290,9 @@ function setupWorkspaceTabs() {
       const visible = catalogItems.filter(item => {
         const connected = connectorStates.get('mcp-' + item.id)?.connected || connectorStates.get(item.id)?.connected || false;
         const matchesFilter = activeFilter === 'all' || (activeFilter === 'connected' ? connected : !connected);
-        return matchesFilter && (item.name.toLocaleLowerCase().includes(query) || item.description.toLocaleLowerCase().includes(query));
+        const category = document.getElementById('mcpCatalogCategory').value;
+        const matchesCategory = category === 'all' || item.category === category;
+        return matchesFilter && matchesCategory && (item.name.toLocaleLowerCase().includes(query) || item.description.toLocaleLowerCase().includes(query));
       });
       const grid = document.getElementById('mcpCatalogGrid');
       grid.innerHTML = '';
@@ -1310,8 +1312,21 @@ function setupWorkspaceTabs() {
         status.textContent = connected ? 'متصل' : 'متصل نیست';
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = connected ? 'مدیریت اتصال' : 'اتصال';
-        button.addEventListener('click', () => {
+        button.textContent = connected ? 'قطع اتصال' : 'اتصال';
+        button.addEventListener('click', async () => {
+          if (connected) {
+            if (!window.confirm('اتصال ' + item.name + ' قطع شود؟')) return;
+            button.disabled = true;
+            try {
+              const result = await window.councilCompanion.disconnectService(connectorId);
+              if (!result?.ok) throw new Error(result?.error || 'connector_disconnect_failed');
+              showToast(item.name + ' قطع شد.');
+              await loadCatalog();
+              await refreshConnectors();
+            } catch (error) { showToast('قطع اتصال ناموفق بود: ' + (error.message || 'unknown')); }
+            finally { button.disabled = false; }
+            return;
+          }
           document.getElementById('mcpConnectPanel').hidden = false;
           document.getElementById('mcpConnectTitle').textContent = 'اتصال ' + item.name;
           document.getElementById('mcpConnectStatus').textContent = '';
@@ -1335,6 +1350,7 @@ function setupWorkspaceTabs() {
       renderCatalog();
     };
     document.getElementById('mcpCatalogSearch').addEventListener('input', renderCatalog);
+    document.getElementById('mcpCatalogCategory').addEventListener('change', renderCatalog);
     catalog.querySelectorAll('[data-mcp-filter]').forEach(button => button.addEventListener('click', () => {
       activeFilter = button.dataset.mcpFilter;
       catalog.querySelectorAll('[data-mcp-filter]').forEach(item => item.classList.toggle('active', item === button));
