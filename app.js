@@ -2141,6 +2141,25 @@ function setupWorkspaceTabs() {
   refreshActivityRunHistory().catch(()=>{});refreshConnectorApprovalAudit().catch(()=>{});
 }
 document.getElementById('directChatComposer').addEventListener('submit', sendDirectChatMessage);
+document.getElementById('newChatSession')?.addEventListener('click', () => createChatSession(selectedChatAgentId));
+document.querySelectorAll('[data-chat-template]').forEach(button => {
+  button.addEventListener('click', () => {
+    const input = document.getElementById('directChatPrompt');
+    input.value = button.dataset.chatTemplate || '';
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+});
+const chatModeSelect = document.getElementById('chatMode');
+try {
+  const savedMode = localStorage.getItem('tom-chat-mode');
+  if (['agent', 'ask', 'plan', 'debug'].includes(savedMode)) chatModeSelect.value = savedMode;
+} catch {}
+chatModeSelect.addEventListener('change', () => {
+  try { localStorage.setItem('tom-chat-mode', chatModeSelect.value); } catch {}
+  const labels = { agent: 'Agent · ابزارهای Tom', ask: 'Ask · فقط پاسخ', plan: 'Plan · فقط برنامه', debug: 'Debug · عیب‌یابی' };
+  document.getElementById('directChatStatus').textContent = 'حالت فعال: ' + labels[chatModeSelect.value];
+});
 document.getElementById('directChatPrompt').addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.shiftKey) return;
   let settings = {};
@@ -2188,6 +2207,7 @@ document.getElementById('agentList').addEventListener('click',event=>{
   selectChatAgent(button.dataset.agent);
 });
 setupWorkspaceTabs();
+setupCommandPalette();
 setupLocalAiDiscovery();
 renderDirectChat();
 loadDirectChatModels();
