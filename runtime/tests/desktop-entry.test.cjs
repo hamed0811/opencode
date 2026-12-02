@@ -16,3 +16,13 @@ test('Electron entry page uses relative local assets and packages runtime module
   assert.ok(pkg.build.files.includes('runtime/**/*'));
   assert.ok(pkg.build.files.includes('desktop/**/*'));
 });
+
+test('desktop source keeps a close-to-tray mode and explicit exit path', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', 'desktop', 'main.cjs'), 'utf8');
+  assert.match(source, /event\.preventDefault\(\);\s*mainWindow\.hide\(\)/);
+  assert.match(source, /خروج کامل از Tom/);
+  assert.match(source, /workspaceCouncil\.pause/);
+  assert.match(source, /workspaceCouncil\.cancel/);
+});

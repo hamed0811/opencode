@@ -28,7 +28,7 @@ let tray;
 let connectorHost;
 let secretVault;
 let workspaceStore;
-let activeProjectRun = false;
+let activeProjectRun = false;\nlet activeCouncilRunId = null;\nlet workspaceCouncil = null;\nlet isQuitting = false;
 let mt5BridgeConfig = null;
 let mobileCompanion = null;
 let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
@@ -91,27 +91,36 @@ async function listOmniRouteModels() {
 }
 
 function createWorkspaceCouncil() {
-  return createCouncilOrchestrator({
+  if (workspaceCouncil) return workspaceCouncil;
+  workspaceCouncil = createCouncilOrchestrator({
     projectId: 'default',
     store: workspaceStore,
     onEvent: event => {
+      if (event.type === 'run_created') activeCouncilRunId = event.runId;
+      if (['run_completed', 'run_paused', 'run_cancelled'].includes(event.type) && activeCouncilRunId === event.runId) {
+        if (event.type !== 'run_paused') activeCouncilRunId = null;
+      }
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
     },
     chat: async (messages, context) => {
       const provider = String(context.provider || 'opencode-free').toLowerCase();
-      if (provider === 'opencode-free') { const client = createOpenCodeFreeClient(); return client.chat(messages, { model: context.model || OPENCODE_FREE_MODEL, maxTokens: 4096, temperature: 0.25 }); }
+      if (provider === 'opencode-free') {
+        const client = createOpenCodeFreeClient();
+        return client.chat(messages, { model: context.model || OPENCODE_FREE_MODEL, maxTokens: 4096, temperature: 0.25, signal: context.signal });
+      }
       if (provider === 'ollama') {
         const credentials = await getOllamaConfig();
         const model = String(context.model || credentials.model || '').trim();
         if (!model) throw new Error('ollama_model_required');
-        return createOllamaClient({ ...credentials, model }).chat(messages, { model });
+        return createOllamaClient({ ...credentials, model }).chat(messages, { model, signal: context.signal });
       }
       if (provider !== 'omniroute') throw new Error('council_provider_unsupported');
       const credentials = await getOmniRouteCredentials();
       const client = createOmniRouteClient({ ...credentials, model: context.model });
-      return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25 });
+      return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25, signal: context.signal });
     }
   });
+  return workspaceCouncil;
 }
 
 async function runCouncilTask(payload = {}) {
@@ -131,8 +140,14 @@ async function runCouncilTask(payload = {}) {
     } else {
       model = model || OMNIROUTE_MODEL;
     }
-    return await createWorkspaceCouncil().run(payload.task, { model, provider, projectId: payload.projectId || 'default' });
-  } finally { activeProjectRun = false; }
+    return await createWorkspaceCouncil().run(payload.task, {
+      model, provider, projectId: payload.projectId || 'default',
+      agents: Array.isArray(payload.agents) ? payload.agents : []
+    });
+  } finally {
+    activeProjectRun = false;
+    activeCouncilRunId = null;
+  }
 }
 
 async function resumeCouncilTask(payload = {}) {
@@ -155,8 +170,20 @@ async function resumeCouncilTask(payload = {}) {
     } else {
       model = model || OMNIROUTE_MODEL;
     }
+    activeCouncilRunId = String(payload.runId);
     return await createWorkspaceCouncil().resume(payload.runId, { model, provider, projectId });
-  } finally { activeProjectRun = false; }
+  } finally {
+    activeProjectRun = false;
+    activeCouncilRunId = null;
+  }
+}
+
+function controlCouncilRun(action, payload = {}) {
+  const runId = String(payload.runId || activeCouncilRunId || '');
+  if (!runId || !workspaceCouncil) throw new Error('council_run_not_active');
+  const accepted = action === 'pause' ? workspaceCouncil.pause(runId) : workspaceCouncil.cancel(runId);
+  if (!accepted) throw new Error('council_run_not_active');
+  return { accepted: true, runId, action };
 }
 
 
@@ -283,10 +310,10 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1500,
     height: 980,
-    minWidth: 1080,
-    minHeight: 700,
+    minWidth: 960,
+    minHeight: 680,
     backgroundColor: '#080f1b',
-    title: 'Council Room',
+    title: 'Tom',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -295,6 +322,12 @@ function createWindow() {
     }
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
+  mainWindow.on('close', event => {
+    if (!isQuitting) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -368,6 +401,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('gemini:chat', async (_event, payload) => { try { return { ok: true, result: await geminiChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'gemini_request_failed' }; } });
   ipcMain.handle('council:run', async (_event, payload) => { try { return { ok: true, result: await runCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_run_failed' }; } });
   ipcMain.handle('council:resume', async (_event, payload) => { try { return { ok: true, result: await resumeCouncilTask(payload) }; } catch (error) { return { ok: false, error: error.message || 'council_resume_failed' }; } });
+  ipcMain.handle('council:pause', async (_event, payload = {}) => {
+    try { return { ok: true, result: controlCouncilRun('pause', payload) }; }
+    catch (error) { return { ok: false, error: error.message || 'council_pause_failed' }; }
+  });
+  ipcMain.handle('council:cancel', async (_event, payload = {}) => {
+    try { return { ok: true, result: controlCouncilRun('cancel', payload) }; }
+    catch (error) { return { ok: false, error: error.message || 'council_cancel_failed' }; }
+  });
   ipcMain.handle('opencode-free:models', async () => { try { return { ok: true, result: { models: await createOpenCodeFreeClient().listModels(), defaultModel: OPENCODE_FREE_MODEL } }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_models_failed' }; } });
   ipcMain.handle('opencode-free:status', async () => { try { const result = await createOpenCodeFreeClient().healthCheck(); return { ok: true, result }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_status_failed' }; } });
   ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
@@ -379,6 +420,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('workspace:get-run', async (_event, payload = {}) => { try { return { ok: true, run: await workspaceStore.getRun(String(payload.projectId || 'default'), String(payload.runId || '')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_run_failed' }; } });
   ipcMain.handle('workspace:get-events', async (_event, payload = {}) => { try { return { ok: true, events: await workspaceStore.listEvents(String(payload.projectId || 'default'), { runId: String(payload.runId || ''), limit: 500 }) }; } catch (error) { return { ok: false, error: error.message || 'workspace_events_failed' }; } });
   ipcMain.handle('workspace:get-memory', async (_event, projectId = 'default') => { try { return { ok: true, memory: await workspaceStore.getMemory(String(projectId || 'default')) }; } catch (error) { return { ok: false, error: error.message || 'workspace_memory_failed' }; } });
+  ipcMain.handle('workspace:save-memory', async (_event, payload = {}) => {
+    try { return { ok: true, result: await workspaceStore.saveMemory(String(payload.projectId || 'default'), String(payload.memory || '')) }; }
+    catch (error) { return { ok: false, error: error.message || 'workspace_memory_save_failed' }; }
+  });
+  ipcMain.handle('connectors:audit', async (_event, limit = 100) => {
+    try { return { ok: true, entries: await connectorHost.listAudit(limit) }; }
+    catch (error) { return { ok: false, error: error.message || 'connector_audit_failed' }; }
+  });
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
@@ -434,13 +483,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('companion:open-path', (_event, target) => shell.openPath(target));
   createWindow();
   tray = new Tray(path.join(__dirname, 'tray-icon.png'));
-  tray.setToolTip('Council Room — Windows Companion');
+  tray.setToolTip('Tom — دستیار هوشمند');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'باز کردن Council Room', click: () => { if (!mainWindow) createWindow(); else mainWindow.show(); } },
-    { label: 'شناسایی ایجنت‌های ویندوز', click: () => mainWindow?.webContents.send('companion:scan-requested') },
+    { label: 'باز کردن Tom', click: () => { if (!mainWindow) createWindow(); else { mainWindow.show(); mainWindow.focus(); } } },
+    { label: 'شناسایی ابزارهای ویندوز', click: () => { if (!mainWindow) createWindow(); mainWindow?.show(); mainWindow?.webContents.send('companion:scan-requested'); } },
     { type: 'separator' },
-    { label: 'خروج', click: () => app.quit() }
+    { label: 'خروج کامل از Tom', click: () => { isQuitting = true; app.quit(); } }
   ]));
+  tray.on('double-click', () => { if (!mainWindow) createWindow(); else { mainWindow.show(); mainWindow.focus(); } });
   app.on('activate', () => { if (!mainWindow) createWindow(); else mainWindow.show(); });
 });
 
