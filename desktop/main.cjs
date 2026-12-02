@@ -214,23 +214,7 @@ function createWorkspaceCouncil() {
       }
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('council:event', event);
     },
-    chat: async (messages, context) => {
-      const provider = String(context.provider || 'opencode-free').toLowerCase();
-      if (provider === 'opencode-free') {
-        const client = createOpenCodeFreeClient();
-        return client.chat(messages, { model: context.model || OPENCODE_FREE_MODEL, maxTokens: 4096, temperature: 0.25, signal: context.signal });
-      }
-      if (provider === 'ollama') {
-        const credentials = await getOllamaConfig();
-        const model = String(context.model || credentials.model || '').trim();
-        if (!model) throw new Error('ollama_model_required');
-        return createOllamaClient({ ...credentials, model }).chat(messages, { model, signal: context.signal });
-      }
-      if (provider !== 'omniroute') throw new Error('council_provider_unsupported');
-      const credentials = await getOmniRouteCredentials();
-      const client = createOmniRouteClient({ ...credentials, model: context.model });
-      return client.chat(messages, { model: context.model, maxTokens: 4096, temperature: 0.25, signal: context.signal });
-    }
+    chat: async (messages, context) => chatWithProvider(context.provider, context.model, messages, context.signal)
   });
   return workspaceCouncil;
 }
@@ -239,16 +223,16 @@ async function runCouncilTask(payload = {}) {
   if (activeProjectRun) throw new Error('project_run_already_active');
   activeProjectRun = true;
   try {
-    const provider = String(payload.provider || 'opencode-free').trim().toLowerCase();
-    if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    const provider = normalizeChatProvider(payload.provider);
+    if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
     let model = String(payload.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-free') {
-      model = model || OPENCODE_FREE_MODEL;
+    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
+      // Use the model configured in the selected local agent or provider.
     } else {
       model = model || OMNIROUTE_MODEL;
     }
@@ -269,16 +253,16 @@ async function resumeCouncilTask(payload = {}) {
     const projectId = payload.projectId || 'default';
     const prior = await workspaceStore.getRun(projectId, String(payload.runId || ''));
     if (!prior) throw new Error('run_not_found');
-    const provider = String(payload.provider || prior.provider || 'opencode-free').trim().toLowerCase();
-    if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('council_provider_unsupported');
+    const provider = normalizeChatProvider(payload.provider || prior.provider);
+    if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
     let model = String(payload.model || prior.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-free') {
-      model = model || OPENCODE_FREE_MODEL;
+    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
+      // Use the model configured in the selected local agent or provider.
     } else {
       model = model || OMNIROUTE_MODEL;
     }
