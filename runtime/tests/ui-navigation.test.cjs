@@ -80,3 +80,9 @@ test('personal instructions and local chat preferences are wired', () => {
   assert.match(appSource, /settingRequireCtrlEnter/);
   assert.match(appSource, /settingSaveHistory/);
 });
+
+test('Grok-style recent chat list follows the selected agent conversation', () => {
+  assert.match(appSource, /recentChatsPanel/);
+  assert.match(appSource, /function renderRecentChats\(\)/);
+  assert.match(appSource, /selectedChatAgentId = row\.agent\.id/);
+});
