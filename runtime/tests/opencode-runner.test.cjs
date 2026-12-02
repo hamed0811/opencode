@@ -2,8 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 const {
   AGENT_COMMANDS,
+  ensureOpenCodeAgentConfig,
   formatConversation,
   parseModelList,
   parseAuthProviders,
@@ -45,4 +49,21 @@ test('unknown CLI agents are not launched', async () => {
     runDetectedAgent('unknown-agent', [{ role: 'user', content: 'hello' }]),
     /agent_adapter_not_available/
   );
+});
+
+
+test('Tom OpenCode workspace denies every built-in tool and preserves other config', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tom-opencode-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const configPath = path.join(directory, 'opencode.json');
+  await fs.writeFile(configPath, JSON.stringify({ model: 'openai/test-model', agents: { reviewer: { mode: 'subagent' } } }));
+  const workspace = await ensureOpenCodeAgentConfig(directory);
+  const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  assert.equal(workspace, directory);
+  assert.equal(config.model, 'openai/test-model');
+  assert.equal(config.agents.reviewer.mode, 'subagent');
+  assert.deepEqual(config.agents['tom-bridge'].permissions, [
+    { action: '*', resource: '*', effect: 'deny' }
+  ]);
+  assert.equal(config.agents['tom-bridge'].hidden, true);
 });
