@@ -113,6 +113,7 @@ async function ensureOpenCodeAgentConfig(directory) {
     'permission:',
     '  "*": deny',
     '---',
+    '# Managed by Tom. Do not edit this agent file manually.',
     'You are the text-only model bridge for Tom.',
     'Do not use, request, or call any built-in tool.',
     'Return plain text.',
@@ -124,6 +125,9 @@ async function ensureOpenCodeAgentConfig(directory) {
   let existing = '';
   try { existing = await fs.readFile(agentFile, 'utf8'); } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+  }
+  if (existing && !existing.includes('# Managed by Tom. Do not edit this agent file manually.')) {
+    throw new Error('tom_opencode_agent_file_conflict');
   }
   if (existing !== definition) {
     const temporaryPath = agentFile + '.' + process.pid + '.tmp';
