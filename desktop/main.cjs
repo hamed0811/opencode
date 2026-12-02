@@ -85,7 +85,7 @@ async function chatWithProvider(providerValue, model, messages, signal) {
     if (!localAiAgents.length) await refreshLocalAiCache();
     const detected = localAiAgents.find(item => item.id === id && item.status === 'available');
     if (!detected || !detected.chatSupported) throw new Error('agent_cli_not_available:' + id);
-    return runDetectedAgent(id, messages, { cwd, model: model || undefined, command: detected.command, signal });
+    return runDetectedAgent(id, messages, { cwd, model: model || undefined, command: detected.details?.command, signal });
   }
   if (provider === 'ollama') {
     const credentials = await getOllamaConfig();
