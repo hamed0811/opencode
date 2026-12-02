@@ -15,7 +15,7 @@ const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 const { PRIMARY_AGENT_TOOL_GUIDE, createPrimaryAgentTools, runPrimaryAssistantTurn } = require('../runtime/primary-agent-tools.cjs');
 const { createWindowsControl } = require('./windows-control.cjs');
-const { getMcpService, getMcpConnectorId, createMcpConnectorManifest } = require('../runtime/connectors/mcp-catalog.cjs');
+const { services: MCP_CATALOG, getMcpService, getMcpConnectorId, createMcpConnectorManifest } = require('../runtime/connectors/mcp-catalog.cjs');
 const { randomUUID } = require('node:crypto');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
@@ -537,6 +537,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('agent-characters:set', async (_event, payload = {}) => { try { return { ok: true, profile: await saveAgentCharacters(payload.characters || {}) }; } catch (error) { return { ok: false, error: error.message || 'agent_character_save_failed' }; } });
 
   ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
+  ipcMain.handle('connectors:catalog', async () => ({ ok: true, catalog: MCP_CATALOG }));
   ipcMain.handle('connectors:mcp-add', async (_event, payload = {}) => {
     try { return { ok: true, result: await addMcpCatalogConnector(payload) }; }
     catch (error) { return { ok: false, error: error.message || 'mcp_connector_add_failed' }; }
