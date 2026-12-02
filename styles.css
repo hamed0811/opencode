@@ -1090,3 +1090,29 @@ html[data-theme=light] .command-palette-head strong{color:#203a4b}
   .command-palette{border-radius:14px}
 }
 body.reduce-motion .local-ai-card,body.reduce-motion .command-palette-item,body.reduce-motion .app-navigation button{transition:none}
+
+
+/* Automatic workflow skills */
+.auto-skill-panel{margin:14px 0;border-radius:15px}
+.auto-skill-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.auto-skill-head strong{font-size:14px;color:var(--text)}
+.auto-skill-head p{max-width:720px;margin:5px 0;color:var(--muted);font-size:10px;line-height:1.9}
+.auto-skill-count{flex:none;padding:5px 9px;border:1px solid rgba(89,194,174,.23);border-radius:999px;background:rgba(29,108,89,.14);color:#94dfc7;font-size:9px}
+.auto-skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:13px}
+.auto-skill-card{min-width:0;padding:12px;border:1px solid rgba(120,164,187,.16);border-radius:11px;background:linear-gradient(145deg,rgba(16,37,55,.82),rgba(8,22,37,.86))}
+.auto-skill-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.auto-skill-card-head strong{font-size:10px;color:#dcebf0}
+.auto-skill-card-head span{padding:3px 7px;border:1px solid rgba(81,190,160,.22);border-radius:999px;color:#8bd7bc;font-size:8px}
+.auto-skill-card p{min-height:32px;margin:8px 0;color:#8ea7b8;font-size:9px;line-height:1.8}
+.auto-skill-tags{display:flex;gap:5px;flex-wrap:wrap}
+.auto-skill-tags span{padding:3px 6px;border:1px solid rgba(116,160,185,.14);border-radius:5px;color:#7d9aab;font-size:8px;direction:ltr}
+.chat-skill-trace,.mission-skill-trace{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.chat-skill-trace span,.mission-skill-trace span{
+  padding:3px 7px;border:1px solid rgba(96,195,172,.22);border-radius:999px;
+  background:rgba(25,105,82,.15);color:#9bdfc8;font-size:8px
+}
+html[data-theme=light] .auto-skill-card{background:#f7fafb;border-color:#d9e6e9}
+html[data-theme=light] .auto-skill-card-head strong{color:#244458}
+html[data-theme=light] .auto-skill-card p{color:#607d8d}
+html[data-theme=light] .chat-skill-trace span,html[data-theme=light] .mission-skill-trace span{background:#ebf8f3;color:#1c8069}
+@media(max-width:600px){.auto-skill-head{align-items:flex-start;flex-direction:column}.auto-skill-grid{grid-template-columns:1fr}}
