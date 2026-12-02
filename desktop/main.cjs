@@ -596,6 +596,18 @@ app.whenReady().then(async () => {
     try { return { ok: true, result: await refreshLocalAiCache() }; }
     catch (error) { return { ok: false, error: error.message || 'local_ai_discovery_failed' }; }
   });
+  ipcMain.handle('local-ai:test-opencode', async () => {
+    try {
+      const client = createOpenCodeLocalClient({ cwd: await getAgentWorkspace() });
+      const result = await client.chat([
+        { role: 'system', content: 'این یک آزمون اتصال است. فقط عبارت TOM_READY را برگردان.' },
+        { role: 'user', content: 'برای آزمون اتصال فقط بنویس TOM_READY.' }
+      ], { timeout: 90000 });
+      return { ok: true, result: { provider: 'opencode-local', model: result.model, text: String(result.text || '').slice(0, 120) } };
+    } catch (error) {
+      return { ok: false, error: error.message || 'opencode_connection_test_failed' };
+    }
+  });
   ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, resumeTask: resumeCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
   ipcMain.handle('mobile-companion:stop', async () => { try { await mobileCompanion?.stop(); mobileCompanion = null; return { ok: true }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_stop_failed' }; } });
   ipcMain.handle('agent-characters:list', async () => ({ ok: true, characters: CHARACTERS, profile: agentCharacterProfile }));
