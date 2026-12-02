@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, Tray, shell, safeStorage, dialog } = 
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
-const { runOpenCodePrompt, createOpenCodeLocalClient, runDetectedAgent, AGENT_COMMANDS } = require('./opencode-runner.cjs');
+const { runOpenCodePrompt, createOpenCodeLocalClient, runDetectedAgent, AGENT_COMMANDS, ensureOpenCodeAgentConfig } = require('./opencode-runner.cjs');
 const { createOpenAICompatibleProvider } = require('../runtime/providers/openai-compatible.cjs');
 const { createGeminiClient, DEFAULT_MODEL: GEMINI_MODEL_DEFAULT } = require('../runtime/providers/gemini-rest.cjs');
 const { createConnectorHost } = require('../runtime/connectors/connector-host.cjs');
@@ -51,8 +51,7 @@ function normalizeChatProvider(value) {
 
 async function getAgentWorkspace() {
   const workspace = path.join(app.getPath('userData'), 'agent-workspace');
-  await fs.mkdir(workspace, { recursive: true });
-  return workspace;
+  return ensureOpenCodeAgentConfig(workspace);
 }
 
 async function refreshLocalAiCache() {
