@@ -613,6 +613,14 @@ app.whenReady().then(async () => {
   await registerSavedMcpConnectors();
 
   ipcMain.handle('companion:detect', detectLocalTools);
+  ipcMain.handle('skills:list', async () => {
+    try {
+      const skills = ensureSkills().map(({ id, name, description, capabilities }) => ({ id, name, description, capabilities }));
+      return { ok: true, skills };
+    } catch (error) {
+      return { ok: false, error: error.message || 'skills_list_failed' };
+    }
+  });
   ipcMain.handle('local-ai:discover', async () => {
     try { return { ok: true, result: await refreshLocalAiCache() }; }
     catch (error) { return { ok: false, error: error.message || 'local_ai_discovery_failed' }; }
