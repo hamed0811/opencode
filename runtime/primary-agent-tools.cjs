@@ -18,6 +18,8 @@ const PRIMARY_AGENT_TOOL_GUIDE = [
   'open_url: open an HTTP or HTTPS URL after confirmation. Arguments: {"url":"https://example.com"}.',
   'delegate_task: ask the built-in specialist team to work on a task. Arguments: {"task":"...","agentIds":["agent-id"]}. The core architect, builder and critic stages always run. Add only agent IDs from the available user-created agents below. Use this only when the user asks you to delegate or involve other agents.',
   'get_agent_status: inspect the current and recent team run status.',
+  'list_connected_apps: list connected apps and their available operation IDs.',
+  'use_connector: call one operation of a connected app. Arguments: {"connectorId":"github","operationId":"list_repositories","input":{}}. Write, send, publish and delete operations are placed in the approval queue. Never claim they ran until approved and completed.',
   'pause_agents: pause the active team run. Arguments: {"runId":"optional-run-id"}.',
   'cancel_agents: cancel the active team run after a confirmation dialog. Arguments: {"runId":"optional-run-id"}.',
   'Never execute shell commands, PowerShell, scripts, registry changes, deletion, or arbitrary executable paths.',
@@ -102,6 +104,30 @@ function createPrimaryAgentTools(options = {}) {
           totalStages: Array.isArray(result?.stages) ? result.stages.length : null,
           final: String(result?.final || '').slice(0, 5000)
         };
+      }
+
+      case 'list_connected_apps':
+        if (!options.connectors || typeof options.connectors.list !== 'function') throw new Error('connectors_unavailable');
+        return (await options.connectors.list()).map(item => ({
+          id: item.id,
+          name: item.name,
+          connected: Boolean(item.connected),
+          operations: item.operations.map(operation => ({ id: operation.id, name: operation.name, risk: operation.risk }))
+        }));
+
+      case 'use_connector': {
+        if (!options.connectors || typeof options.connectors.execute !== 'function') throw new Error('connectors_unavailable');
+        const connectorId = String(args.connectorId || '').trim();
+        const operationId = String(args.operationId || '').trim();
+        if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(connectorId) ||
+            !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(operationId)) {
+          throw new Error('connector_operation_invalid');
+        }
+        const input = args.input && typeof args.input === 'object' && !Array.isArray(args.input) ? args.input : {};
+        const result = await options.connectors.execute(connectorId, operationId, input);
+        return result?.requiresApproval
+          ? { requiresApproval: true, requestId: result.requestId, connectorId, operationId, risk: result.risk }
+          : result;
       }
 
       case 'get_agent_status':
