@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, Tray, shell } = require('electron');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { runOpenCodePrompt } = require('./opencode-runner.cjs');
+const { discoverLocalEnvironment } = require('./discovery.cjs');
 
 let mainWindow;
 let tray;
@@ -80,7 +81,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  ipcMain.handle('companion:detect', detectLocalTools);
+  ipcMain.handle('companion:detect', discoverLocalEnvironment);
   ipcMain.handle('opencode:run-prompt', async (_event, payload = {}) => {
     try {
       return { ok: true, result: await runOpenCodePrompt(payload.prompt, { model: payload.model, cwd: payload.cwd }) };
