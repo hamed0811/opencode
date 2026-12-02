@@ -102,7 +102,7 @@ async function runOpenCodePrompt(prompt, options = {}) {
 
 async function ensureOpenCodeAgentConfig(directory) {
   const workspace = path.resolve(String(directory || process.cwd()));
-  const agentDirectory = path.join(workspace, '.opencode', 'agent');
+  const agentDirectory = path.join(workspace, '.opencode', 'agents');
   const agentFile = path.join(agentDirectory, 'tom-bridge.md');
   await fs.mkdir(agentDirectory, { recursive: true });
   const definition = [
@@ -110,8 +110,10 @@ async function ensureOpenCodeAgentConfig(directory) {
     'description: Tom text-only bridge. Built-in tools are disabled.',
     'mode: primary',
     'hidden: true',
-    'permission:',
-    '  "*": deny',
+    'permissions:',
+    '  - action: "*"',
+    '    resource: "*"',
+    '    effect: deny',
     '---',
     '# Managed by Tom. Do not edit this agent file manually.',
     'You are the text-only model bridge for Tom.',
