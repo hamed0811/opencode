@@ -1667,7 +1667,8 @@ function setupCommandPalette() {
   let returnFocus = null;
   const commands = [
     { id: 'chat', title: 'رفتن به چت', detail: 'گفتگوی مستقیم با Tom', group: 'ناوبری', keywords: 'chat گفتگو tom', run: () => document.querySelector('[data-tab="chat"]')?.click() },
-    { id: 'new-chat', title: 'گفتگوی جدید', detail: 'ساخت جلسه مستقل برای ایجنت انتخاب‌شده', group: 'چت', keywords: 'new chat جلسه', run: () => createChatSession(selectedChatAgentId) },
+    { id: 'new-chat', title: 'گفتگوی جدید', detail: 'ساخت جلسه مستقل برای ایجنت انتخاب‌شده', group: 'چت', keywords: 'new chat جلسه', run: () => { document.querySelector('[data-tab="chat"]')?.click(); createChatSession(selectedChatAgentId); } },
+    { id: 'new-mission', title: 'مأموریت جدید', detail: 'شروع یک کار چندمرحله‌ای با شورا', group: 'پروژه‌ها', keywords: 'new mission task council', run: () => { document.querySelector('[data-tab="projects"]')?.click(); document.getElementById('workspacePrompt')?.focus(); } },
     { id: 'agents', title: 'مدیریت ایجنت‌ها', detail: 'ساخت و انتخاب ایجنت تخصصی', group: 'ناوبری', keywords: 'agents team', run: () => document.querySelector('[data-tab="agents"]')?.click() },
     { id: 'projects', title: 'پروژه و مأموریت‌ها', detail: 'اجرای کار چندمرحله‌ای', group: 'ناوبری', keywords: 'projects mission task', run: () => { document.querySelector('[data-tab="projects"]')?.click(); document.getElementById('workspacePrompt')?.focus(); } },
     { id: 'activity', title: 'فعالیت و تأییدها', detail: 'رویدادها و عملیات منتظر تأیید', group: 'ناوبری', keywords: 'activity approvals', run: () => document.querySelector('[data-tab="activity"]')?.click() },
@@ -1690,7 +1691,23 @@ function setupCommandPalette() {
   };
   const render = () => {
     const query = search.value.trim().toLocaleLowerCase();
-    visibleCommands = commands.filter(command => {
+    const recentCommands = directChatSessions
+      .filter(session => session.messages.length)
+      .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))
+      .slice(0, 10)
+      .map(session => {
+        const agent = agents.find(item => item.id === session.agentId);
+        const preview = session.messages[session.messages.length - 1]?.content || '';
+        return {
+          id: 'session-' + session.id,
+          title: session.title || 'گفتگوی قبلی',
+          detail: (agent?.name || 'ایجنت') + ' · ' + String(preview).replace(/\\s+/g, ' ').slice(0, 54),
+          group: 'گفتگوهای اخیر',
+          keywords: (agent?.name || '') + ' ' + preview,
+          run: () => { activateChatSession(session.id); document.querySelector('[data-tab="chat"]')?.click(); }
+        };
+      });
+    visibleCommands = [...commands, ...recentCommands].filter(command => {
       const haystack = (command.title + ' ' + command.detail + ' ' + command.group + ' ' + command.keywords).toLocaleLowerCase();
       return !query || haystack.includes(query);
     });
