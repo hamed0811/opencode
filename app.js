@@ -636,6 +636,7 @@ function restoreMissionDefaults(){
   let provider=localStorage.getItem('tom-default-task-provider'),model=localStorage.getItem('tom-default-task-model');
   if(provider==='opencode-free'){provider='opencode-local';model='';}
   if(provider==='opencode-local'&&model==='deepseek-v4.1-flash-free')model='';
+  if(provider==='opencode-local'&&localStorage.getItem('tom-default-task-model')==='deepseek-v4.1-flash-free')localStorage.setItem('tom-default-task-model','');
   if(provider&&[...document.getElementById('agentProvider').options].some(option=>option.value===provider))document.getElementById('agentProvider').value=provider;
   if(model&&[...omniModel.options].some(option=>option.value===model))omniModel.value=model;
  }catch{}
@@ -1115,9 +1116,12 @@ async function loadOpenCodeLocalModels() {
     omniModel.innerHTML = '';
     const configured = document.createElement('option'); configured.value = ''; configured.textContent = 'مدل پیش‌فرض OpenCode'; omniModel.append(configured);
     for (const model of models) { const option = document.createElement('option'); option.value = model.id; option.textContent = model.name || model.id; omniModel.append(option); }
-    omniModel.value = [...omniModel.options].some(x => x.value === current) ? current : '';
-    openCodeLocalReady = true;
-    hint.textContent = toPersianDigits(models.length) + ' مدل از تنظیمات OpenCode شناسایی شد. حساب‌ها داخل خود OpenCode مدیریت می‌شوند.';
+    const migratedModel = current === 'deepseek-v4.1-flash-free' ? '' : current;
+    omniModel.value = [...omniModel.options].some(x => x.value === migratedModel) ? migratedModel : '';
+    openCodeLocalReady = models.length > 0;
+    hint.textContent = models.length
+      ? toPersianDigits(models.length) + ' مدل از تنظیمات OpenCode شناسایی شد. حساب‌ها داخل خود OpenCode مدیریت می‌شوند.'
+      : 'OpenCode نصب است، اما مدلی برای پروژه فعلی پیدا نشد. در OpenCode وارد حساب شو و مدل را فعال کن.';
   } catch (error) {
     openCodeLocalReady = false;
     omniModel.innerHTML = '<option value="">مدل OpenCode در دسترس نیست</option>';
