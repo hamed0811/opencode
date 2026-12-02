@@ -139,13 +139,17 @@ The bridge binds to 127.0.0.1 and requires the token on every request. It expose
 
 The market room calculates EMA20, EMA50, RSI14, MACD and a last-bar range proxy from returned MT5 candles. The displayed agent roles are deterministic analysis modules, not autonomous LLM agents. News analysis, multi-agent LLM debate, backtesting and trade execution are not included. No live order execution is implemented.
 
-## Built-in OpenCode free models (default)
+## OpenCode CLI and automatic local AI discovery
 
-Council Room now selects the OpenCode free-model provider by default. It sends requests to the official OpenCode inference endpoint at `https://opencode.ai/inference/openai/v1` without an API key or user-supplied secret. The default model is `deepseek-v4.1-flash-free`. The built-in catalog also includes Big Pickle, Flint 40B Free, Hy4 Flash Free and Beam Free. The app attempts to refresh the model catalog from the service and uses a bundled fallback catalog if the model-list endpoint is unavailable.
+Tom uses the installed OpenCode CLI for its default model provider. It sends requests with `opencode run` and reads the model list and saved provider names from the user's OpenCode setup. It does not send requests directly to the public OpenCode free-inference HTTP endpoint. To connect an OpenCode provider, sign in from the OpenCode terminal with `opencode auth login`, then run `opencode models` to verify the available models.
 
-Free-model availability, quotas, model IDs and regional access are controlled by OpenCode and can change. A no-key client does not guarantee anonymous service access in every region or at every time. If the official endpoint rejects an unauthenticated request or limits access, the app shows the provider error; it does not silently switch to a paid model. OmniRoute and Ollama remain optional alternatives. The app does not bundle model weights or provider credentials.
+Tom runs this CLI in a dedicated folder under the Electron user-data directory. The folder contains a Tom-managed OpenCode agent named `tom-bridge`. That agent denies all built-in OpenCode tool permissions. Tom routes its own approved tools through the separate desktop runtime. This prevents the OpenCode CLI from bypassing Tom's approval controls.
 
-The default provider is used by Council runs, resumed runs and the MT5 AI market analysis. The model selector applies to the Council and market analysis. No API key is required for this default provider.
+The **Tools → Local tools** page scans loopback model services and installed agent CLIs. It checks Ollama, LM Studio, vLLM, llama.cpp/LocalAI, Jan, GPT4All, KoboldCpp, LiteLLM and Text Generation WebUI at their usual local ports. It also checks for OpenCode, Claude Code, Codex CLI, Gemini CLI and Cursor Agent in the Windows PATH. OpenCode, Claude, Codex, Gemini and Cursor have chat adapters. Other detected command-line tools are shown as detected-only until a safe adapter is available.
+
+Saved Gemini and OmniRoute credentials are detected by status only. Credentials are not shown in the scan results. Local OpenAI-compatible connections are limited to loopback addresses. The scanner does not connect to arbitrary LAN or public servers.
+
+Free model availability, account limits, provider authentication, regional access and rate limits still depend on the upstream provider. The CLI route avoids Tom's previous direct free-inference HTTP integration. It cannot remove a real rate limit applied to the user's OpenCode account or provider. OmniRoute, Gemini and Ollama remain optional alternatives. The app does not bundle model weights or provider credentials.
 
 ## Mobile companion and agent characters
 
