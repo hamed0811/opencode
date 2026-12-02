@@ -27,6 +27,10 @@ jobs:
         working-directory: mobile
         run: flutter create --platforms=android .
 
+      - name: Prepare Android network permissions
+        working-directory: mobile
+        run: python scripts/prepare_android_manifest.py
+
       - name: Install dependencies
         working-directory: mobile
         run: flutter pub get
