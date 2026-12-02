@@ -72,7 +72,16 @@ class _MobileHomeState extends State<MobileHome> with SingleTickerProviderStateM
   const Padding(padding:EdgeInsets.all(12),child:Text('ظاهر هر ایجنت را جداگانه انتخاب کنید.')),
   ...agents.entries.map((entry)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[CircleAvatar(radius:22,child:Text(glyph(profile[entry.key]),style:const TextStyle(fontSize:24))),const SizedBox(width:10),Text(entry.value,style:const TextStyle(fontWeight:FontWeight.bold))]),
-   const SizedBox(height:8),Wrap(spacing:6,runSpacing:6,children:cast.map((x)=>ChoiceChip(label:Text('${x['glyph']} ${x['name']}'),selected:profile[entry.key]==x['id'],onSelected:(_)=>changeCharacter(entry.key,x['id']!)).toList())
+   const SizedBox(height:8),
+   Wrap(
+    spacing:6,
+    runSpacing:6,
+    children:cast.map((x)=>ChoiceChip(
+     label:Text('${x['glyph']} ${x['name']}'),
+     selected:profile[entry.key]==x['id'],
+     onSelected:(_)=>changeCharacter(entry.key,x['id']!),
+    )).toList(),
+   )
   ])))),
  ]);
  @override Widget build(BuildContext context)=>Scaffold(
