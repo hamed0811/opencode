@@ -362,9 +362,8 @@ document.getElementById('geminiCouncilBtn').addEventListener('click', async () =
   addGeminiBubble('user', 'درخواست برای شورای ایجنت‌ها: ' + task);
   const progress = addGeminiBubble('model', 'سه ایجنت در حال بررسی موازی هستند…', true);
   try {
-    const response = await window.councilCompanion.runCouncilTask({
-      task, provider: 'opencode-free', model: document.getElementById('omniModel').value || 'deepseek-v4.1-flash-free'
-    });
+    const settings = selectedCouncilSettings();
+    const response = await window.councilCompanion.runCouncilTask({ task, ...settings });
     if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
     const result = response.result;
     progress.textContent = result.final;
@@ -586,6 +585,8 @@ let activeProjectId = 'default';
 let runClockActive = false;
 let omniConfigured = false;
 let ollamaConfigured = false;
+let openCodeLocalReady = false;
+let localAiDiscoveryState = null;
 let liveEvents = [];
 
 function readMissionAgentSelection(){try{const saved=JSON.parse(localStorage.getItem('tom-mission-agent-selection')||'null');return Array.isArray(saved)?saved.filter(id=>typeof id==='string'):null;}catch{return null;}}
@@ -625,25 +626,39 @@ async function controlMissionRun(action,button){
 function updateMissionProgress(stageIndex,totalStages){const percent=Math.min(100,Math.round(Math.max(0,Number(stageIndex)||0)/Math.max(1,Number(totalStages)||5)*100));const label=document.getElementById('missionProgressLabel'),bar=document.getElementById('missionProgressBar');if(label)label.textContent=toPersianDigits(percent)+'٪';if(bar)bar.style.width=percent+'%';}
 function selectedCouncilSettings(){
  const provider=document.getElementById('agentProvider').value,localModel=document.getElementById('ollamaModels')?.value||'';
- const model=provider==='ollama'?localModel:(omniModel.value||(provider==='opencode-free'?'deepseek-v4.1-flash-free':'auto'));
+ const model=provider==='ollama'?localModel:(omniModel.value||(provider==='omniroute'?'auto':''));
  try{localStorage.setItem('tom-default-task-provider',provider);localStorage.setItem('tom-default-task-model',model);}catch{}
  return{provider,model};
 }
-function restoreMissionDefaults(){try{const provider=localStorage.getItem('tom-default-task-provider'),model=localStorage.getItem('tom-default-task-model');if(['opencode-free','omniroute','ollama'].includes(provider))document.getElementById('agentProvider').value=provider;if(model&&[...omniModel.options].some(option=>option.value===model))omniModel.value=model;}catch{}}
+function restoreMissionDefaults(){
+ try{
+  let provider=localStorage.getItem('tom-default-task-provider'),model=localStorage.getItem('tom-default-task-model');
+  if(provider==='opencode-free')provider='opencode-local';
+  if(provider&&[...document.getElementById('agentProvider').options].some(option=>option.value===provider))document.getElementById('agentProvider').value=provider;
+  if(model&&[...omniModel.options].some(option=>option.value===model))omniModel.value=model;
+ }catch{}
+}
 function updateCouncilAvailability() {
-  const provider = document.getElementById('agentProvider')?.value || 'opencode-free';
+  const provider = document.getElementById('agentProvider')?.value || 'opencode-local';
+  const ready = provider === 'opencode-local' ? openCodeLocalReady :
+    provider === 'omniroute' ? omniConfigured :
+    provider === 'ollama' ? ollamaConfigured :
+    provider.startsWith('local:') ? Boolean(localAiDiscoveryState?.providers?.some(item => 'local:'+item.id===provider)) :
+    provider.startsWith('agent-cli:') ? Boolean(localAiDiscoveryState?.agents?.some(item => 'agent-cli:'+item.id===provider && item.chatSupported)) : false;
   const local = provider === 'ollama';
-  const ready = provider === 'opencode-free' || (provider === 'omniroute' ? omniConfigured : ollamaConfigured);
   document.getElementById('workspaceStart').disabled = !ready;
   omniModel.disabled = local || !ready;
-  document.getElementById('omniRefreshModels').disabled = local || !ready;
+  document.getElementById('omniRefreshModels').disabled = provider !== 'omniroute' || !omniConfigured;
   const localModels = document.getElementById('ollamaModels');
   if (localModels) localModels.disabled = !local || !ollamaConfigured;
 }
 function setOmniStatus(ready, text) {
   omniConfigured = Boolean(ready);
-  omniStatus.textContent = document.getElementById('agentProvider')?.value === 'opencode-free' ? 'بدون کلید' : (text || (ready ? 'متصل' : 'نیازمند کلید'));
-  omniStatus.classList.toggle('is-ready', omniConfigured);
+  const provider=document.getElementById('agentProvider')?.value||'opencode-local';
+  omniStatus.textContent = provider==='opencode-local' ? (openCodeLocalReady?'OpenCode آماده':'OpenCode پیدا نشد') :
+    provider.startsWith('agent-cli:') ? 'ایجنت محلی' :
+    provider.startsWith('local:') ? 'مدل محلی' : (text || (ready ? 'متصل' : 'نیازمند کلید'));
+  omniStatus.classList.toggle('is-ready', Boolean(ready || openCodeLocalReady));
   updateCouncilAvailability();
 }
 function renderLiveAgents() {
@@ -797,7 +812,8 @@ async function loadWorkspaceRun(runId) {
     workspaceResume.disabled = run.status === 'running';
   }
   const providerSelect = document.getElementById('agentProvider');
-  providerSelect.value = ['opencode-free','ollama','omniroute'].includes(run.provider) ? run.provider : 'opencode-free';
+  const savedProvider = run.provider === 'opencode-free' ? 'opencode-local' : run.provider;
+  providerSelect.value = [...providerSelect.options].some(option => option.value === savedProvider) ? savedProvider : 'opencode-local';
   if (run.provider === 'ollama') {
     if (ollamaConfigured) {
       await loadOllamaModels();
@@ -833,20 +849,24 @@ async function refreshOmniModels() {
     showToast('دریافت مدل‌ها ناموفق بود: ' + (error.message || 'unknown'));
   } finally { button.disabled = !omniConfigured; button.textContent = 'بارگذاری مدل‌ها'; }
 }
-async function loadOpenCodeFreeModels() {
+async function loadOpenCodeLocalModels() {
   const hint = document.getElementById('omniModelHint');
-  const current = localStorage.getItem('council-opencode-free-model') || 'deepseek-v4.1-flash-free';
+  const current = localStorage.getItem('tom-default-task-model') || '';
   try {
-    const response = await window.councilCompanion.listOpenCodeFreeModels();
-    if (!response?.ok) throw new Error(response?.error || 'opencode_free_models_failed');
+    const response = await window.councilCompanion.listOpenCodeLocalModels();
+    if (!response?.ok) throw new Error(response?.error || 'opencode_cli_not_found');
     const models = response.result.models || [];
     omniModel.innerHTML = '';
+    const configured = document.createElement('option'); configured.value = ''; configured.textContent = 'مدل پیش‌فرض OpenCode'; omniModel.append(configured);
     for (const model of models) { const option = document.createElement('option'); option.value = model.id; option.textContent = model.name || model.id; omniModel.append(option); }
-    omniModel.value = [...omniModel.options].some(x => x.value === current) ? current : (response.result.defaultModel || 'deepseek-v4.1-flash-free');
-    if (![...omniModel.options].some(x => x.value === omniModel.value)) { const option=document.createElement('option'); option.value='deepseek-v4.1-flash-free'; option.textContent='DeepSeek V4.1 Flash Free'; omniModel.append(option); omniModel.value=option.value; }
-    hint.textContent = toPersianDigits(models.length) + ' مدل رایگان در کاتالوگ؛ بدون API Key. فهرست ممکن است تغییر کند.';
-    localStorage.setItem('council-opencode-free-model', omniModel.value);
-  } catch (error) { hint.textContent = 'فهرست داخلی رایگان فعال است؛ اتصال سرویس هنگام اجرا بررسی می‌شود.'; }
+    omniModel.value = [...omniModel.options].some(x => x.value === current) ? current : '';
+    openCodeLocalReady = true;
+    hint.textContent = toPersianDigits(models.length) + ' مدل از تنظیمات OpenCode شناسایی شد. حساب‌ها داخل خود OpenCode مدیریت می‌شوند.';
+  } catch (error) {
+    openCodeLocalReady = false;
+    omniModel.innerHTML = '<option value="">مدل OpenCode در دسترس نیست</option>';
+    hint.textContent = 'OpenCode محلی آماده نیست: ' + (error.message || 'CLI not found');
+  }
   restoreMissionDefaults();
   updateCouncilAvailability();
 }
@@ -1516,7 +1536,7 @@ document.getElementById('directChatPrompt').addEventListener('keydown', event =>
     document.getElementById('directChatComposer').requestSubmit();
   }
 });
-try{const p=localStorage.getItem('tom-default-chat-provider');window.__tomPreferredChatModel=localStorage.getItem('tom-default-chat-model')||'';if(['opencode-free','omniroute','ollama'].includes(p))document.getElementById('chatProvider').value=p;}catch{}
+try{let p=localStorage.getItem('tom-default-chat-provider');window.__tomPreferredChatModel=localStorage.getItem('tom-default-chat-model')||'';if(p==='opencode-free')p='opencode-local';if(p&&[...document.getElementById('chatProvider').options].some(option=>option.value===p))document.getElementById('chatProvider').value=p;}catch{}
 document.getElementById('chatProvider').addEventListener('change', loadDirectChatModels);
 document.getElementById('chatProvider').addEventListener('change',value=>{try{localStorage.setItem('tom-default-chat-provider',value);}catch{}});
 document.getElementById('chatModel').addEventListener('change',value=>{window.__tomPreferredChatModel=value;try{localStorage.setItem('tom-default-chat-model',value);}catch{}});
@@ -1562,7 +1582,7 @@ loadAgentCharacterProfile();
 document.getElementById('characterPickerGrid')?.addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button)setAgentCharacter(selectedCharacterAgent,button.dataset.character);});
 window.councilCompanion?.onAgentCharactersUpdated?.(profile=>{agentCharacters={...agentCharacters,...profile};renderAgents();renderLiveAgents();renderCharacterPicker();});
 loadOmniStatus();
-loadOpenCodeFreeModels();
+loadOpenCodeLocalModels();
 refreshWorkspaceProjects().then(() => refreshWorkspaceRuns()).catch(error => showToast('بارگذاری پروژه‌ها ناموفق بود: ' + error.message));
 
 refreshConnectors();
@@ -1592,7 +1612,7 @@ async function restoreOllamaConnection(){
  }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
  finally{updateCouncilAvailability();}
 }
-document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniStatus').textContent=p==='opencode-free'?'بدون کلید':p==='ollama'?'محلی':'نیازمند کلید';updateCouncilAvailability();});
+document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniStatus').textContent=p==='opencode-local'?'OpenCode نصب‌شده':p==='ollama'?'Ollama محلی':p.startsWith('local:')?'Provider محلی':p.startsWith('agent-cli:')?'Agent محلی':'نیازمند کلید';updateCouncilAvailability();});
 ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
 ollamaConnectBtn.addEventListener('click',async()=>{
  ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
