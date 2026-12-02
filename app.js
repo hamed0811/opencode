@@ -936,7 +936,7 @@ function renderDirectChat() {
   const agent = selectedDirectAgent();
   if (!agent) return;
   document.getElementById('directChatTitle').innerHTML = agent.main ? 'Tom <span class="chat-main-badge">ایجنت اصلی</span>' : escapeHtml(agent.name);
-  document.getElementById('directChatSubtitle').textContent = agent.main ? 'گفت‌وگوی عادی؛ بدون ایجاد مأموریت یا اجرای خودکار پروژه.' : 'گفت‌وگوی مستقیم با ایجنت سفارشی شما.';
+  document.getElementById('directChatSubtitle').textContent = agent.main ? 'ایجنت اصلی؛ کنترل امن ویندوز و مدیریت ایجنت‌های تخصصی با اجازه شما.' : 'گفت‌وگوی مستقیم با ایجنت سفارشی شما؛ بدون دسترسی مستقیم به ویندوز.';
   const list = document.getElementById('directChatMessages');
   const history = directChatHistories[agent.id] || [];
   list.innerHTML = history.length ? history.map(item => '<article class="direct-chat-message '+(item.role==='user'?'from-user':'from-agent')+'"><strong>'+(item.role==='user'?'شما':escapeHtml(agent.name))+'</strong><p>'+escapeHtml(item.content).replace(/\r?\n/g,'<br>')+'</p></article>').join('') : '<div class="direct-chat-empty">گفت‌وگو را با یک پیام شروع کنید.</div>';
@@ -1001,12 +1001,15 @@ async function sendDirectChatMessage(event) {
     const response = await window.councilCompanion.sendAssistantMessage({
       provider: document.getElementById('chatProvider').value,
       model: document.getElementById('chatModel').value,
-      agent: { name: agent.name, role: agent.role },
+      agent: { id: agent.id, name: agent.name, role: agent.role, primary: Boolean(agent.main) },
+      availableAgents: agents.filter(item => item.custom).map(({ id, name, role }) => ({ id, name, role })),
       messages: history.slice(-40).map(item => ({ role: item.role, content: item.content }))
     });
     if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
     history.push({ role: 'assistant', content: response.result?.text || 'پاسخ خالی بود.' });
-    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value);
+    const toolCalls = Array.isArray(response.result?.toolCalls) ? response.result.toolCalls : [];
+    const toolSummary = toolCalls.length ? ' · ابزارها: ' + [...new Set(toolCalls.map(item => item.name))].join('، ') : '';
+    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value) + toolSummary;
   } catch (error) {
     const message = error.message || 'unknown_error';
     history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + message });
