@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   platform: process.platform,
   detectLocalTools: () => ipcRenderer.invoke('companion:detect'),
   discoverLocalAI: () => ipcRenderer.invoke('local-ai:discover'),
+  listAutoSkills: () => ipcRenderer.invoke('skills:list'),
   testOpenCodeConnection: () => ipcRenderer.invoke('local-ai:test-opencode'),
   startMobileCompanion: () => ipcRenderer.invoke('mobile-companion:start'),
   stopMobileCompanion: () => ipcRenderer.invoke('mobile-companion:stop'),
