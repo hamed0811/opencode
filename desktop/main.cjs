@@ -15,6 +15,7 @@ const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
 const { PRIMARY_AGENT_TOOL_GUIDE, createPrimaryAgentTools, runPrimaryAssistantTurn } = require('../runtime/primary-agent-tools.cjs');
 const { createWindowsControl } = require('./windows-control.cjs');
+const { getMcpService, getMcpConnectorId, createMcpConnectorManifest } = require('../runtime/connectors/mcp-catalog.cjs');
 const { randomUUID } = require('node:crypto');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
@@ -95,6 +96,44 @@ async function listOmniRouteModels() {
   const credentials = await getOmniRouteCredentials();
   const client = createOmniRouteClient(credentials);
   return { models: await client.listModels(), baseUrl: credentials.baseUrl || OMNIROUTE_BASE_URL };
+}
+
+const MCP_CATALOG_KEY = 'mcp:catalog';
+
+async function registerSavedMcpConnectors() {
+  const saved = await secretVault.get(MCP_CATALOG_KEY);
+  if (!Array.isArray(saved)) return;
+  const existing = new Set((await connectorHost.list()).map(item => item.id));
+  for (const serviceId of [...new Set(saved.map(String))]) {
+    if (!getMcpService(serviceId)) continue;
+    const id = getMcpConnectorId(serviceId);
+    if (existing.has(id)) continue;
+    connectorHost.register(createMcpConnectorManifest(serviceId), mcpConnector.createMcpHttpConnector());
+    existing.add(id);
+  }
+}
+
+async function addMcpCatalogConnector(payload = {}) {
+  const service = getMcpService(payload.service);
+  if (!service) throw new Error('mcp_catalog_service_not_found');
+  const implementation = mcpConnector.createMcpHttpConnector();
+  const credentials = await implementation.validateCredentials({
+    serverUrl: payload.serverUrl,
+    token: payload.token
+  });
+  const id = getMcpConnectorId(service.id);
+  const known = new Set((await connectorHost.list()).map(item => item.id));
+  if (!known.has(id)) {
+    connectorHost.register(createMcpConnectorManifest(service.id), implementation);
+  }
+  await connectorHost.connect(id, credentials);
+  const saved = await secretVault.get(MCP_CATALOG_KEY);
+  const serviceIds = Array.isArray(saved) ? saved.map(String) : [];
+  if (!serviceIds.includes(service.id)) {
+    serviceIds.push(service.id);
+    await secretVault.set(MCP_CATALOG_KEY, serviceIds);
+  }
+  return { id, name: service.name, connected: true };
 }
 
 function createWorkspaceCouncil() {
@@ -286,6 +325,7 @@ function getPrimaryWindowsControl() {
 function createPrimaryAssistantToolRuntime(provider, model, availableAgents) {
   return createPrimaryAgentTools({
     windows: getPrimaryWindowsControl(),
+    connectors: connectorHost,
     availableAgents,
     delegateTask: ({ task, agents }) => runCouncilTask({ task, provider, model, agents }),
     getAgentStatus: async () => {
@@ -346,6 +386,12 @@ async function directAssistantChat(payload = {}) {
     isPrimary ? PRIMARY_AGENT_TOOL_GUIDE : 'You are a custom specialist chat. You do not have Windows tools or authority to control other agents.'
   ];
   if (isPrimary) {
+    const connectedApps = connectorHost
+      ? (await connectorHost.list()).filter(item => item.connected)
+      : [];
+    systemContent.push('Connected apps and their tool IDs: ' + (connectedApps.length
+      ? connectedApps.map(item => item.id + ' | ' + item.name + ' | ' + item.operations.map(operation => operation.id + ':' + operation.risk).join(', ')).join('\n')
+      : 'No apps are connected yet. Use list_connected_apps to check.'));
     systemContent.push('Available user-created agents: ' + (availableAgents.length
       ? availableAgents.map(item => item.id + ' | ' + item.name + ' | ' + item.role).join('\n')
       : 'No user-created agents are available. The built-in architect, builder and critic remain available.'));
@@ -479,6 +525,7 @@ app.whenReady().then(async () => {
   connectorHost.register(githubConnector.manifest, githubConnector.createGitHubConnector());
   connectorHost.register(cloudflareConnector.manifest, cloudflareConnector.createCloudflareConnector());
   connectorHost.register(mcpConnector.manifest, mcpConnector.createMcpHttpConnector());
+  await registerSavedMcpConnectors();
 
   ipcMain.handle('companion:detect', detectLocalTools);
   ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, resumeTask: resumeCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
@@ -487,6 +534,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('agent-characters:set', async (_event, payload = {}) => { try { return { ok: true, profile: await saveAgentCharacters(payload.characters || {}) }; } catch (error) { return { ok: false, error: error.message || 'agent_character_save_failed' }; } });
 
   ipcMain.handle('connectors:list', async () => ({ ok: true, connectors: await connectorHost.list() }));
+  ipcMain.handle('connectors:mcp-add', async (_event, payload = {}) => {
+    try { return { ok: true, result: await addMcpCatalogConnector(payload) }; }
+    catch (error) { return { ok: false, error: error.message || 'mcp_connector_add_failed' }; }
+  });
   ipcMain.handle('connectors:connect', async (_event, payload = {}) => {
     try { return { ok: true, result: await connectorHost.connect(payload.id, payload.credentials || {}) }; }
     catch (error) { return { ok: false, error: error.message || 'connector_connect_failed' }; }
