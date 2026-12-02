@@ -99,3 +99,12 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Android artifact: `council-room-mobile-apk` (artifact ID `15586839061`, ZIP SHA-256 `c8c307021952c8ac5ae7ceb3aea75054d7691d1763a36858eb7f1ac0b7df226e`).
 - The Windows installer is unsigned because no code-signing certificate is configured. The workflow only creates artifacts; it does not publish a GitHub Release.
 - Remaining P0 gates: install and launch the Windows package on the owner's PC; install the APK on a physical Android device; pair both devices on a trusted private Wi-Fi network; execute a real task through a configured provider; verify the returned result and reconnect behavior. These gates are not simulated and are not marked complete.
+
+
+### 2026-12-02 — Direct chat and settings redesign
+- Created branch `tom-chat-settings-redesign` from `mission-agent-tom`; the mission branch and `main` remain unchanged.
+- Reworked the visible agent roster to start with one built-in main agent, Tom. User-created agent profiles are stored locally and can be added without a fixed application limit.
+- Added a direct chat panel with provider and model selection. Direct messages call a dedicated IPC handler and do not create a council mission or run the multi-agent orchestrator.
+- Added direct-chat history per agent in local browser storage. Provider/model selection is independent of mission settings.
+- Added top-level tabs for Chat, Missions, Settings, and Tools. Provider profiles, Gemini setup, connectors, OmniRoute key setup, Ollama and other configuration panels are grouped under Settings.
+- CI validation is pending. This is a source implementation, not yet a verified installer or release.
