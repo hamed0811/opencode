@@ -118,21 +118,32 @@ test('selected user agents join a mission as specialist stages', async t => {
 
 test('active council work can pause and then resume from the interrupted stage', async t => {
   const store = await createStore(t);
+  let firstArchitectAttempt = true;
+  let signalStarted;
+  const requestStarted = new Promise(resolve => { signalStarted = resolve; });
   const orchestrator = createCouncilOrchestrator({
     store,
     chat: async (_messages, context) => {
-      if (context.stage === 'architect') {
+      if (context.stage === 'architect' && firstArchitectAttempt) {
+        firstArchitectAttempt = false;
+        signalStarted(context.signal);
         await new Promise((resolve, reject) => {
-          context.signal.addEventListener('abort', () => reject(new Error('request_aborted')), { once: true });
+          const abort = () => reject(new Error('request_aborted'));
+          if (context.signal.aborted) abort();
+          else context.signal.addEventListener('abort', abort, { once: true });
         });
       }
       return { text: 'ok ' + context.stage, model: context.model };
     }
   });
+
   const running = orchestrator.run('pause this', { model: 'provider/model' });
-  while (!orchestrator.activeRunIds().length) await new Promise(resolve => setImmediate(resolve));
+  const signal = await requestStarted;
   const runId = orchestrator.activeRunIds()[0];
+  assert.ok(runId);
+  assert.equal(signal.aborted, false);
   assert.equal(orchestrator.pause(runId), true);
+
   const paused = await running;
   assert.equal(paused.status, 'paused');
   assert.equal(paused.stageIndex, 0);
@@ -142,16 +153,28 @@ test('active council work can pause and then resume from the interrupted stage',
 
 test('active council work can be cancelled and cannot be resumed', async t => {
   const store = await createStore(t);
+  let signalStarted;
+  const requestStarted = new Promise(resolve => { signalStarted = resolve; });
   const orchestrator = createCouncilOrchestrator({
     store,
-    chat: async (_messages, context) => new Promise((resolve, reject) => {
-      context.signal.addEventListener('abort', () => reject(new Error('request_aborted')), { once: true });
-    })
+    chat: async (_messages, context) => {
+      signalStarted(context.signal);
+      await new Promise((resolve, reject) => {
+        const abort = () => reject(new Error('request_aborted'));
+        if (context.signal.aborted) abort();
+        else context.signal.addEventListener('abort', abort, { once: true });
+      });
+      return { text: 'unreachable', model: context.model };
+    }
   });
+
   const running = orchestrator.run('cancel this', { model: 'provider/model' });
-  while (!orchestrator.activeRunIds().length) await new Promise(resolve => setImmediate(resolve));
+  const signal = await requestStarted;
   const runId = orchestrator.activeRunIds()[0];
+  assert.ok(runId);
+  assert.equal(signal.aborted, false);
   assert.equal(orchestrator.cancel(runId), true);
+
   const cancelled = await running;
   assert.equal(cancelled.status, 'cancelled');
   await assert.rejects(orchestrator.resume(runId, { model: 'provider/model' }), /run_cancelled_not_resumable/);
