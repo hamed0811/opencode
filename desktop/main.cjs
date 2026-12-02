@@ -405,8 +405,8 @@ function createPrimaryAssistantToolRuntime(provider, model, availableAgents) {
 }
 
 async function directAssistantChat(payload = {}) {
-  const provider = String(payload.provider || 'opencode-free').trim().toLowerCase();
-  if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('assistant_provider_unsupported');
+  const provider = normalizeChatProvider(payload.provider);
+  if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('assistant_provider_unsupported');
   const model = String(payload.model || '').trim();
   const agent = payload.agent && typeof payload.agent === 'object' ? payload.agent : {};
   const name = String(agent.name || 'Tom').slice(0, 80);
@@ -451,28 +451,8 @@ async function directAssistantChat(payload = {}) {
   }
   const messages = [{ role: 'system', content: systemContent.join('\n\n') }, ...history];
 
-  let selectedModel = model;
-  let chat;
-  if (provider === 'opencode-free') {
-    selectedModel = selectedModel || OPENCODE_FREE_MODEL;
-    const client = createOpenCodeFreeClient();
-    chat = conversation => client.chat(conversation, {
-      model: selectedModel, maxTokens: 4096, temperature: 0.3
-    });
-  } else if (provider === 'ollama') {
-    const config = await getOllamaConfig();
-    selectedModel = selectedModel || config.model;
-    if (!selectedModel) throw new Error('ollama_model_required');
-    const client = createOllamaClient({ ...config, model: selectedModel });
-    chat = conversation => client.chat(conversation, { model: selectedModel });
-  } else {
-    const credentials = await getOmniRouteCredentials();
-    selectedModel = selectedModel || credentials.model || OMNIROUTE_MODEL;
-    const client = createOmniRouteClient({ ...credentials, model: selectedModel });
-    chat = conversation => client.chat(conversation, {
-      model: selectedModel, maxTokens: 4096, temperature: 0.3
-    });
-  }
+  const selectedModel = model;
+  const chat = conversation => chatWithProvider(provider, selectedModel, conversation);
 
   if (!isPrimary) return chat(messages);
   const tools = createPrimaryAssistantToolRuntime(provider, selectedModel, availableAgents);
@@ -621,7 +601,7 @@ app.whenReady().then(async () => {
 
 
 
-  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const ai = createOpenCodeFreeClient(); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: OPENCODE_FREE_MODEL, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } });
+  ipcMain.handle('mt5:ai-analysis', async (_event, payload = {}) => { try { if (!mt5BridgeConfig) throw new Error('mt5_bridge_not_connected'); const market = await createMt5Client(mt5BridgeConfig).rates({ symbol: payload.symbol || 'XAUUSD', timeframe: payload.timeframe || 'M15', count: 100 }); const indicators = calculateIndicators(market.bars); const ai = createOpenCodeLocalClient({ cwd: await getAgentWorkspace() }); const compactBars = market.bars.slice(-40).map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close, tickVolume: x.tickVolume })); const result = await ai.chat([{ role: 'system', content: 'تو تحلیلگر بازار طلا و فارکس هستی. فقط داده ورودی را تحلیل کن. قیمت یا خبر بیرونی جعل نکن. جهت، ساختار، مومنتوم، نوسان، سطوح قابل مشاهده، سناریوی صعودی و نزولی و شرایط ابطال را جدا کن. اگر داده کافی نیست بگو. هیچ دستور خرید یا فروش قطعی نده و هیچ سفارش اجرا نکن. پاسخ فارسی و خلاصه باشد.' }, { role: 'user', content: JSON.stringify({ symbol: market.symbol, timeframe: market.timeframe, quote: market.quote, indicators, recentBars: compactBars }) }], { model: undefined, maxTokens: 1800, temperature: 0.2 }); return { ok: true, result: { text: result.text, model: result.model, symbol: market.symbol, timeframe: market.timeframe, indicators } }; } catch (error) { return { ok: false, error: error.message || 'mt5_ai_analysis_failed' }; } });
 
   ipcMain.handle('mt5:connect', async (_event, payload = {}) => { try { const config = { baseUrl: String(payload.baseUrl || MT5_BRIDGE_URL), token: String(payload.token || '') }; const client = createMt5Client(config); const health = await client.health(); if (!health.connected) throw new Error('mt5_terminal_not_connected'); mt5BridgeConfig = config; return { ok: true, health }; } catch (error) { mt5BridgeConfig = null; return { ok: false, error: error.message || 'mt5_connect_failed' }; } });
   ipcMain.handle('mt5:status', async () => { if (!mt5BridgeConfig) return { ok: false, connected: false }; try { const health = await createMt5Client(mt5BridgeConfig).health(); return { ok: true, health }; } catch (error) { return { ok: false, connected: false, error: error.message || 'mt5_status_failed' }; } });
