@@ -720,6 +720,14 @@ function applyCouncilEvent(event){
  if(event.type==='agent_completed'){updateMissionProgress(payload.stageIndex||1,payload.totalStages||5);const agent=agentRuntimeState.get(payload.agentId);if(agent){agent.status='مرحله تکمیل شد';agent.statusCls='done-status';}}
  if(event.type==='run_paused'){runClockActive=false;document.getElementById('projectStageState').textContent='متوقف';document.getElementById('topLiveLabel').lastChild.textContent=' کار متوقف';document.getElementById('omniRunState').textContent='متوقف؛ قابل ادامه';workspaceResume.disabled=false;setMissionRunControls('paused');}
  if(event.type==='synthesis_started'){const coordinator=agentRuntimeState.get('orchestrator');if(coordinator){coordinator.status='در حال جمع‌بندی';coordinator.statusCls='active-status';}}
+ if (['run_completed', 'run_paused', 'run_cancelled'].includes(event.type)) {
+   let preferences = {};
+   try { preferences = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
+   if (preferences.runNotifications !== false) {
+     const labels = { run_completed: 'مأموریت تکمیل شد.', run_paused: 'مأموریت متوقف شد.', run_cancelled: 'مأموریت لغو شد.' };
+     showToast(labels[event.type]);
+   }
+ }
  if(event.type==='run_completed'){runClockActive=false;updateMissionProgress(100,100);document.getElementById('projectStageState').textContent='تکمیل شد';document.getElementById('topLiveLabel').lastChild.textContent=' کار تکمیل شد';const coordinator=agentRuntimeState.get('orchestrator');if(coordinator){coordinator.status='تکمیل شد';coordinator.statusCls='done-status';}document.getElementById('omniRunState').textContent='تکمیل شد';workspaceResume.disabled=true;setMissionRunControls('completed');}
  if(event.type==='run_cancelled'){runClockActive=false;document.getElementById('projectStageState').textContent='لغو شد';document.getElementById('topLiveLabel').lastChild.textContent=' مأموریت لغو شد';document.getElementById('omniRunState').textContent='لغو شد';workspaceResume.disabled=true;setMissionRunControls('cancelled');}
  liveEvents.push(event);messageTotal=liveEvents.length;document.getElementById('messageCount').textContent=toPersianDigits(messageTotal);addLiveEvent(event);renderLiveAgents();
@@ -1249,8 +1257,16 @@ function setupWorkspaceTabs() {
   bindToggle('settingReduceMotion', 'reduceMotion', false, applySettings);
   bindToggle('settingRequireCtrlEnter', 'requireCtrlEnter', true);
   bindToggle('settingSaveHistory', 'saveHistory', true, enabled => {
-    if (!enabled) { directChatHistories = {}; try { localStorage.removeItem('tom-direct-chat-history'); } catch {} }
+    if (!enabled) {
+      directChatHistories = {};
+      try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+      renderDirectChat();
+    }
   });
+  if (savedSettings.saveHistory === false) {
+    directChatHistories = {};
+    try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+  }
   bindToggle('settingRunNotifications', 'runNotifications', true);
   document.getElementById('settingPersonalInstructions').value = localStorage.getItem('tom-personal-instructions') || '';
   document.getElementById('savePersonalInstructions').addEventListener('click', () => {
@@ -1274,7 +1290,7 @@ function setupWorkspaceTabs() {
     catalog.className = 'mcp-connector-catalog settings-card';
     catalog.innerHTML =
       '<div class="mcp-catalog-head"><div><strong>برنامه‌های بیشتر</strong><p>اتصال از طریق MCP Server سرویس شما انجام می‌شود. این صفحه OAuth مستقیم ندارد.</p></div><span id="mcpCatalogCount">۰ سرویس</span></div>' +
-      '<div class="mcp-catalog-controls"><input id="mcpCatalogSearch" type="search" placeholder="جست‌وجوی برنامه…" autocomplete="off"><select id="mcpCatalogCategory" aria-label="دسته برنامه"><option value="all">همه دسته‌ها</option><option value="email">ایمیل</option><option value="calendar">تقویم</option><option value="files">فایل و فضای ابری</option><option value="communication">ارتباطات</option><option value="projects">مدیریت پروژه</option><option value="crm">CRM</option><option value="creative">طراحی و محتوا</option><option value="development">توسعه</option></select><div class="mcp-catalog-filters" role="group" aria-label="وضعیت اتصال"><button type="button" data-mcp-filter="all" class="active">همه</button><button type="button" data-mcp-filter="connected">متصل</button><button type="button" data-mcp-filter="available">متصل نیست</button></div></div>' +
+      '<div class="mcp-catalog-controls"><input id="mcpCatalogSearch" type="search" placeholder="جست‌وجوی برنامه…" autocomplete="off"><select id="mcpCatalogCategory" aria-label="دسته برنامه"><option value="all">همه دسته‌ها</option><option value="email">ایمیل</option><option value="calendar">تقویم</option><option value="files">فایل و فضای ابری</option><option value="communication">ارتباطات</option><option value="projects">مدیریت پروژه</option><option value="crm">CRM</option><option value="creative">طراحی و محتوا</option><option value="development">توسعه</option><option value="productivity">بهره‌وری</option></select><div class="mcp-catalog-filters" role="group" aria-label="وضعیت اتصال"><button type="button" data-mcp-filter="all" class="active">همه</button><button type="button" data-mcp-filter="connected">متصل</button><button type="button" data-mcp-filter="available">متصل نیست</button></div></div>' +
       '<div class="mcp-catalog-grid" id="mcpCatalogGrid"><div class="mcp-catalog-empty">در حال بارگذاری فهرست برنامه‌ها…</div></div>' +
       '<div class="mcp-connect-panel" id="mcpConnectPanel" hidden><div class="mcp-connect-head"><strong id="mcpConnectTitle">اتصال برنامه</strong><button type="button" id="mcpConnectClose" aria-label="بستن">×</button></div><p>نشانی MCP Server باید HTTPS عمومی باشد. اتصال به آدرس‌های محلی یا شبکه خصوصی مسدود است.</p><label for="mcpConnectUrl">نشانی MCP Server</label><input id="mcpConnectUrl" type="url" placeholder="https://your-mcp-server.example/mcp" dir="ltr" autocomplete="off"><label for="mcpConnectToken">Bearer Token (اختیاری)</label><input id="mcpConnectToken" type="password" autocomplete="new-password" dir="ltr"><div class="mcp-connect-actions"><button type="button" id="mcpConnectSubmit">اعتبارسنجی و اتصال</button><button type="button" id="mcpConnectCancel" class="omni-secondary">انصراف</button></div><small id="mcpConnectStatus" role="status"></small></div>';
     const catalogHost = document.createElement('div');
