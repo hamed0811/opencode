@@ -144,7 +144,7 @@ function createCouncilOrchestrator(options = {}) {
     if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
     const model = String(settings.model || snapshot.model || '').trim();
     const provider = String(settings.provider || snapshot.provider || 'opencode-local').trim().toLowerCase();
-    const defaultModelAllowed = provider === 'opencode-local' || provider === 'opencode-free' || provider.startsWith('agent-cli:');
+    const defaultModelAllowed = provider === 'opencode-local' || provider === 'opencode-free' || provider === 'gemini' || provider.startsWith('agent-cli:');
     if (!model && !defaultModelAllowed) throw new TypeError('orchestrator_model_required');
     if (!/^(?:opencode-local|opencode-free|omniroute|ollama|gemini|agent-cli:[a-z0-9_-]{1,80}|local:[a-z0-9_-]{1,80})$/.test(provider)) throw new TypeError('orchestrator_provider_invalid');
 
