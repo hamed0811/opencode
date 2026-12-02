@@ -187,6 +187,36 @@ async function exportArtifact(payload={}) {
  const result=type==='xlsx'?await writeXlsx({outputDir,name,sheets:data.sheets||[]}):type==='docx'?await writeDocx({outputDir,name,title:data.title,paragraphs:data.paragraphs||[],tables:data.tables||[]}):await writePdf({outputDir,name,title:data.title,paragraphs:data.paragraphs||[]});
  return result;
 }
+async function directAssistantChat(payload = {}) {
+  const provider = String(payload.provider || 'opencode-free').trim().toLowerCase();
+  if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('assistant_provider_unsupported');
+  const model = String(payload.model || '').trim();
+  const agent = payload.agent && typeof payload.agent === 'object' ? payload.agent : {};
+  const name = String(agent.name || 'Tom').slice(0, 80);
+  const role = String(agent.role || 'ایجنت اصلی').slice(0, 300);
+  if (!Array.isArray(payload.messages) || !payload.messages.length) throw new Error('assistant_messages_required');
+  const history = payload.messages.slice(-40).map(message => {
+    const role = message?.role === 'assistant' ? 'assistant' : 'user';
+    const content = String(message?.content || '').slice(0, 12000);
+    return { role, content };
+  }).filter(message => message.content);
+  if (!history.length) throw new Error('assistant_messages_required');
+  const messages = [{ role: 'system', content: 'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly. Normal chat is not a project mission. Do not start multi-agent workflows or create tasks unless the user explicitly asks.' }, ...history];
+  if (provider === 'opencode-free') {
+    const client = createOpenCodeFreeClient();
+    return client.chat(messages, { model: model || OPENCODE_FREE_MODEL, maxTokens: 2048, temperature: 0.3 });
+  }
+  if (provider === 'ollama') {
+    const config = await getOllamaConfig();
+    const selectedModel = model || config.model;
+    if (!selectedModel) throw new Error('ollama_model_required');
+    return createOllamaClient({ ...config, model: selectedModel }).chat(messages, { model: selectedModel });
+  }
+  const credentials = await getOmniRouteCredentials();
+  const selectedModel = model || credentials.model || OMNIROUTE_MODEL;
+  return createOmniRouteClient({ ...credentials, model: selectedModel }).chat(messages, { model: selectedModel, maxTokens: 2048, temperature: 0.3 });
+}
+
 async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
   if (!key) throw new Error('gemini_api_key_missing');
@@ -331,6 +361,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('artifacts:export',async(_event,payload)=>{try{return{ok:true,result:await exportArtifact(payload)};}catch(error){return{ok:false,error:error.message||'artifact_export_failed'};}});
   ipcMain.handle('browser-worker:status',async()=>{try{return{ok:true,result:await getCloudBrowserStatus()};}catch(error){return{ok:false,error:error.message||'browser_worker_status_failed'};}});
   ipcMain.handle('browser-worker:connect',async(_event,payload)=>{try{return{ok:true,result:await saveCloudBrowserConfig(payload)};}catch(error){return{ok:false,error:error.message||'browser_worker_connect_failed'};}});
+  ipcMain.handle('assistant:chat', async (_event, payload = {}) => { try { return { ok: true, result: await directAssistantChat(payload) }; } catch (error) { return { ok: false, error: error.message || 'assistant_chat_failed' }; } });
   ipcMain.handle('gemini:status', async () => { try { return { ok: true, configured: Boolean(await readGeminiKey()), secureStorage: safeStorage.isEncryptionAvailable(), defaultModel: GEMINI_MODEL_DEFAULT }; } catch (error) { return { ok: false, configured: false, error: error.message || 'gemini_status_failed' }; } });
   ipcMain.handle('gemini:save-key', async (_event, key) => { try { return { ok: true, result: await saveGeminiKey(key) }; } catch (error) { return { ok: false, error: error.message || 'gemini_key_save_failed' }; } });
   ipcMain.handle('gemini:clear-key', async () => { try { await fs.rm(GEMINI_KEY_FILE(), { force: true }); return { ok: true }; } catch (error) { return { ok: false, error: 'gemini_key_clear_failed' }; } });
