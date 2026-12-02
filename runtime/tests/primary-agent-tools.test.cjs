@@ -86,3 +86,40 @@ test('custom agents only receive explicitly exposed actions from the primary run
   await tools.execute('get_windows_info', {});
   assert.deepEqual(called, ['get_windows_info']);
 });
+
+test('primary agent can discover connectors and route read and approval-required operations', async () => {
+  const calls = [];
+  const connectors = {
+    list: async () => [{
+      id: 'github', name: 'GitHub', connected: true,
+      operations: [{ id: 'list_repositories', name: 'فهرست مخزن‌ها', risk: 'read' }, { id: 'create_issue', name: 'ساخت Issue', risk: 'write' }]
+    }],
+    execute: async (id, operation, input) => {
+      calls.push({ id, operation, input });
+      return operation === 'create_issue'
+        ? { requiresApproval: true, requestId: 'approval-1', risk: 'write' }
+        : { repositories: ['repo-a'] };
+    }
+  };
+  const tools = createPrimaryAgentTools({
+    windows: { execute: async () => ({ ok: true }) },
+    connectors
+  });
+  const list = await tools.execute('list_connected_apps', {});
+  assert.equal(list[0].id, 'github');
+  assert.equal(list[0].connected, true);
+  const read = await tools.execute('use_connector', {
+    connectorId: 'github', operationId: 'list_repositories', input: { limit: 10 }
+  });
+  assert.deepEqual(read, { repositories: ['repo-a'] });
+  const write = await tools.execute('use_connector', {
+    connectorId: 'github', operationId: 'create_issue', input: { title: 'Issue' }
+  });
+  assert.deepEqual(write, {
+    requiresApproval: true, requestId: 'approval-1', connectorId: 'github', operationId: 'create_issue', risk: 'write'
+  });
+  assert.equal(calls.length, 2);
+  await assert.rejects(tools.execute('use_connector', {
+    connectorId: '../github', operationId: 'list_repositories'
+  }), /connector_operation_invalid/);
+});
