@@ -34,3 +34,18 @@ test('custom agents are created from the in-app form', () => {
   assert.ok(start >= 0 && end > start);
   assert.doesNotMatch(appSource.slice(start, end), /window\.prompt/);
 });
+
+test('mission and activity features are wired',()=>{
+ assert.match(appSource,/getSelectedMissionAgents/);
+ assert.match(appSource,/agents: getSelectedMissionAgents\(\)/);
+ assert.match(appSource,/pauseCouncilTask/);
+ assert.match(appSource,/cancelCouncilTask/);
+ assert.match(appSource,/saveWorkspaceMemory/);
+ assert.match(appSource,/refreshActivityRunHistory/);
+});
+test('project creation uses an in-app form rather than browser prompt',()=>{
+ const start=appSource.indexOf("document.getElementById('workspaceCreateProject').addEventListener");
+ const end=appSource.indexOf('async function refreshWorkspaceRuns',start);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotMatch(appSource.slice(start,end),/window\.prompt/);
+});

@@ -28,7 +28,10 @@ let tray;
 let connectorHost;
 let secretVault;
 let workspaceStore;
-let activeProjectRun = false;\nlet activeCouncilRunId = null;\nlet workspaceCouncil = null;\nlet isQuitting = false;
+let activeProjectRun = false;
+let activeCouncilRunId = null;
+let workspaceCouncil = null;
+let isQuitting = false;
 let mt5BridgeConfig = null;
 let mobileCompanion = null;
 let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
@@ -494,5 +497,5 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (!mainWindow) createWindow(); else mainWindow.show(); });
 });
 
-app.on('before-quit', () => { mobileCompanion?.stop().catch(() => {}); });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin' && !mobileCompanion?.listening) app.quit(); });
+app.on('before-quit', () => { isQuitting = true; mobileCompanion?.stop().catch(() => {}); });
+app.on('window-all-closed', () => { /* Keep Tom available in the tray until the user selects Exit. */ });

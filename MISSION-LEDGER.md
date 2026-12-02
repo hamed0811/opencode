@@ -120,3 +120,12 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Added keyboard navigation and accessible tab semantics. The selected tab is remembered for the current browser session.
 - Updated Tom branding and removed the static system-health percentage claim.
 - Verification at this commit: pending GitHub Actions. This UI work does not establish physical runtime, background execution after app shutdown, or live provider verification.
+
+### 2026-12-02 — Mission and Activity completion
+- Selected custom agents can join a mission as specialist stages. Each run stores its selected agent definitions for resume.
+- Added pause and cancel controls. Provider requests receive abort signals. Paused runs can resume; cancelled runs cannot.
+- Connector approval requests and audit metadata are saved in the encrypted vault. The audit view does not expose request payloads or credentials.
+- Added project creation form, specialist selection, editable project memory, recent mission history, and approval audit.
+- Added saved provider/model defaults and a stage-based progress indicator.
+- Closing the window hides Tom in the system tray. Use the tray Exit command to quit the program.
+- CI and physical Windows/provider tests remain required.
