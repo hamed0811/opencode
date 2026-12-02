@@ -28,7 +28,13 @@ async function commandInfo(command) {
     if (!executable) return null;
     let version = 'نسخه در دسترس نیست';
     try {
-      const result = await execFileAsync(executable, ['--version'], { windowsHide: true, timeout: 3500, maxBuffer: 32768 });
+      const isWindowsScript = process.platform === 'win32' && /\.(cmd|bat)$/i.test(executable);
+      const result = isWindowsScript
+        ? await execFileAsync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '& $env:DISCOVERY_CLI --version'], {
+            windowsHide: true, timeout: 3500, maxBuffer: 32768,
+            env: { ...process.env, DISCOVERY_CLI: executable }
+          })
+        : await execFileAsync(executable, ['--version'], { windowsHide: true, timeout: 3500, maxBuffer: 32768 });
       version = String(result.stdout || result.stderr || '').trim().split(/\r?\n/)[0].slice(0, 140) || version;
     } catch {}
     return { command, path: executable, version };
