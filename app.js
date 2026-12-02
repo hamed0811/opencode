@@ -61,6 +61,8 @@ function persistGateways() {
   localStorage.setItem('council-api-gateways', JSON.stringify(gatewayProfiles));
 }
 function renderAgents() {
+  const count = document.getElementById('agentCount');
+  if (count) count.textContent = toPersianDigits(agents.length);
   if (!agents.length) {
     agentList.innerHTML = '<div class="omni-empty">ایجنت‌ها پس از شروع کار فعال می‌شوند.</div>';
     return;
@@ -1004,7 +1006,7 @@ function createCustomAgent() {
   const role = window.prompt('وظیفه ایجنت را کوتاه بنویسید:', 'دستیار تخصصی');
   const agent = { id: 'agent-' + Date.now().toString(36), name: name.trim().slice(0,48), role: String(role || 'ایجنت سفارشی').trim().slice(0,160) };
   agents.push({ ...agent, initial: agent.name.slice(0,1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true });
-  try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({id,name,role}) => ({id,name,role}))); } catch {}
+  try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({id,name,role}) => ({id,name,role})))); } catch {}
   agentCharacters[agent.id] = 'robot';
   selectedChatAgentId = agent.id;
   selectedCharacterAgent = agent.id;
