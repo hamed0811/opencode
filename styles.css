@@ -309,3 +309,241 @@
 .activity-run-row>div{display:flex;flex-direction:column;min-width:0;gap:3px}
 .activity-run-row button{flex:none}
 @media(max-width:700px){.mission-run-controls{align-items:stretch;flex-direction:column}.mission-run-controls>div{width:100%}.mission-run-controls button{flex:1}.approval-audit-row,.activity-run-row{align-items:flex-start;flex-direction:column}}
+
+
+/* Primary workspace navigation: persistent left rail inspired by Grok */
+.workspace{
+  grid-template-columns:76px 226px minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+}
+.app-navigation{
+  position:sticky;
+  top:88px;
+  z-index:5;
+  align-self:start;
+  min-height:calc(100vh - 108px);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:9px 7px;
+  border:1px solid var(--line-soft);
+  border-radius:14px;
+  background:rgba(10,20,34,.96);
+  box-shadow:var(--shadow);
+}
+.app-navigation button{
+  min-height:56px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:3px;
+  padding:6px 3px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:#8499ae;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.app-navigation button:hover{background:#15263a;color:#dce8f3}
+.app-navigation button.active{
+  color:#c9fff3;
+  border-color:#28665f;
+  background:linear-gradient(145deg,#173a40,#162c3e);
+}
+.app-nav-icon{font-size:20px;line-height:1.25}
+.app-nav-label{font-size:9px;font-weight:600;white-space:nowrap}
+.app-navigation button:focus-visible,.settings-subnav button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.workspace>.sidebar{
+  position:sticky;
+  top:88px;
+  min-height:calc(100vh - 108px);
+  max-height:calc(100vh - 108px);
+  overflow:auto;
+}
+.main-column{min-width:0}
+.workspace-tabs{display:none}
+.workspace-page-intro{padding:7px 2px 4px}
+.workspace-page-intro h2{font-size:21px}
+
+/* Settings sections inspired by Grok's category navigation */
+.settings-shell{
+  display:grid;
+  grid-template-columns:185px minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  direction:rtl;
+}
+.settings-subnav{
+  position:sticky;
+  top:88px;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:8px;
+  border:1px solid var(--line-soft);
+  border-radius:12px;
+  background:rgba(12,23,38,.9);
+}
+.settings-subnav button{
+  text-align:right;
+  padding:9px 11px;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:600;
+}
+.settings-subnav button:hover{background:var(--surface-2);color:var(--text)}
+.settings-subnav button.active{
+  background:#17363c;
+  border-color:#2b625d;
+  color:#c8fff1;
+}
+.settings-content{min-width:0;display:flex;flex-direction:column;gap:12px}
+.settings-section{min-width:0;display:flex;flex-direction:column;gap:12px}
+.settings-section[hidden]{display:none!important}
+.settings-section-head{padding:2px 2px 5px}
+.settings-section-head h3{margin:0 0 3px;font-size:18px;color:var(--text)}
+.settings-section-head p{margin:0;color:var(--muted);font-size:10px}
+.settings-card{
+  min-width:0;
+  padding:17px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:linear-gradient(150deg,rgba(16,30,48,.96),rgba(11,22,36,.96));
+}
+.settings-card>strong{display:block;font-size:12px;color:#e4edf5;margin-bottom:5px}
+.settings-card>p{margin:3px 0 12px;color:var(--muted);font-size:10px;line-height:1.9}
+.settings-card>label{display:block;margin:9px 0 5px;color:#a9bac9;font-size:10px}
+.settings-card input:not([type=checkbox]),.settings-card select,.settings-card textarea{
+  width:100%;
+  min-width:0;
+  border:1px solid #2b435a;
+  border-radius:8px;
+  background:#0b1929;
+  color:var(--text);
+  padding:9px 11px;
+  font:11px var(--font);
+  outline:none;
+}
+.settings-card input:focus,.settings-card select:focus,.settings-card textarea:focus{border-color:#528b89;box-shadow:0 0 0 2px #2dd4bf16}
+.settings-inline-form{display:flex;gap:8px}
+.settings-inline-form input{flex:1}
+.settings-inline-form button,.settings-form-footer button{
+  flex:none;padding:8px 13px;border-radius:8px;background:var(--teal);color:#06201f;font-size:10px;font-weight:700
+}
+.settings-help{display:block;margin-top:8px;color:#8297aa;font-size:9px;line-height:1.8}
+.settings-check-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 0;border-top:1px solid var(--line-soft)
+}
+.settings-check-row:first-of-type{margin-top:10px}
+.settings-check-row label{display:flex;align-items:center;gap:8px;color:#d3e0eb;font-size:10px}
+.settings-check-row input{accent-color:var(--teal)}
+.settings-check-row small{color:var(--muted);font-size:9px;text-align:left}
+.settings-form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
+.settings-note{margin-top:12px;padding:10px 12px;border-radius:8px;background:#13263a;color:#9ab0c4;font-size:9px;line-height:1.8}
+.settings-danger-card{border-color:#64404a}
+.settings-danger-button{padding:8px 12px;border:1px solid #74434e;border-radius:8px;background:#3b222d;color:#f3b5bd;font-size:10px}
+.settings-connect-heading{padding:8px 2px 3px;color:#b7c6d3;font-size:11px;font-weight:700}
+#settings-section-models>.gateway-panel,#settings-section-models>.gemini-workspace{width:100%;margin:0}
+#settings-section-connections>.connectors-workspace{width:100%;margin:0}
+#settings-section-tools>#extendedToolsPanel{width:100%;margin:0!important}
+
+/* App catalog: one place to find, connect and manage apps */
+.mcp-connector-catalog{margin-top:14px}
+.mcp-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mcp-catalog-head strong{font-size:12px}
+.mcp-catalog-head p{margin:3px 0 0;color:var(--muted);font-size:9px}
+#mcpCatalogCount{flex:none;color:#9cb3c7;font-size:9px}
+.mcp-catalog-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.mcp-catalog-controls>input{max-width:300px}
+.mcp-catalog-filters{display:flex;gap:4px;flex-wrap:wrap}
+.mcp-catalog-filters button{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-size:9px}
+.mcp-catalog-filters button.active{border-color:#36776e;background:#15383a;color:#c9fff1}
+.mcp-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mcp-catalog-item{min-width:0;padding:11px;border:1px solid #293f54;border-radius:10px;background:#0b1929}
+.mcp-catalog-item strong{display:block;font-size:10px;color:#e0eaf2}
+.mcp-catalog-item p{min-height:32px;margin:5px 0 8px;color:#8196aa;font-size:9px;line-height:1.7}
+.mcp-catalog-item small{display:block;margin-bottom:8px;font-size:9px}
+.mcp-catalog-item .mcp-connected{color:#66d5bd}
+.mcp-catalog-item .mcp-disconnected{color:#b4a17a}
+.mcp-catalog-item button{width:100%;padding:7px;border:1px solid #334f67;border-radius:7px;background:#172c42;color:#d2e2ee;font-size:9px}
+.mcp-catalog-item button:hover{border-color:#3d8a81;color:#d2fff3}
+.mcp-catalog-empty{grid-column:1/-1;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:10px}
+.mcp-connect-panel{margin-top:12px;padding:14px;border:1px solid #426d6e;border-radius:10px;background:#0d202c}
+.mcp-connect-panel[hidden]{display:none!important}
+.mcp-connect-head{display:flex;justify-content:space-between;align-items:center}
+.mcp-connect-head strong{font-size:11px}
+.mcp-connect-head button{width:27px;height:27px;border-radius:7px;background:#1d3346;color:#c8d9e6;font-size:18px}
+.mcp-connect-panel p{margin:6px 0 11px;color:#88a1b5;font-size:9px;line-height:1.8}
+.mcp-connect-panel label{display:block;margin:8px 0 4px;color:#b2c2d0;font-size:9px}
+.mcp-connect-panel input{width:100%;padding:8px 10px;border:1px solid #2e4a5f;border-radius:7px;background:#091725;color:#e4edf5;font:10px ui-monospace,Consolas,monospace}
+.mcp-connect-actions{display:flex;gap:8px;margin-top:10px}
+.mcp-connect-actions button:first-child{padding:8px 12px;border-radius:7px;background:var(--teal);color:#06201f;font-size:10px;font-weight:700}
+.mcp-connect-actions button:disabled{opacity:.5;cursor:wait}
+#mcpConnectStatus{display:block;margin-top:8px;color:#8ba4b7;font-size:9px;line-height:1.8}
+.mcp-catalog-host{margin-top:12px}
+
+body.is-compact .panel{border-radius:9px}
+body.is-compact .main-column{gap:9px}
+body.is-compact .settings-card{padding:12px}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+html[data-theme=light] body{background:#eef2f6;color:#192a39}
+html[data-theme=light] .topbar{background:rgba(248,250,252,.95);border-color:#d6e0e8}
+html[data-theme=light] .brand-name,html[data-theme=light] .project-title-block h2,html[data-theme=light] .settings-section-head h3{color:#172b3b}
+html[data-theme=light] .panel,html[data-theme=light] .settings-card,html[data-theme=light] .settings-subnav,html[data-theme=light] .app-navigation,html[data-theme=light] .workspace>.sidebar{
+  background:#fff;border-color:#d8e1e9;box-shadow:0 8px 26px rgba(29,47,67,.07)
+}
+html[data-theme=light] .settings-subnav button,html[data-theme=light] .app-navigation button{color:#53687b}
+html[data-theme=light] .settings-subnav button.active,html[data-theme=light] .app-navigation button.active{background:#e6f4f1;border-color:#b6dcd5;color:#155e55}
+html[data-theme=light] .settings-card>strong,html[data-theme=light] .mcp-catalog-item strong{color:#1a2c3b}
+html[data-theme=light] .settings-card>p,html[data-theme=light] .settings-section-head p{color:#627689}
+html[data-theme=light] .settings-card input:not([type=checkbox]),html[data-theme=light] .settings-card select,html[data-theme=light] .settings-card textarea,html[data-theme=light] .mcp-connect-panel input{
+  background:#f6f8fa;border-color:#ccd8e2;color:#1c3041
+}
+html[data-theme=light] .mcp-catalog-item{background:#f7f9fb;border-color:#d7e1e9}
+html[data-theme=light] .mcp-catalog-item p{color:#5b7185}
+html[data-theme=light] .settings-note{background:#eef4f7;color:#536c7f}
+@media(prefers-color-scheme:light){
+  html[data-theme=system] body{background:#eef2f6;color:#192a39}
+  html[data-theme=system] .topbar{background:rgba(248,250,252,.95);border-color:#d6e0e8}
+  html[data-theme=system] .panel,html[data-theme=system] .settings-card,html[data-theme=system] .settings-subnav,html[data-theme=system] .app-navigation,html[data-theme=system] .workspace>.sidebar{background:#fff;border-color:#d8e1e9}
+  html[data-theme=system] .settings-section-head h3,html[data-theme=system] .settings-card>strong{color:#172b3b}
+}
+@media(max-width:1220px){
+  .workspace{grid-template-columns:68px 205px minmax(0,1fr);gap:10px;padding:18px}
+  .workspace>.sidebar{padding:15px 10px}
+  .app-navigation{top:80px;min-height:calc(100vh - 98px)}
+}
+@media(max-width:900px){
+  .workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:13px}
+  .app-navigation{position:sticky;top:63px;z-index:8;grid-column:1;min-height:0;height:auto;flex-direction:row;justify-content:space-around;gap:2px;padding:5px}
+  .app-navigation button{min-height:48px;min-width:54px;flex:1}
+  .app-nav-icon{font-size:18px}
+  .app-nav-label{font-size:8px}
+  .workspace>.sidebar{display:none;position:static;grid-row:2;grid-column:1;max-height:none;min-height:0}
+  .workspace[data-active-tab=agents]>.sidebar{display:flex}
+  .main-column{grid-row:3;grid-column:1}
+  .workspace[data-active-tab=agents]>.main-column{grid-row:3}
+  .settings-shell{grid-template-columns:1fr}
+  .settings-subnav{position:static;display:flex;flex-direction:row;overflow:auto;white-space:nowrap}
+  .settings-subnav button{flex:0 0 auto}
+  .mcp-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .workspace{padding:8px}
+  .app-navigation button{min-width:0;padding:4px 2px}
+  .app-nav-label{font-size:7px}
+  .settings-shell{gap:9px}
+  .settings-card{padding:13px}
+  .settings-check-row{align-items:flex-start;flex-direction:column;gap:4px}
+  .settings-inline-form,.settings-form-footer{align-items:stretch;flex-direction:column}
+  .mcp-catalog-controls{align-items:stretch;flex-direction:column}
+  .mcp-catalog-controls>input{max-width:none}
+  .mcp-catalog-grid{grid-template-columns:1fr}
+}
