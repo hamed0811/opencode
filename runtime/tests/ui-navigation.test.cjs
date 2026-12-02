@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+const mainSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'desktop', 'main.cjs'), 'utf8');
+const indexSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
 
 test('Tom has six focused top-level workspace areas', () => {
   for (const key of ['chat', 'agents', 'projects', 'activity', 'settings', 'tools']) {
@@ -85,4 +87,30 @@ test('Grok-style recent chat list follows the selected agent conversation', () =
   assert.match(appSource, /recentChatsPanel/);
   assert.match(appSource, /function renderRecentChats\(\)/);
   assert.match(appSource, /selectedChatAgentId = row\.agent\.id/);
+});
+
+
+test('Tom routes OpenCode through the authenticated local CLI, not the public free inference endpoint', () => {
+  assert.match(mainSource, /createOpenCodeLocalClient/);
+  assert.match(mainSource, /runDetectedAgent/);
+  assert.doesNotMatch(mainSource, /createOpenCodeFreeClient|OPENCODE_FREE_MODEL/);
+  assert.match(indexSource, /value="opencode-local"/);
+  assert.doesNotMatch(indexSource, /deepseek-v4\.1-flash-free/);
+});
+
+test('Jarvis-style discovery identifies local model endpoints and installed agent CLIs', () => {
+  assert.match(mainSource, /scanLocalModelProviders/);
+  assert.match(mainSource, /local-ai:discover/);
+  assert.match(mainSource, /claude-agent-acp/);
+  assert.match(mainSource, /codex/);
+  assert.match(mainSource, /gemini/);
+  assert.match(appSource, /setupLocalAiDiscovery/);
+  assert.match(appSource, /testOpenCodeConnection/);
+});
+
+test('the direct chat composer has a focused Jarvis-inspired interface', () => {
+  assert.match(appSource, /local-ai-discovery-grid/);
+  const styles = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'styles.css'), 'utf8');
+  assert.match(styles, /TOM\s+\/\s+NEURAL INTERFACE/);
+  assert.match(styles, /direct-chat-composer:focus-within/);
 });
