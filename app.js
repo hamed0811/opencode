@@ -1001,6 +1001,16 @@ function addLiveEvent(event) {
   head.append(title, time);
   item.append(head);
   if (route.textContent) item.append(route);
+  if (Array.isArray(payload.selectedSkills) && payload.selectedSkills.length) {
+    const skills = document.createElement('div');
+    skills.className = 'mission-skill-trace';
+    for (const skill of payload.selectedSkills) {
+      const tag = document.createElement('span');
+      tag.textContent = skill.name || skill.id;
+      skills.append(tag);
+    }
+    item.append(skills);
+  }
   if (payload.text || payload.task || payload.error) {
     const body = document.createElement('div');
     body.className = 'live-event-body';
@@ -1217,9 +1227,10 @@ document.getElementById('workspaceStart').addEventListener('click', async event 
     const response = await window.councilCompanion.runCouncilTask({ task, ...selectedCouncilSettings(), projectId: activeProjectId, agents: getSelectedMissionAgents() });
     if (!response?.ok) throw new Error(response?.error || 'council_run_failed');
     activeRunId = response.result.id;
+    const appliedSkills = Array.isArray(response.result.selectedSkills) ? response.result.selectedSkills.map(skill => skill.name).filter(Boolean) : [];
     workspacePrompt.value = '';
     await refreshWorkspaceRuns(activeRunId);
-    showToast(response.result?.status==='paused'?'مأموریت متوقف شد و بعداً قابل ادامه است.':response.result?.status==='cancelled'?'مأموریت لغو شد.':'مأموریت تکمیل شد و حافظه پروژه ذخیره شد.');
+    showToast((response.result?.status==='paused'?'مأموریت متوقف شد و بعداً قابل ادامه است.':response.result?.status==='cancelled'?'مأموریت لغو شد.':'مأموریت تکمیل شد و حافظه پروژه ذخیره شد.') + (appliedSkills.length ? ' مهارت‌ها: ' + appliedSkills.join('، ') : ''));
   } catch (error) {
     showToast('اجرای شورا متوقف شد: ' + (error.message || 'unknown'));
     await refreshWorkspaceRuns(activeRunId);
