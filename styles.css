@@ -751,3 +751,6 @@ html[data-theme=light] .recent-chat-item:hover,html[data-theme=light] .recent-ch
   .local-ai-discovery-grid{grid-template-columns:1fr}
 }
 body.reduce-motion .direct-chat-composer,body.reduce-motion .direct-chat-composer button{transition:none}
+
+.local-ai-discovery-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.local-ai-discovery-actions button{white-space:nowrap}
