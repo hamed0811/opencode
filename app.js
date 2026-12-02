@@ -1,13 +1,22 @@
-const agents = [
+const councilAgents = [
   { id: 'architect', name: 'معمار', role: 'برنامه و معماری', initial: 'م', cls: 'architect-avatar', status: 'آماده', statusCls: '' },
   { id: 'builder', name: 'مجری', role: 'پیاده‌سازی و تحویل', initial: 'م', cls: 'backend-avatar', status: 'آماده', statusCls: '' },
   { id: 'critic', name: 'منتقد', role: 'امنیت و کیفیت', initial: 'ن', cls: 'critic-avatar', status: 'آماده', statusCls: '' },
   { id: 'orchestrator', name: 'هماهنگ‌کننده', role: 'ترکیب و تصمیم نهایی', initial: 'ه', cls: 'judge-avatar', status: 'آماده', statusCls: '' }
 ];
+function readCustomAgents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('tom-custom-agents') || '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(item => item && typeof item.id === 'string' && typeof item.name === 'string')
+      .map(item => ({ id: item.id, name: String(item.name).slice(0,48), role: String(item.role || 'ایجنت سفارشی').slice(0,160), initial: String(item.name).slice(0,1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true }));
+  } catch { return []; }
+}
+let agents = [{ id: 'tom', name: 'Tom', role: 'ایجنت اصلی و دستیار مستقیم', initial: 'T', cls: 'judge-avatar', status: 'آماده', statusCls: '', main: true }, ...readCustomAgents()];
 const messages = [];
 const characterCatalog = [{id:'robot',name:'ربات',glyph:'🤖'},{id:'human',name:'انسان',glyph:'🧑‍🚀'},{id:'cat',name:'گربه',glyph:'🐱'},{id:'fox',name:'روباه',glyph:'🦊'},{id:'owl',name:'جغد',glyph:'🦉'},{id:'alien',name:'فضایی',glyph:'👽'},{id:'orb',name:'گوی هوشمند',glyph:'🔮'},{id:'dragon',name:'اژدها',glyph:'🐉'}];
-let agentCharacters = {architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'};
-let selectedCharacterAgent = 'architect';
+let agentCharacters = {tom:'cat',architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'};
+let selectedCharacterAgent = 'tom';
 function characterGlyph(id){return characterCatalog.find(item=>item.id===id)?.glyph||'🤖';}
 function renderCharacterPicker(){const grid=document.getElementById('characterPickerGrid');if(!grid)return;const agent=agents.find(item=>item.id===selectedCharacterAgent)||agents[0];document.getElementById('characterAgentName').textContent=agent?.name||'';grid.innerHTML=characterCatalog.map(item=>`<button type="button" class="character-choice" data-character="${item.id}" title="${item.name}" aria-label="${item.name}" aria-pressed="${agentCharacters[selectedCharacterAgent]===item.id}">${item.glyph}</button>`).join('');}
 async function loadAgentCharacterProfile(){try{const saved=JSON.parse(localStorage.getItem('council-agent-characters')||'{}');agentCharacters={...agentCharacters,...saved};if(window.councilCompanion?.listAgentCharacters){const response=await window.councilCompanion.listAgentCharacters();if(response?.ok)agentCharacters={...agentCharacters,...response.profile};}}catch(error){console.warn('Agent character preferences could not be loaded.');}renderAgents();renderLiveAgents();renderCharacterPicker();}
@@ -556,7 +565,7 @@ const workspaceProjectSelect = document.getElementById('workspaceProjectSelect')
 const liveAgentBoard = document.getElementById('liveAgentBoard');
 const liveEventTimeline = document.getElementById('liveEventTimeline');
 const workspaceMemory = document.getElementById('workspaceMemory');
-const agentRuntimeState = new Map(agents.map(agent => [agent.id, { ...agent }]));
+const agentRuntimeState = new Map(councilAgents.map(agent => [agent.id, { ...agent }]));
 let activeRunId = null;
 let activeProjectId = 'default';
 let runClockActive = false;
@@ -588,7 +597,7 @@ function setOmniStatus(ready, text) {
 function renderLiveAgents() {
   liveAgentBoard.innerHTML = '';
   for (const agent of agentRuntimeState.values()) {
-    const publicAgent = agents.find(item => item.id === agent.id);
+    const publicAgent = councilAgents.find(item => item.id === agent.id);
     if (publicAgent) Object.assign(publicAgent, agent);
     const card = document.createElement('article');
     card.className = 'live-agent-card' + (agent.statusCls === 'active-status' ? ' is-running' : agent.statusCls === 'done-status' ? ' is-done' : agent.statusCls === 'error-status' ? ' is-error' : '');
@@ -895,8 +904,165 @@ if (window.councilCompanion?.onCouncilEvent) {
     if (event.type === 'run_completed' || event.type === 'run_paused') refreshWorkspaceRuns(activeRunId);
   });
 }
+
+/* Direct chat and clean top-level navigation */
+let selectedChatAgentId = 'tom';
+let directChatHistories = {};
+try { directChatHistories = JSON.parse(localStorage.getItem('tom-direct-chat-history') || '{}') || {}; } catch { directChatHistories = {}; }
+function saveDirectChatHistories() {
+  try { localStorage.setItem('tom-direct-chat-history', JSON.stringify(directChatHistories)); } catch { showToast('ذخیره تاریخچه چت در مرورگر ممکن نشد.'); }
+}
+function selectedDirectAgent() { return agents.find(agent => agent.id === selectedChatAgentId) || agents[0]; }
+function renderDirectChat() {
+  const agent = selectedDirectAgent();
+  if (!agent) return;
+  document.getElementById('directChatTitle').innerHTML = agent.main ? 'Tom <span class="chat-main-badge">ایجنت اصلی</span>' : escapeHtml(agent.name);
+  document.getElementById('directChatSubtitle').textContent = agent.main ? 'گفت‌وگوی عادی؛ بدون ایجاد مأموریت یا اجرای خودکار پروژه.' : 'گفت‌وگوی مستقیم با ایجنت سفارشی شما.';
+  const list = document.getElementById('directChatMessages');
+  const history = directChatHistories[agent.id] || [];
+  list.innerHTML = history.length ? history.map(item => '<article class="direct-chat-message '+(item.role==='user'?'from-user':'from-agent')+'"><strong>'+(item.role==='user'?'شما':escapeHtml(agent.name))+'</strong><p>'+escapeHtml(item.content).replace(/\r?\n/g,'<br>')+'</p></article>').join('') : '<div class="direct-chat-empty">گفت‌وگو را با یک پیام شروع کنید.</div>';
+  list.scrollTop = list.scrollHeight;
+  renderAgents();
+}
+async function loadDirectChatModels() {
+  const provider = document.getElementById('chatProvider').value;
+  const select = document.getElementById('chatModel');
+  const current = select.value;
+  const status = document.getElementById('directChatStatus');
+  select.disabled = true;
+  status.textContent = 'در حال دریافت فهرست مدل‌ها…';
+  try {
+    let models = [];
+    if (provider === 'opencode-free') {
+      const result = await window.councilCompanion.listOpenCodeFreeModels();
+      if (!result?.ok) throw new Error(result?.error || 'opencode_free_models_failed');
+      models = result.result.models || [];
+    } else if (provider === 'omniroute') {
+      const result = await window.councilCompanion.listOmniRouteModels();
+      if (!result?.ok) throw new Error(result?.error || 'omniroute_models_failed');
+      models = result.result.models || [];
+    } else {
+      const result = await window.councilCompanion.listOllamaModels();
+      if (!result?.ok) throw new Error(result?.error || 'ollama_models_failed');
+      models = result.result.models || [];
+    }
+    select.innerHTML = '';
+    for (const model of models) {
+      const option = document.createElement('option');
+      option.value = typeof model === 'string' ? model : model.id;
+      option.textContent = typeof model === 'string' ? model : (model.name || model.id);
+      select.append(option);
+    }
+    if (!select.options.length) throw new Error('no_models_available');
+    if ([...select.options].some(option => option.value === current)) select.value = current;
+    status.textContent = models.length + ' مدل در دسترس است';
+  } catch (error) {
+    select.innerHTML = '<option value="">مدلی در دسترس نیست</option>';
+    status.textContent = 'خطای دریافت مدل: ' + (error.message || 'unknown_error');
+  } finally { select.disabled = false; }
+}
+async function sendDirectChatMessage(event) {
+  event.preventDefault();
+  const input = document.getElementById('directChatPrompt');
+  const text = input.value.trim();
+  if (!text) { input.focus(); return; }
+  const agent = selectedDirectAgent();
+  if (!agent) return;
+  const history = directChatHistories[agent.id] || (directChatHistories[agent.id] = []);
+  history.push({ role: 'user', content: text });
+  input.value = '';
+  saveDirectChatHistories();
+  renderDirectChat();
+  const send = document.getElementById('directChatSend');
+  const status = document.getElementById('directChatStatus');
+  send.disabled = true;
+  status.textContent = 'در حال دریافت پاسخ…';
+  try {
+    const response = await window.councilCompanion.sendAssistantMessage({
+      provider: document.getElementById('chatProvider').value,
+      model: document.getElementById('chatModel').value,
+      agent: { name: agent.name, role: agent.role },
+      messages: history.slice(-40).map(item => ({ role: item.role, content: item.content }))
+    });
+    if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
+    history.push({ role: 'assistant', content: response.result?.text || 'پاسخ خالی بود.' });
+    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value);
+  } catch (error) {
+    const message = error.message || 'unknown_error';
+    history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + message });
+    status.textContent = message.includes('429') || message.toLowerCase().includes('rate') ? 'سرویس درخواست را با محدودیت 429 رد کرد؛ سهمیه حساب را قطعی فرض نکنید.' : 'ارسال ناموفق: ' + message;
+  } finally {
+    saveDirectChatHistories();
+    renderDirectChat();
+    send.disabled = false;
+    input.focus();
+  }
+}
+function createCustomAgent() {
+  const name = window.prompt('نام ایجنت جدید را وارد کنید:');
+  if (!name || !name.trim()) return;
+  const role = window.prompt('وظیفه ایجنت را کوتاه بنویسید:', 'دستیار تخصصی');
+  const agent = { id: 'agent-' + Date.now().toString(36), name: name.trim().slice(0,48), role: String(role || 'ایجنت سفارشی').trim().slice(0,160) };
+  agents.push({ ...agent, initial: agent.name.slice(0,1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true });
+  try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({id,name,role}) => ({id,name,role}))); } catch {}
+  agentCharacters[agent.id] = 'robot';
+  selectedChatAgentId = agent.id;
+  selectedCharacterAgent = agent.id;
+  renderAgents(); renderCharacterPicker(); renderDirectChat();
+  showToast('ایجنت جدید ساخته شد.');
+}
+function setupWorkspaceTabs() {
+  const mainColumn = document.querySelector('.main-column');
+  if (!mainColumn || document.getElementById('workspaceTabs')) return;
+  const nav = document.createElement('nav');
+  nav.id = 'workspaceTabs'; nav.className = 'workspace-tabs'; nav.setAttribute('aria-label','بخش‌های برنامه');
+  nav.innerHTML = '<button type="button" class="active" data-tab="chat">چت</button><button type="button" data-tab="missions">مأموریت‌ها</button><button type="button" data-tab="settings">تنظیمات</button><button type="button" data-tab="tools">ابزارها</button>';
+  mainColumn.prepend(nav);
+  const panes = {};
+  for (const key of ['chat','missions','settings','tools']) {
+    panes[key] = document.createElement('div');
+    panes[key].className = 'workspace-tab-panel';
+    panes[key].dataset.tabPanel = key;
+    panes[key].hidden = key !== 'chat';
+    mainColumn.append(panes[key]);
+  }
+  const move = (selector, tab) => { const node=document.querySelector(selector); if(node) panes[tab].append(node); };
+  move('#directChatWorkspace','chat');
+  move('.project-header','missions');
+  move('#omnirouteWorkspace','missions');
+  move('.progress-strip','missions');
+  move('.discussion','missions');
+  move('.gateway-panel','settings');
+  move('#geminiWorkspace','settings');
+  move('#connectorsWorkspace','settings');
+  move('#omniSetup','settings');
+  move('#extendedToolsPanel','settings');
+  move('#tradingRoom','tools');
+  nav.addEventListener('click',event=>{
+    const button=event.target.closest('[data-tab]');
+    if(!button)return;
+    nav.querySelectorAll('[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    Object.entries(panes).forEach(([key,pane])=>pane.hidden=key!==button.dataset.tab);
+  });
+}
+document.getElementById('directChatComposer').addEventListener('submit', sendDirectChatMessage);
+document.getElementById('directChatPrompt').addEventListener('keydown', event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();document.getElementById('directChatComposer').requestSubmit();}});
+document.getElementById('chatProvider').addEventListener('change', loadDirectChatModels);
+document.getElementById('chatRefreshModels').addEventListener('click', loadDirectChatModels);
+document.getElementById('addAgentBtn').addEventListener('click', createCustomAgent);
+document.getElementById('agentList').addEventListener('click',event=>{
+  const button=event.target.closest('[data-agent]');
+  if(!button)return;
+  selectedCharacterAgent=button.dataset.agent;
+  selectedChatAgentId=button.dataset.agent;
+  renderAgents(); renderCharacterPicker(); renderDirectChat();
+});
+setupWorkspaceTabs();
+renderDirectChat();
+loadDirectChatModels();
+
 loadAgentCharacterProfile();
-document.getElementById('agentList').addEventListener('click',event=>{const button=event.target.closest('[data-agent]');if(!button)return;selectedCharacterAgent=button.dataset.agent;renderAgents();renderCharacterPicker();});
+
 document.getElementById('characterPickerGrid')?.addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button)setAgentCharacter(selectedCharacterAgent,button.dataset.character);});
 window.councilCompanion?.onAgentCharactersUpdated?.(profile=>{agentCharacters={...agentCharacters,...profile};renderAgents();renderLiveAgents();renderCharacterPicker();});
 loadOmniStatus();
