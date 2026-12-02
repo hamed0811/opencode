@@ -38,6 +38,9 @@ function createOpenAICompatibleProvider(config, options = {}) {
   async function request(path, init = {}, externalSignal) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener('abort', abortFromCaller, { once: true });
     try {
       const response = await fetchImpl(`${provider.baseUrl}${path}`, {
         ...init, headers: { ...getHeaders(), ...(init.headers || {}) }, signal: controller.signal
@@ -45,10 +48,14 @@ function createOpenAICompatibleProvider(config, options = {}) {
       if (!response.ok) throw new Error(`provider_http_${response.status}`);
       return await response.json();
     } catch (error) {
-      if (externalSignal?.aborted) throw new Error('request_aborted');\n      if (error.name === 'AbortError') throw new Error('provider_timeout');
+      if (externalSignal?.aborted) throw new Error('request_aborted');
+      if (error.name === 'AbortError') throw new Error('provider_timeout');
       if (/^provider_/.test(error.message)) throw error;
       throw new Error('provider_request_failed');
-    } finally { clearTimeout(timer); externalSignal?.removeEventListener('abort', abortFromCaller); }
+    } finally {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', abortFromCaller);
+    }
   }
 
   return Object.freeze({
@@ -72,7 +79,7 @@ function createOpenAICompatibleProvider(config, options = {}) {
           ...(Number.isFinite(params.temperature) ? { temperature: params.temperature } : {}),
           ...(Number.isInteger(params.maxTokens) ? { max_tokens: params.maxTokens } : {})
         })
-      });
+      }, params.signal);
       const content = data.choices?.[0]?.message?.content;
       if (typeof content !== 'string') throw new Error('provider_invalid_response');
       return { provider: provider.id, model: data.model || params.model || provider.model, text: content };
