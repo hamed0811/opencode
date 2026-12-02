@@ -41,7 +41,7 @@ const gatewayForm = document.getElementById('gatewayForm');
 const gatewayCount = document.getElementById('gatewayCount');
 let currentView = 'all';
 let isPaused = false;
-let messageTotal = 31;
+let messageTotal = messages.length;
 let editingGatewayId = null;
 let gatewayProfiles = loadStoredGateways();
 
@@ -190,8 +190,8 @@ document.getElementById('sendBtn').addEventListener('click', addMessage);
 messageInput.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); addMessage(); } });
 messageInput.addEventListener('input', () => { messageInput.style.height = 'auto'; messageInput.style.height = `${Math.min(messageInput.scrollHeight, 100)}px`; });
 document.getElementById('pauseBtn').addEventListener('click', event => { isPaused = !isPaused; event.currentTarget.innerHTML = isPaused ? '<svg viewBox="0 0 24 24"><path d="m6 12 4 4L18 8"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'; showToast(isPaused ? 'جلسه موقتاً متوقف شد.' : 'جلسه ادامه پیدا کرد.'); });
-document.getElementById('approveBtn').addEventListener('click', () => { showToast('حکم تأیید شد؛ branch و Pull Request نمونه ساخته می‌شود.'); document.getElementById('approveBtn').innerHTML = 'حکم تأیید شد <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>'; document.getElementById('approveBtn').style.background = '#3a8b7e'; });
-document.getElementById('approvalBtn').addEventListener('click', () => { showToast('تأیید شما ثبت شد و به قاضی اطلاع داده شد.'); document.getElementById('approvalBtn').textContent = 'تأیید شد'; document.getElementById('approvalBtn').disabled = true; });
+document.getElementById('approveBtn').addEventListener('click', () => { showToast('این فقط پیش‌نمایش است؛ هیچ branch یا Pull Request ساخته نشد.'); document.getElementById('approveBtn').innerHTML = 'تأیید نمونه <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>'; document.getElementById('approveBtn').style.background = '#3a8b7e'; });
+document.getElementById('approvalBtn').addEventListener('click', () => { showToast('تأیید نمونه ثبت شد؛ هیچ عملیات واقعی اجرا نشد.'); document.getElementById('approvalBtn').textContent = 'تأیید شد'; document.getElementById('approvalBtn').disabled = true; });
 document.querySelector('.decline-small').addEventListener('click', () => showToast('این درخواست برای بررسی بعدی علامت‌گذاری شد.'));
 document.getElementById('detailsBtn').addEventListener('click', () => showToast('حکم کامل در فایل docs/opencode-council-scenario.md ثبت شده است.'));
 document.getElementById('addGatewayBtn').addEventListener('click', () => openGatewayForm());
@@ -202,5 +202,5 @@ document.getElementById('saveGatewayBtn').addEventListener('click', saveGateway)
 document.getElementById('exportGatewayBtn').addEventListener('click', exportGateways);
 
 renderAgents(); renderMessages(); renderGateways(); loadProjectGateways();
-let seconds = 1397;
+let seconds = 0;
 setInterval(() => { if (!isPaused) { seconds += 1; const h = String(Math.floor(seconds / 3600)).padStart(2, '۰'); const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '۰'); const s = String(seconds % 60).padStart(2, '۰'); document.getElementById('elapsed').textContent = `${h}:${m}:${s}`; } }, 1000);
