@@ -24,13 +24,32 @@
 
       <main class="workspace">
         <aside class="sidebar panel">
-          <div class="sidebar-heading"><div><div class="eyebrow">اتاق فرمان <span class="muted-slash">/</span> تیم ایجنت‌ها</div><h1>اعضای جلسه <span class="count-badge">۹</span></h1></div><button class="small-icon" aria-label="افزودن ایجنت" title="افزودن ایجنت"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+          <div class="sidebar-heading"><div><div class="eyebrow">اتاق فرمان <span class="muted-slash">/</span> تیم ایجنت‌ها</div><h1>ایجنت‌ها <span class="count-badge" id="agentCount">۱</span></h1></div><button id="addAgentBtn" class="small-icon" aria-label="افزودن ایجنت" title="افزودن ایجنت"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
           <div class="agent-list" id="agentList"></div>
           <section class="character-picker" aria-label="انتخاب ظاهر ایجنت"><div class="character-picker-head"><strong>شخصیت ایجنت</strong><span id="characterAgentName">معمار</span></div><div class="character-picker-grid" id="characterPickerGrid"></div><small>ظاهر هر ایجنت جداگانه ذخیره می‌شود.</small></section>
           <div class="sidebar-footer"><div class="health-label"><span><i class="health-dot"></i> سلامت سیستم</span><strong>۹۸٪</strong></div><div class="health-bar"><span></span></div><div class="sidebar-footnote"><span class="pulse-ring"></span> همه سرویس‌ها عملیاتی هستند</div></div>
         </aside>
 
         <section class="main-column">
+          <section id="directChatWorkspace" class="direct-chat panel">
+  <div class="direct-chat-head">
+    <div><div class="eyebrow">گفت‌وگوی مستقیم</div><h2 id="directChatTitle">Tom <span class="chat-main-badge">ایجنت اصلی</span></h2><p id="directChatSubtitle">گفت‌وگوی عادی؛ بدون ایجاد مأموریت یا اجرای خودکار پروژه.</p></div>
+    <div class="direct-chat-models">
+      <label for="chatProvider">سرویس</label>
+      <select id="chatProvider"><option value="opencode-free" selected>OpenCode Free</option><option value="omniroute">OmniRoute</option><option value="ollama">Ollama محلی</option></select>
+      <label for="chatModel">مدل</label>
+      <select id="chatModel"><option value="deepseek-v4.1-flash-free">DeepSeek V4.1 Flash Free</option></select>
+      <button id="chatRefreshModels" type="button" class="omni-secondary">به‌روزرسانی مدل‌ها</button>
+    </div>
+  </div>
+  <div id="directChatStatus" class="direct-chat-status" role="status">آماده</div>
+  <div id="directChatMessages" class="direct-chat-messages" aria-live="polite"><div class="direct-chat-empty">سلام! پیام خود را برای Tom بنویس.</div></div>
+  <form id="directChatComposer" class="direct-chat-composer">
+    <textarea id="directChatPrompt" rows="2" placeholder="پیام خود را بنویسید…"></textarea>
+    <button id="directChatSend" type="submit">ارسال پیام</button>
+  </form>
+  <div class="direct-chat-footer"><span>مدل انتخابی فقط برای همین گفت‌وگو استفاده می‌شود.</span><span>Ctrl + Enter برای ارسال</span></div>
+</section>
           <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>رویدادها</span><strong id="messageCount">۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text" id="projectStageState">آماده</strong></div></div></section>
           <section class="omniroute-workspace panel" id="omnirouteWorkspace">
             <div class="omni-head">
