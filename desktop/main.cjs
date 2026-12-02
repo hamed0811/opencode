@@ -428,20 +428,25 @@ function createPrimaryAssistantToolRuntime(provider, model, availableAgents) {
 
 async function directAssistantChat(payload = {}) {
   const provider = normalizeChatProvider(payload.provider);
-  if (!['opencode-local', 'omniroute', 'ollama', 'gemini'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('assistant_provider_unsupported');
+  if (!['opencode-local', 'omniroute', 'ollama', 'gemini'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) {
+    throw new Error('assistant_provider_unsupported');
+  }
   const model = String(payload.model || '').trim();
+  const rawMode = String(payload.mode || 'agent').trim().toLowerCase();
+  const mode = ['agent', 'ask', 'plan', 'debug'].includes(rawMode) ? rawMode : 'agent';
   const agent = payload.agent && typeof payload.agent === 'object' ? payload.agent : {};
   const name = String(agent.name || 'Tom').slice(0, 80);
   const role = String(agent.role || 'ایجنت اصلی').slice(0, 300);
   if (!Array.isArray(payload.messages) || !payload.messages.length) throw new Error('assistant_messages_required');
   const history = payload.messages.slice(-40).map(message => {
-    const role = message?.role === 'assistant' ? 'assistant' : 'user';
+    const messageRole = message?.role === 'assistant' ? 'assistant' : 'user';
     const content = String(message?.content || '').slice(0, 12000);
-    return { role, content };
+    return { role: messageRole, content };
   }).filter(message => message.content);
   if (!history.length) throw new Error('assistant_messages_required');
 
   const isPrimary = agent.id === 'tom' && agent.primary === true;
+  const canUseTomTools = isPrimary && mode === 'agent';
   const availableAgents = (Array.isArray(payload.availableAgents) ? payload.availableAgents : [])
     .filter(item => item && /^agent-[a-z0-9_-]{1,70}$/i.test(String(item.id || '')))
     .slice(0, 12)
@@ -451,16 +456,27 @@ async function directAssistantChat(payload = {}) {
       role: String(item.role || 'ایجنت تخصصی').slice(0, 160)
     }));
 
+  const modeInstructions = {
+    agent: canUseTomTools
+      ? 'MODE: AGENT. You may use only the Tom tools listed below. Ask for approval before sensitive actions. Never claim an action is complete without its tool result.'
+      : 'MODE: AGENT. This specialist has no desktop tools. Give a practical answer and do not claim to control Windows.',
+    ask: 'MODE: ASK. Read and explain only. Do not call tools, delegate work, edit files, or start missions. State facts and uncertainty.',
+    plan: 'MODE: PLAN. Produce a plan with ordered steps, dependencies, risks, and acceptance checks. Do not execute steps, call tools, or delegate work.',
+    debug: 'MODE: DEBUG. Diagnose from the evidence in the conversation. State likely causes, tests, and safe fixes. Do not change anything or call tools.'
+  };
+
   const systemContent = [
-    'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly.',
-    'Normal chat is separate from project missions. Do not start missions unless the user asks you to delegate work or involve other agents.',
+    'You are ' + name + '. Role: ' + role + '. You are an assistant inside Tom.',
     'Answer in the same language as the user. Use clear Persian when the user writes Persian.',
-    isPrimary ? PRIMARY_AGENT_TOOL_GUIDE : 'You are a custom specialist chat. You do not have Windows tools or authority to control other agents.',
+    'Normal chat is separate from project missions.',
+    modeInstructions[mode],
+    canUseTomTools ? PRIMARY_AGENT_TOOL_GUIDE :
+      'You do not have permission to use Windows tools, connectors, or other agents in this mode. Do not output a tom_tool_call.',
     isPrimary && String(payload.personalInstructions || '').trim()
       ? 'User personal instructions: ' + String(payload.personalInstructions).trim().slice(0, 2000)
       : ''
   ];
-  if (isPrimary) {
+  if (canUseTomTools) {
     const connectedApps = connectorHost
       ? (await connectorHost.list()).filter(item => item.connected)
       : [];
@@ -471,16 +487,14 @@ async function directAssistantChat(payload = {}) {
       ? availableAgents.map(item => item.id + ' | ' + item.name + ' | ' + item.role).join('\n')
       : 'No user-created agents are available. The built-in architect, builder and critic remain available.'));
   }
+
   const messages = [{ role: 'system', content: systemContent.join('\n\n') }, ...history];
+  const chat = conversation => chatWithProvider(provider, model, conversation);
 
-  const selectedModel = model;
-  const chat = conversation => chatWithProvider(provider, selectedModel, conversation);
-
-  if (!isPrimary) return chat(messages);
-  const tools = createPrimaryAssistantToolRuntime(provider, selectedModel, availableAgents);
+  if (!canUseTomTools) return chat(messages);
+  const tools = createPrimaryAssistantToolRuntime(provider, model, availableAgents);
   return runPrimaryAssistantTurn({ chat, messages, tools, maxToolCalls: 4 });
 }
-
 async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
   if (!key) throw new Error('gemini_api_key_missing');
