@@ -586,6 +586,7 @@ let runClockActive = false;
 let omniConfigured = false;
 let ollamaConfigured = false;
 let openCodeLocalReady = false;
+let geminiConfigured = false;
 let localAiDiscoveryState = null;
 let liveEvents = [];
 
@@ -633,7 +634,8 @@ function selectedCouncilSettings(){
 function restoreMissionDefaults(){
  try{
   let provider=localStorage.getItem('tom-default-task-provider'),model=localStorage.getItem('tom-default-task-model');
-  if(provider==='opencode-free')provider='opencode-local';
+  if(provider==='opencode-free'){provider='opencode-local';model='';}
+  if(provider==='opencode-local'&&model==='deepseek-v4.1-flash-free')model='';
   if(provider&&[...document.getElementById('agentProvider').options].some(option=>option.value===provider))document.getElementById('agentProvider').value=provider;
   if(model&&[...omniModel.options].some(option=>option.value===model))omniModel.value=model;
  }catch{}
@@ -643,6 +645,7 @@ function updateCouncilAvailability() {
   const ready = provider === 'opencode-local' ? openCodeLocalReady :
     provider === 'omniroute' ? omniConfigured :
     provider === 'ollama' ? ollamaConfigured :
+    provider === 'gemini' ? geminiConfigured :
     provider.startsWith('local:') ? Boolean(localAiDiscoveryState?.providers?.some(item => 'local:'+item.id===provider)) :
     provider.startsWith('agent-cli:') ? Boolean(localAiDiscoveryState?.agents?.some(item => 'agent-cli:'+item.id===provider && item.chatSupported)) : false;
   const local = provider === 'ollama';
@@ -760,7 +763,8 @@ function renderLocalAiDiscovery() {
   const providers = localAiDiscoveryState.providers || [];
   const agentsFound = (localAiDiscoveryState.agents || []).filter(item => item.status === 'available');
   const supportedAgents = agentsFound.filter(item => item.chatSupported);
-  summary.textContent = providers.length + ' سرویس مدل محلی، ' + agentsFound.length + ' ابزار ایجنتی؛ ' + supportedAgents.length + ' مورد با اتصال مستقیم';
+  const configured = localAiDiscoveryState.configuredProviders || [];
+  summary.textContent = providers.length + ' سرویس مدل محلی، ' + agentsFound.length + ' ابزار ایجنتی؛ ' + supportedAgents.length + ' مورد با اتصال مستقیم · ' + configured.length + ' Provider ابری با کلید ذخیره‌شده';
   status.textContent = localAiDiscoveryState.openCode?.ready
     ? 'OpenCode آماده است · ' + (localAiDiscoveryState.openCode.models?.length || 0) + ' مدل'
     : localAiDiscoveryState.openCode?.ok
@@ -841,6 +845,15 @@ async function scanLocalAiEnvironment() {
       const value = provider.type === 'ollama' ? 'ollama' : 'local:' + provider.id;
       ensureProviderOption(chatProvider, value, provider.name + ' · محلی');
       ensureProviderOption(missionProvider, value, provider.name + ' · محلی');
+    }
+    geminiConfigured = Boolean(response.result.configuredProviders?.includes('gemini'));
+    if (geminiConfigured) {
+      ensureProviderOption(chatProvider, 'gemini', 'Google Gemini · کلید ذخیره‌شده');
+      ensureProviderOption(missionProvider, 'gemini', 'Google Gemini · کلید ذخیره‌شده');
+    }
+    if (response.result.configuredProviders?.includes('omniroute')) {
+      ensureProviderOption(chatProvider, 'omniroute', 'OmniRoute · کلید ذخیره‌شده');
+      ensureProviderOption(missionProvider, 'omniroute', 'OmniRoute · کلید ذخیره‌شده');
     }
     for (const agent of response.result.agents || []) {
       if (agent.status !== 'available' || !agent.chatSupported) continue;
@@ -1243,6 +1256,8 @@ async function loadDirectChatModels() {
       defaultLabel = 'مدل پیش‌فرض تنظیم‌شده در OpenCode';
     } else if (provider.startsWith('agent-cli:')) {
       defaultLabel = 'مدل پیش‌فرض ایجنت نصب‌شده';
+    } else if (provider === 'gemini') {
+      defaultLabel = 'مدل پیش‌فرض Google Gemini';
     } else if (provider === 'omniroute') {
       const result = await window.councilCompanion.listOmniRouteModels();
       if (!result?.ok) throw new Error(result?.error || 'omniroute_models_failed');
@@ -1760,7 +1775,7 @@ document.getElementById('directChatPrompt').addEventListener('keydown', event =>
     document.getElementById('directChatComposer').requestSubmit();
   }
 });
-try{let p=localStorage.getItem('tom-default-chat-provider');window.__tomPreferredChatModel=localStorage.getItem('tom-default-chat-model')||'';if(p==='opencode-free')p='opencode-local';if(p&&[...document.getElementById('chatProvider').options].some(option=>option.value===p))document.getElementById('chatProvider').value=p;}catch{}
+try{let p=localStorage.getItem('tom-default-chat-provider');window.__tomPreferredChatModel=localStorage.getItem('tom-default-chat-model')||'';if(p==='opencode-free'){p='opencode-local';window.__tomPreferredChatModel='';}if(p&&[...document.getElementById('chatProvider').options].some(option=>option.value===p))document.getElementById('chatProvider').value=p;}catch{}
 document.getElementById('chatProvider').addEventListener('change', loadDirectChatModels);
 document.getElementById('chatProvider').addEventListener('change',value=>{try{localStorage.setItem('tom-default-chat-provider',value);}catch{}});
 document.getElementById('chatModel').addEventListener('change',value=>{window.__tomPreferredChatModel=value;try{localStorage.setItem('tom-default-chat-model',value);}catch{}});
@@ -1843,6 +1858,7 @@ document.getElementById('agentProvider').addEventListener('change',async()=>{
  try{
   if(p==='opencode-local')await loadOpenCodeLocalModels();
   else if(p==='omniroute'&&omniConfigured)await refreshOmniModels();
+  else if(p==='gemini')setModelOptions(omniModel,[],'مدل پیش‌فرض Google Gemini');
   else if(p==='ollama'&&ollamaConfigured){await loadOllamaModels();setModelOptions(omniModel,[],'مدل را از فهرست Ollama انتخاب کن');}
   else if(p.startsWith('local:')){
    const item=localAiDiscoveryState?.providers?.find(entry=>'local:'+entry.id===p);
