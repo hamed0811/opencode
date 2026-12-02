@@ -661,6 +661,224 @@ function setOmniStatus(ready, text) {
   omniStatus.classList.toggle('is-ready', Boolean(ready || openCodeLocalReady));
   updateCouncilAvailability();
 }
+
+function ensureProviderOption(select, value, label) {
+  if (!select || [...select.options].some(option => option.value === value)) return;
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = label;
+  select.append(option);
+}
+
+function setModelOptions(select, models, defaultLabel = '') {
+  if (!select) return;
+  const preferred = select.value;
+  select.innerHTML = '';
+  if (defaultLabel) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = defaultLabel;
+    select.append(option);
+  }
+  for (const model of models || []) {
+    const id = typeof model === 'string' ? model : model.id;
+    if (!id) continue;
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = typeof model === 'string' ? model : (model.name || model.id);
+    select.append(option);
+  }
+  if ([...select.options].some(option => option.value === preferred)) select.value = preferred;
+  else if (defaultLabel) select.value = '';
+  else if (select.options.length) select.selectedIndex = 0;
+}
+
+async function useDiscoveredModelProvider(item) {
+  const chatProvider = document.getElementById('chatProvider');
+  const missionProvider = document.getElementById('agentProvider');
+  if (item.type === 'ollama') {
+    const firstModel = item.models?.[0]?.id || '';
+    const response = await window.councilCompanion.connectOllama({ baseUrl: item.baseUrl, model: firstModel });
+    if (!response?.ok) throw new Error(response?.error || 'ollama_connect_failed');
+    ollamaConfigured = true;
+    await loadOllamaModels();
+    if (firstModel && [...ollamaModelsSelect.options].some(option => option.value === firstModel)) ollamaModelsSelect.value = firstModel;
+    ensureProviderOption(chatProvider, 'ollama', 'Ollama محلی');
+    ensureProviderOption(missionProvider, 'ollama', 'Ollama محلی');
+    chatProvider.value = 'ollama';
+    missionProvider.value = 'ollama';
+    await loadDirectChatModels();
+    updateCouncilAvailability();
+    return;
+  }
+  const value = 'local:' + item.id;
+  ensureProviderOption(chatProvider, value, item.name + ' · محلی');
+  ensureProviderOption(missionProvider, value, item.name + ' · محلی');
+  chatProvider.value = value;
+  missionProvider.value = value;
+  setModelOptions(document.getElementById('chatModel'), item.models || [], 'مدل پیش‌فرض سرویس محلی');
+  setModelOptions(omniModel, item.models || [], 'انتخاب مدل محلی');
+  try {
+    localStorage.setItem('tom-default-chat-provider', value);
+    localStorage.setItem('tom-default-task-provider', value);
+    localStorage.setItem('tom-default-task-model', omniModel.value);
+  } catch {}
+  window.__tomPreferredChatModel = document.getElementById('chatModel').value;
+  updateCouncilAvailability();
+  showToast(item.name + ' در Tom آماده استفاده است.');
+}
+
+async function useDiscoveredAgent(item) {
+  if (!item.chatSupported) throw new Error('برای این ایجنت هنوز رابط امن چت تعریف نشده است.');
+  const value = item.id === 'opencode' ? 'opencode-local' : 'agent-cli:' + item.id;
+  const label = item.name + (item.id === 'opencode' ? ' · محلی' : ' · CLI محلی');
+  ensureProviderOption(document.getElementById('chatProvider'), value, label);
+  ensureProviderOption(document.getElementById('agentProvider'), value, label);
+  document.getElementById('chatProvider').value = value;
+  document.getElementById('agentProvider').value = value;
+  setModelOptions(document.getElementById('chatModel'), [], 'مدل پیش‌فرض ' + item.name);
+  setModelOptions(omniModel, [], 'مدل پیش‌فرض ' + item.name);
+  try {
+    localStorage.setItem('tom-default-chat-provider', value);
+    localStorage.setItem('tom-default-task-provider', value);
+    localStorage.setItem('tom-default-task-model', '');
+  } catch {}
+  window.__tomPreferredChatModel = '';
+  if (item.id === 'opencode') {
+    openCodeLocalReady = Boolean(localAiDiscoveryState?.openCode?.ready);
+  }
+  updateCouncilAvailability();
+  await loadDirectChatModels();
+  showToast(item.name + ' برای چت و مأموریت انتخاب شد.');
+}
+
+function renderLocalAiDiscovery() {
+  const grid = document.getElementById('localAiDiscoveryGrid');
+  const status = document.getElementById('localAiDiscoveryStatus');
+  const summary = document.getElementById('localAiDiscoverySummary');
+  if (!grid || !localAiDiscoveryState) return;
+  const providers = localAiDiscoveryState.providers || [];
+  const agentsFound = (localAiDiscoveryState.agents || []).filter(item => item.status === 'available');
+  const supportedAgents = agentsFound.filter(item => item.chatSupported);
+  summary.textContent = providers.length + ' سرویس مدل محلی، ' + agentsFound.length + ' ابزار ایجنتی؛ ' + supportedAgents.length + ' مورد با اتصال مستقیم';
+  status.textContent = localAiDiscoveryState.openCode?.ready
+    ? 'OpenCode آماده است · ' + (localAiDiscoveryState.openCode.models?.length || 0) + ' مدل'
+    : localAiDiscoveryState.openCode?.ok
+      ? 'OpenCode نصب است؛ فهرست مدل یا ورود Provider را بررسی کن.'
+      : 'OpenCode در PATH پیدا نشد.';
+  grid.innerHTML = '';
+
+  const addCard = (name, detail, badge, actionText, onClick, disabled = false) => {
+    const card = document.createElement('article');
+    card.className = 'local-ai-card';
+    const head = document.createElement('div');
+    head.className = 'local-ai-card-head';
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'local-ai-badge';
+    state.textContent = badge;
+    head.append(title, state);
+    const description = document.createElement('p');
+    description.textContent = detail;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = actionText;
+    button.disabled = disabled;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try { await onClick(); }
+      catch (error) { showToast('اتصال انجام نشد: ' + (error.message || 'unknown')); }
+      finally { button.disabled = disabled; }
+    });
+    card.append(head, description, button);
+    grid.append(card);
+  };
+
+  if (localAiDiscoveryState.openCode?.ok) {
+    const open = localAiDiscoveryState.openCode;
+    const auth = (open.authProviders || []).join('، ') || 'ورود Provider شناسایی نشد';
+    addCard('OpenCode', 'نسخه ' + open.version + ' · ' + (open.models?.length || 0) + ' مدل · حساب‌ها: ' + auth,
+      open.ready ? 'آماده' : 'نیازمند بررسی', 'استفاده در Tom', () => useDiscoveredAgent({ id: 'opencode', name: 'OpenCode', chatSupported: true }));
+  }
+
+  for (const item of providers) {
+    addCard(item.name, item.modelsCount + ' مدل · 127.0.0.1:' + item.port,
+      'متصل محلی', 'استفاده در چت و شورا', () => useDiscoveredModelProvider(item));
+  }
+
+  for (const item of agentsFound) {
+    if (item.id === 'opencode') continue;
+    const version = item.details?.version || 'نسخه مشخص نیست';
+    const pathText = item.details?.path || '';
+    addCard(item.name, version + (pathText ? ' · ' + pathText : ''),
+      item.chatSupported ? 'قابل اتصال' : 'فقط شناسایی شد',
+      item.chatSupported ? 'اتصال به Tom' : 'آداپتور موجود نیست',
+      () => useDiscoveredAgent(item), !item.chatSupported);
+  }
+  if (!providers.length && !agentsFound.length) {
+    grid.textContent = 'سرویس مدل یا ایجنت CLI پشتیبانی‌شده پیدا نشد. نصب و اجرای سرویس محلی را بررسی کن.';
+  }
+}
+
+async function scanLocalAiEnvironment() {
+  const status = document.getElementById('localAiDiscoveryStatus');
+  const button = document.getElementById('localAiScanButton');
+  if (button) { button.disabled = true; button.textContent = 'در حال اسکن…'; }
+  if (status) status.textContent = 'در حال بررسی برنامه‌ها و درگاه‌های محلی…';
+  try {
+    const response = await window.councilCompanion.discoverLocalAI();
+    if (!response?.ok) throw new Error(response?.error || 'local_ai_discovery_failed');
+    localAiDiscoveryState = response.result;
+    openCodeLocalReady = Boolean(response.result.openCode?.ok && response.result.openCode?.ready);
+    const chatProvider = document.getElementById('chatProvider');
+    const missionProvider = document.getElementById('agentProvider');
+    if (response.result.openCode?.ok) {
+      ensureProviderOption(chatProvider, 'opencode-local', 'OpenCode نصب‌شده');
+      ensureProviderOption(missionProvider, 'opencode-local', 'OpenCode نصب‌شده');
+    }
+    for (const provider of response.result.providers || []) {
+      const value = provider.type === 'ollama' ? 'ollama' : 'local:' + provider.id;
+      ensureProviderOption(chatProvider, value, provider.name + ' · محلی');
+      ensureProviderOption(missionProvider, value, provider.name + ' · محلی');
+    }
+    for (const agent of response.result.agents || []) {
+      if (agent.status !== 'available' || !agent.chatSupported) continue;
+      const value = agent.id === 'opencode' ? 'opencode-local' : 'agent-cli:' + agent.id;
+      ensureProviderOption(chatProvider, value, agent.name + ' · CLI محلی');
+      ensureProviderOption(missionProvider, value, agent.name + ' · CLI محلی');
+    }
+    if (!openCodeLocalReady && (response.result.providers || []).length) {
+      const first = response.result.providers[0];
+      if (first.type === 'ollama' || first.models?.length) {
+        // Detected endpoints are available in both provider selectors; the user can choose one.
+      }
+    }
+    renderLocalAiDiscovery();
+    updateCouncilAvailability();
+    if (status) status.textContent = 'اسکن کامل شد · فقط سرویس‌های محلی و فرمان‌های نصب‌شده بررسی شدند.';
+  } catch (error) {
+    if (status) status.textContent = 'اسکن ناموفق بود: ' + (error.message || 'unknown');
+    showToast('شناسایی سرویس‌های محلی ناموفق بود.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'اسکن دوباره'; }
+  }
+}
+
+function setupLocalAiDiscovery() {
+  const section = document.querySelector('[data-settings-section="tools"]');
+  if (!section || document.getElementById('localAiDiscoveryPanel')) return;
+  const panel = document.createElement('section');
+  panel.id = 'localAiDiscoveryPanel';
+  panel.className = 'settings-card local-ai-discovery';
+  panel.innerHTML = '<div class="local-ai-discovery-head"><div><strong>Jarvis · شناسایی هوشمند محیط</strong><p>Tom سرویس‌های مدل محلی و ابزارهای ایجنتی نصب‌شده را پیدا می‌کند. کلیدها و رمزها نمایش داده نمی‌شوند.</p></div><button type="button" id="localAiScanButton">اسکن سیستم</button></div><div id="localAiDiscoveryStatus" class="local-ai-discovery-status">برای شروع، سیستم را اسکن کن.</div><div id="localAiDiscoverySummary" class="local-ai-discovery-summary"></div><div id="localAiDiscoveryGrid" class="local-ai-discovery-grid"></div><small class="settings-help">اتصال خودکار فقط برای سرویس‌های محلی قابل شناسایی است. سرویس ابری به حساب و مجوز معتبر نیاز دارد.</small>';
+  const anchor = section.querySelector('#extendedToolsPanel');
+  if (anchor) section.insertBefore(panel, anchor);
+  else section.append(panel);
+  document.getElementById('localAiScanButton').addEventListener('click', scanLocalAiEnvironment);
+  scanLocalAiEnvironment();
+}
+
 function renderLiveAgents() {
   liveAgentBoard.innerHTML = '';
   for (const agent of agentRuntimeState.values()) {
