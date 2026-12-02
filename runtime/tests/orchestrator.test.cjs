@@ -193,3 +193,27 @@ test('active council work can be cancelled and cannot be resumed', async t => {
   assert.equal(cancelled.status, 'cancelled');
   await assert.rejects(orchestrator.resume(runId, { model: 'provider/model' }), /run_cancelled_not_resumable/);
 });
+
+
+test('selected workflow skills are included in every stage and saved with the mission', async t => {
+  const store = await createStore(t);
+  const captured = [];
+  const skills = [{ id: 'software-engineer', name: 'Software Engineering' }];
+  const orchestrator = createCouncilOrchestrator({
+    store,
+    chat: async (messages, context) => {
+      captured.push({ messages, context });
+      return { text: 'stage complete', model: context.model };
+    }
+  });
+  const result = await orchestrator.run('Build a feature', {
+    provider: 'opencode-local',
+    skillInstructions: 'WORKFLOW SKILL MARKER: inspect, plan, implement and test.',
+    selectedSkills: skills
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(result.selectedSkills, skills);
+  assert.ok(captured.every(call => call.messages[0].content.includes('WORKFLOW SKILL MARKER')));
+  const created = (await store.listEvents('default', { runId: result.id })).find(event => event.type === 'run_created');
+  assert.deepEqual(created.payload.selectedSkills, skills);
+});
