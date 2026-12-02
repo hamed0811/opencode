@@ -102,37 +102,33 @@ async function runOpenCodePrompt(prompt, options = {}) {
 
 async function ensureOpenCodeAgentConfig(directory) {
   const workspace = path.resolve(String(directory || process.cwd()));
-  await fs.mkdir(workspace, { recursive: true });
-  const configPath = path.join(workspace, 'opencode.json');
-  let config = {};
-  try {
-    config = JSON.parse(await fs.readFile(configPath, 'utf8'));
-    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('tom_opencode_config_invalid');
-  } catch (error) {
+  const agentDirectory = path.join(workspace, '.opencode', 'agent');
+  const agentFile = path.join(agentDirectory, 'tom-bridge.md');
+  await fs.mkdir(agentDirectory, { recursive: true });
+  const definition = [
+    '---',
+    'description: Tom text-only bridge. Built-in tools are disabled.',
+    'mode: primary',
+    'hidden: true',
+    'permission:',
+    '  "*": deny',
+    '---',
+    'You are the text-only model bridge for Tom.',
+    'Do not use, request, or call any built-in tool.',
+    'Return plain text.',
+    'Follow the system and user instructions included in the prompt.',
+    'For a Tom tool request, return exactly one <tom_tool_call> JSON block.',
+    'Do not execute the requested action yourself.',
+    ''
+  ].join('\n');
+  let existing = '';
+  try { existing = await fs.readFile(agentFile, 'utf8'); } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  if (config.agents !== undefined && (!config.agents || typeof config.agents !== 'object' || Array.isArray(config.agents))) {
-    throw new Error('tom_opencode_agents_config_invalid');
-  }
-  const agents = { ...(config.agents || {}) };
-  const current = agents['tom-bridge'] && typeof agents['tom-bridge'] === 'object' ? agents['tom-bridge'] : {};
-  agents['tom-bridge'] = {
-    ...current,
-    description: 'Tom assistant bridge. Returns text only. Built-in tools are disabled.',
-    mode: 'primary',
-    hidden: true,
-    system: 'You are the text-only model bridge for Tom. Do not use, request, or call any built-in tool. Return plain text. Follow the system and user instructions included in the prompt. For a Tom tool request, return exactly one <tom_tool_call> JSON block and do not execute the action yourself.',
-    permissions: [{ action: '*', resource: '*', effect: 'deny' }]
-  };
-  config.$schema = config.$schema || 'https://opencode.ai/config.json';
-  config.agents = agents;
-  const serialized = JSON.stringify(config, null, 2) + '\n';
-  let existing = '';
-  try { existing = await fs.readFile(configPath, 'utf8'); } catch {}
-  if (existing !== serialized) {
-    const temporaryPath = configPath + '.' + process.pid + '.tmp';
-    await fs.writeFile(temporaryPath, serialized, { encoding: 'utf8', mode: 0o600 });
-    await fs.rename(temporaryPath, configPath);
+  if (existing !== definition) {
+    const temporaryPath = agentFile + '.' + process.pid + '.tmp';
+    await fs.writeFile(temporaryPath, definition, { encoding: 'utf8', mode: 0o600 });
+    await fs.rename(temporaryPath, agentFile);
   }
   return workspace;
 }
