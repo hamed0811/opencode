@@ -101,7 +101,12 @@ async function listOmniRouteModels() {
 const MCP_CATALOG_KEY = 'mcp:catalog';
 
 async function registerSavedMcpConnectors() {
-  const saved = await secretVault.get(MCP_CATALOG_KEY);
+  let saved;
+  try { saved = await secretVault.get(MCP_CATALOG_KEY); }
+  catch (error) {
+    console.warn('Saved MCP app connections could not be loaded:', error.message || 'unknown_error');
+    return;
+  }
   if (!Array.isArray(saved)) return;
   const existing = new Set((await connectorHost.list()).map(item => item.id));
   for (const serviceId of [...new Set(saved.map(String))]) {
