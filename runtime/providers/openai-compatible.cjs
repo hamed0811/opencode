@@ -35,7 +35,7 @@ function createOpenAICompatibleProvider(config, options = {}) {
     return { authorization: `Bearer ${key}`, 'content-type': 'application/json' };
   }
 
-  async function request(path, init = {}) {
+  async function request(path, init = {}, externalSignal) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -45,10 +45,10 @@ function createOpenAICompatibleProvider(config, options = {}) {
       if (!response.ok) throw new Error(`provider_http_${response.status}`);
       return await response.json();
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('provider_timeout');
+      if (externalSignal?.aborted) throw new Error('request_aborted');\n      if (error.name === 'AbortError') throw new Error('provider_timeout');
       if (/^provider_/.test(error.message)) throw error;
       throw new Error('provider_request_failed');
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); externalSignal?.removeEventListener('abort', abortFromCaller); }
   }
 
   return Object.freeze({

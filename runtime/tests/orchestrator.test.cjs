@@ -94,3 +94,65 @@ test('council rejects blank tasks and missing models', async t => {
   await assert.rejects(orchestrator.run(' '), /orchestrator_task_required/);
   await assert.rejects(orchestrator.run('task'), /orchestrator_model_required/);
 });
+
+
+test('selected user agents join a mission as specialist stages', async t => {
+  const store = await createStore(t);
+  const calls = [];
+  const orchestrator = createCouncilOrchestrator({
+    store,
+    chat: async (messages, context) => {
+      calls.push({ messages, context });
+      return { text: 'گزارش ' + context.stage, model: context.model };
+    }
+  });
+  const result = await orchestrator.run('تحلیل سامانه', {
+    model: 'provider/model',
+    agents: [{ id: 'agent-data', name: 'تحلیل‌گر داده', role: 'کیفیت داده و شاخص‌ها' }]
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(calls.map(item => item.context.stage), ['architect', 'builder', 'critic', 'builder_revision', 'custom_agent-data', 'synthesis']);
+  assert.ok(calls[4].messages.some(message => message.content.includes('کیفیت داده و شاخص‌ها')));
+  assert.equal(result.customAgents[0].id, 'agent-data');
+});
+
+test('active council work can pause and then resume from the interrupted stage', async t => {
+  const store = await createStore(t);
+  const orchestrator = createCouncilOrchestrator({
+    store,
+    chat: async (_messages, context) => {
+      if (context.stage === 'architect') {
+        await new Promise((resolve, reject) => {
+          context.signal.addEventListener('abort', () => reject(new Error('request_aborted')), { once: true });
+        });
+      }
+      return { text: 'ok ' + context.stage, model: context.model };
+    }
+  });
+  const running = orchestrator.run('pause this', { model: 'provider/model' });
+  while (!orchestrator.activeRunIds().length) await new Promise(resolve => setImmediate(resolve));
+  const runId = orchestrator.activeRunIds()[0];
+  assert.equal(orchestrator.pause(runId), true);
+  const paused = await running;
+  assert.equal(paused.status, 'paused');
+  assert.equal(paused.stageIndex, 0);
+  const resumed = await orchestrator.resume(runId, { model: 'provider/model' });
+  assert.equal(resumed.status, 'completed');
+});
+
+test('active council work can be cancelled and cannot be resumed', async t => {
+  const store = await createStore(t);
+  const orchestrator = createCouncilOrchestrator({
+    store,
+    chat: async (_messages, context) => new Promise((resolve, reject) => {
+      context.signal.addEventListener('abort', () => reject(new Error('request_aborted')), { once: true });
+    })
+  });
+  const running = orchestrator.run('cancel this', { model: 'provider/model' });
+  while (!orchestrator.activeRunIds().length) await new Promise(resolve => setImmediate(resolve));
+  const runId = orchestrator.activeRunIds()[0];
+  assert.equal(orchestrator.cancel(runId), true);
+  const cancelled = await running;
+  assert.equal(cancelled.status, 'cancelled');
+  await assert.rejects(orchestrator.resume(runId, { model: 'provider/model' }), /run_cancelled_not_resumable/);
+});

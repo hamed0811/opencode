@@ -9,16 +9,49 @@ const DEFAULT_AGENTS = Object.freeze([
   { id: 'critic', name: 'منتقد امنیت و کیفیت', instructions: 'گزارش معمار و مجری را بررسی کن. خطا، تناقض، ریسک و موارد جاافتاده را مشخص کن.' }
 ]);
 
-const STAGES = [
+const STAGES = Object.freeze([
   { id: 'architect', agentId: 'architect', agentName: 'معمار', recipient: 'مجری' },
   { id: 'builder', agentId: 'builder', agentName: 'مجری', recipient: 'منتقد' },
   { id: 'critic', agentId: 'critic', agentName: 'منتقد امنیت و کیفیت', recipient: 'مجری' },
   { id: 'builder_revision', agentId: 'builder', agentName: 'مجری', recipient: 'هماهنگ‌کننده' },
   { id: 'synthesis', agentId: 'orchestrator', agentName: 'هماهنگ‌کننده', recipient: 'کاربر' }
-];
+]);
 
 function clip(value, max = 18000) {
   return String(value || '').slice(0, max);
+}
+
+function normalizeRunAgents(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new TypeError('orchestrator_agents_invalid');
+  if (value.length > 12) throw new RangeError('orchestrator_too_many_agents');
+  const seen = new Set();
+  return value.map(item => {
+    const id = String(item?.id || '').trim();
+    const name = String(item?.name || '').trim().slice(0, 48);
+    const role = String(item?.role || item?.instructions || '').trim().slice(0, 240);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id) || !name || !role) {
+      throw new TypeError('orchestrator_agent_invalid');
+    }
+    if (seen.has(id) || ['architect', 'builder', 'critic', 'orchestrator'].includes(id)) {
+      throw new TypeError('orchestrator_agent_duplicate');
+    }
+    seen.add(id);
+    return { id, name, role };
+  });
+}
+
+function buildStages(customAgents = []) {
+  const base = STAGES.slice(0, -1).map(stage => ({ ...stage }));
+  const specialists = customAgents.map(agent => ({
+    id: 'custom_' + agent.id,
+    agentId: agent.id,
+    agentName: agent.name,
+    instructions: agent.role,
+    recipient: 'هماهنگ‌کننده',
+    custom: true
+  }));
+  return [...base, ...specialists, { ...STAGES[STAGES.length - 1] }];
 }
 
 function createCouncilOrchestrator(options = {}) {
@@ -26,11 +59,14 @@ function createCouncilOrchestrator(options = {}) {
   if (!options.store || typeof options.store.saveRun !== 'function') throw new TypeError('orchestrator_store_required');
   const agents = new Map((options.agents || DEFAULT_AGENTS).map(agent => [agent.id, agent]));
   const emitter = new EventEmitter();
-  const activeRuns = new Set();
+  const activeRuns = new Map();
   const projectId = options.projectId || 'default';
 
   async function emit(snapshot, type, payload = {}) {
-    const event = { eventId: randomUUID(), runId: snapshot.id, projectId: snapshot.projectId, type, timestamp: Date.now(), payload };
+    const event = {
+      eventId: randomUUID(), runId: snapshot.id, projectId: snapshot.projectId,
+      type, timestamp: Date.now(), payload
+    };
     snapshot.events.push(event);
     snapshot.updatedAt = event.timestamp;
     emitter.emit('event', event);
@@ -46,13 +82,18 @@ function createCouncilOrchestrator(options = {}) {
 
   function buildContext(snapshot) {
     const reports = snapshot.reports || {};
+    const reportText = Object.entries(reports).map(([id, value]) => {
+      const stage = (snapshot.stages || STAGES).find(item => item.id === id);
+      return 'گزارش ' + (stage?.agentName || id) + ':\n' + clip(value, 9000);
+    }).join('\n\n');
     return {
       task: snapshot.task,
       memory: clip(snapshot.memory, 12000),
       architect: clip(reports.architect, 14000),
       builder: clip(reports.builder, 14000),
       critic: clip(reports.critic, 14000),
-      revision: clip(reports.builder_revision, 14000)
+      revision: clip(reports.builder_revision, 14000),
+      reports: reportText
     };
   }
 
@@ -66,10 +107,7 @@ function createCouncilOrchestrator(options = {}) {
       '',
       'هدف اصلی:\n' + context.task,
       context.memory ? 'حافظه پایدار پروژه:\n' + context.memory : '',
-      context.architect ? 'گزارش معمار:\n' + context.architect : '',
-      context.builder ? 'گزارش مجری:\n' + context.builder : '',
-      context.critic ? 'نقد امنیت و کیفیت:\n' + context.critic : '',
-      context.revision ? 'اصلاحیه مجری:\n' + context.revision : ''
+      context.reports ? 'گزارش‌های قبلی تیم:\n' + context.reports : ''
     ].filter(Boolean).join('\n\n');
 
     if (stage.id === 'architect') return [
@@ -88,6 +126,14 @@ function createCouncilOrchestrator(options = {}) {
       { role: 'system', content: 'نقش تو مجری است. به نقد منتقد پاسخ بده و طرح اصلاح‌شده را ارائه کن. موارد ردشده را با دلیل توضیح بده.\n' + shared },
       { role: 'user', content: 'برنامه را با توجه به نقد اصلاح کن. خروجی را به بسته‌های قابل اجرا تقسیم کن.' }
     ];
+    if (stage.custom) return [
+      {
+        role: 'system',
+        content: 'تو ایجنت تخصصی «' + stage.agentName + '» در این پروژه هستی. مسئولیت تو: ' +
+          clip(stage.instructions, 1000) + '. فقط از زاویه مسئولیت خود بررسی کن. نتیجه را با شواهد، فرض‌ها، پیشنهادهای عملی و ریسک‌های باز ارائه کن. اگر موضوع بیرون از نقش تو است، آن را روشن بگو.\n' + shared
+      },
+      { role: 'user', content: 'بر اساس مسئولیت تخصصی خود، گزارش کاربردی تهیه کن و کارهای قبلی را با هم هماهنگ کن.' }
+    ];
     return [
       { role: 'system', content: 'تو هماهنگ‌کننده شورای ایجنت‌ها هستی. تمام گزارش‌ها و اختلاف‌ها را ترکیب کن. وضعیت واقعی را از پیشنهاد جدا کن.\n' + shared },
       { role: 'user', content: 'تصمیم نهایی، برنامه ادامه کار، ریسک‌های باز و اقدام بعدی را ارائه کن.' }
@@ -97,48 +143,66 @@ function createCouncilOrchestrator(options = {}) {
   async function continueRun(snapshot, settings = {}) {
     if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
     const model = String(settings.model || snapshot.model || '').trim();
-    const provider = String(settings.provider || snapshot.provider || 'omniroute').trim().toLowerCase();
+    const provider = String(settings.provider || snapshot.provider || 'opencode-free').trim().toLowerCase();
     if (!model) throw new TypeError('orchestrator_model_required');
     if (!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(provider)) throw new TypeError('orchestrator_provider_invalid');
+
+    const control = { controller: new AbortController(), pauseRequested: false, cancelRequested: false };
+    activeRuns.set(snapshot.id, control);
     snapshot.provider = provider;
-    activeRuns.add(snapshot.id);
     snapshot.model = model;
     snapshot.status = 'running';
     snapshot.lastError = null;
+    const stages = Array.isArray(snapshot.stages) && snapshot.stages.length ? snapshot.stages : STAGES;
+
     try {
-      await emit(snapshot, 'run_resumed', { model, provider, fromStage: snapshot.stageIndex });
+      await emit(snapshot, 'run_resumed', { model, provider, fromStage: snapshot.stageIndex, totalStages: stages.length });
       await persist(snapshot);
-      while (snapshot.stageIndex < STAGES.length) {
-        const stage = STAGES[snapshot.stageIndex];
+      while (snapshot.stageIndex < stages.length) {
+        if (control.cancelRequested) throw new Error('run_cancel_requested');
+        if (control.pauseRequested) throw new Error('run_pause_requested');
+        const stage = stages[snapshot.stageIndex];
         if (stage.id === 'synthesis') await emit(snapshot, 'synthesis_started', { agentCount: snapshot.messages.length });
         const context = buildContext(snapshot);
-        const agent = agents.get(stage.agentId) || { id: stage.agentId, name: stage.agentName, instructions: 'گزارش‌های قبلی را ترکیب کن.' };
-        await emit(snapshot, 'agent_started', { agentId: stage.agentId, agentName: stage.agentName, stage: stage.id, model, provider });
-        const result = await options.chat(messagesFor(stage, context), {
-          model, provider, agentId: stage.agentId, stage: stage.id, runId: snapshot.id, projectId: snapshot.projectId
+        const agent = agents.get(stage.agentId) || snapshot.customAgents?.find(item => item.id === stage.agentId) ||
+          { id: stage.agentId, name: stage.agentName, instructions: stage.instructions || 'گزارش‌های قبلی را بررسی کن.' };
+        await emit(snapshot, 'agent_started', {
+          agentId: stage.agentId, agentName: stage.agentName, stage: stage.id,
+          model, provider, stageIndex: snapshot.stageIndex + 1, totalStages: stages.length,
+          role: agent.role || stage.instructions || ''
         });
-        const text = clip(typeof result === 'string' ? result : result?.text, 24000).trim();
-        if (!text) throw new Error('agent_empty_response:' + stage.agentId);
-        snapshot.reports[stage.id] = text;
+        const result = await options.chat(messagesFor(stage, context), {
+          model, provider, agentId: stage.agentId, stage: stage.id,
+          runId: snapshot.id, projectId: snapshot.projectId, signal: control.controller.signal
+        });
+        if (control.cancelRequested) throw new Error('run_cancel_requested');
+        if (control.pauseRequested) throw new Error('run_pause_requested');
+        const responseText = clip(typeof result === 'string' ? result : result?.text, 24000).trim();
+        if (!responseText) throw new Error('agent_empty_response:' + stage.agentId);
+        snapshot.reports[stage.id] = responseText;
         snapshot.agentModels[stage.id] = result?.model || model;
         snapshot.agentProviders[stage.id] = provider;
         snapshot.messages.push({
-          id: randomUUID(), from: stage.agentId, fromName: agent.name,
+          id: randomUUID(), from: stage.agentId, fromName: agent.name || stage.agentName,
           to: stage.recipient, stage: stage.id, model: result?.model || model,
-          text, createdAt: Date.now()
+          text: responseText, createdAt: Date.now()
         });
         await emit(snapshot, 'agent_message', {
-          from: stage.agentId, fromName: agent.name, to: stage.recipient,
-          stage: stage.id, model: result?.model || model, provider, text
+          from: stage.agentId, fromName: agent.name || stage.agentName, to: stage.recipient,
+          stage: stage.id, model: result?.model || model, provider, text: responseText
         });
         snapshot.stageIndex += 1;
         await persist(snapshot);
-        await emit(snapshot, 'agent_completed', { agentId: stage.agentId, stage: stage.id, nextStage: STAGES[snapshot.stageIndex]?.id || null });
+        await emit(snapshot, 'agent_completed', {
+          agentId: stage.agentId, stage: stage.id,
+          nextStage: stages[snapshot.stageIndex]?.id || null,
+          stageIndex: snapshot.stageIndex, totalStages: stages.length
+        });
       }
       snapshot.final = snapshot.reports.synthesis || '';
       snapshot.status = 'completed';
       snapshot.completedAt = Date.now();
-      await emit(snapshot, 'run_completed', { model, provider, stages: STAGES.length });
+      await emit(snapshot, 'run_completed', { model, provider, stages: stages.length });
       await persist(snapshot);
       if (typeof options.store.getMemory === 'function' && typeof options.store.saveMemory === 'function') {
         const prior = await options.store.getMemory(snapshot.projectId);
@@ -152,6 +216,8 @@ function createCouncilOrchestrator(options = {}) {
           '## Decisions and progress',
           clip(snapshot.reports.architect, 5000),
           clip(snapshot.reports.builder_revision, 5000),
+          '## Specialist notes',
+          ...snapshot.customAgents.map(agent => agent.name + ':\n' + clip(snapshot.reports['custom_' + agent.id], 2500)),
           '## Risks',
           clip(snapshot.reports.critic, 5000),
           '## Latest result',
@@ -161,11 +227,19 @@ function createCouncilOrchestrator(options = {}) {
       }
       return snapshot;
     } catch (error) {
-      snapshot.status = 'paused';
-      snapshot.lastError = String(error?.message || 'agent_failed').slice(0, 300);
-      snapshot.failedStage = STAGES[snapshot.stageIndex]?.id || null;
-      await emit(snapshot, 'run_paused', { stage: snapshot.failedStage, error: snapshot.lastError, canResume: true });
+      const cancelled = control.cancelRequested;
+      const pausedByUser = control.pauseRequested;
+      snapshot.status = cancelled ? 'cancelled' : 'paused';
+      snapshot.lastError = cancelled ? 'cancelled_by_user' : pausedByUser ? 'paused_by_user' : String(error?.message || 'agent_failed').slice(0, 300);
+      snapshot.failedStage = stages[snapshot.stageIndex]?.id || null;
+      if (cancelled) {
+        snapshot.cancelledAt = Date.now();
+        await emit(snapshot, 'run_cancelled', { stage: snapshot.failedStage, canResume: false });
+      } else {
+        await emit(snapshot, 'run_paused', { stage: snapshot.failedStage, error: snapshot.lastError, canResume: true, requested: pausedByUser });
+      }
       await persist(snapshot);
+      if (cancelled || pausedByUser) return snapshot;
       throw error;
     } finally {
       activeRuns.delete(snapshot.id);
@@ -177,15 +251,24 @@ function createCouncilOrchestrator(options = {}) {
     if (!prompt) throw new TypeError('orchestrator_task_required');
     if (prompt.length > 12000) throw new RangeError('orchestrator_task_too_long');
     const selectedProject = settings.projectId || projectId;
+    const customAgents = normalizeRunAgents(settings.agents || []);
     const memory = typeof options.store.getMemory === 'function' ? await options.store.getMemory(selectedProject) : '';
+    const selectedStages = buildStages(customAgents);
     const snapshot = {
       id: randomUUID(), projectId: selectedProject, task: prompt, status: 'queued',
-      model: String(settings.model || ''), provider: String(settings.provider || 'omniroute').trim().toLowerCase(), createdAt: Date.now(), updatedAt: Date.now(),
-      stageIndex: 0, reports: {}, agentModels: {}, agentProviders: {}, messages: [], events: [],
+      model: String(settings.model || ''), provider: String(settings.provider || 'opencode-free').trim().toLowerCase(),
+      createdAt: Date.now(), updatedAt: Date.now(),
+      stageIndex: 0, stages: selectedStages, customAgents,
+      reports: {}, agentModels: {}, agentProviders: {}, messages: [], events: [],
       memory: clip(memory, 12000), final: '', lastError: null
     };
+    for (const agent of customAgents) agents.set(agent.id, { ...agent, instructions: agent.role });
     await persist(snapshot);
-    await emit(snapshot, 'run_created', { task: prompt, model: snapshot.model, provider: snapshot.provider });
+    await emit(snapshot, 'run_created', {
+      task: prompt, model: snapshot.model, provider: snapshot.provider,
+      customAgents: customAgents.map(({ id, name, role }) => ({ id, name, role })),
+      totalStages: selectedStages.length
+    });
     return continueRun(snapshot, settings);
   }
 
@@ -193,16 +276,37 @@ function createCouncilOrchestrator(options = {}) {
     const snapshot = await options.store.getRun(settings.projectId || projectId, runId);
     if (!snapshot) throw new Error('run_not_found');
     if (snapshot.status === 'completed') return snapshot;
+    if (snapshot.status === 'cancelled') throw new Error('run_cancelled_not_resumable');
     if (snapshot.status === 'running') throw new Error('run_already_running');
+    for (const agent of snapshot.customAgents || []) agents.set(agent.id, { ...agent, instructions: agent.role });
     return continueRun(snapshot, settings);
   }
 
+  function pause(runId) {
+    const control = activeRuns.get(String(runId || ''));
+    if (!control) return false;
+    control.pauseRequested = true;
+    control.controller.abort();
+    return true;
+  }
+
+  function cancel(runId) {
+    const control = activeRuns.get(String(runId || ''));
+    if (!control) return false;
+    control.cancelRequested = true;
+    control.controller.abort();
+    return true;
+  }
+
   return Object.freeze({
-    run, resume, on: emitter.on.bind(emitter), off: emitter.off.bind(emitter),
+    run, resume, pause, cancel,
+    isActive: runId => activeRuns.has(String(runId || '')),
+    activeRunIds: () => [...activeRuns.keys()],
+    on: emitter.on.bind(emitter), off: emitter.off.bind(emitter),
     listRuns: (id = projectId, limit) => options.store.listRuns(id, limit),
     getRun: (id, project = projectId) => options.store.getRun(project, id),
     getMemory: (id = projectId) => options.store.getMemory(id)
   });
 }
 
-module.exports = { createCouncilOrchestrator, DEFAULT_AGENTS, STAGES };
+module.exports = { createCouncilOrchestrator, DEFAULT_AGENTS, STAGES, buildStages, normalizeRunAgents };

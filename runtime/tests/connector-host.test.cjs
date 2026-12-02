@@ -50,3 +50,29 @@ test('connector host rejects unregistered and expired approvals', async () => {
   time = 111;
   await assert.rejects(host.approve(queued.requestId), /approval_request_expired/);
 });
+
+
+test('approval requests and audit history survive connector host restart', async () => {
+  const vault = makeVault();
+  const manifest = { id: 'sample', name: 'Sample', version: '1', operations: [{ id: 'publish', risk: 'publish', name: 'Publish post' }] };
+  const implementation = {
+    validateCredentials: value => value,
+    healthCheck: async () => ({ healthy: true }),
+    operations: { publish: async input => ({ posted: input.text }) }
+  };
+  const first = createConnectorHost({ vault });
+  first.register(manifest, implementation);
+  await first.connect('sample', { token: 'encrypted-by-vault' });
+  const queued = await first.execute('sample', 'publish', { text: 'persist me' });
+  assert.equal((await first.listPending()).length, 1);
+
+  const second = createConnectorHost({ vault });
+  second.register(manifest, implementation);
+  assert.equal((await second.listPending())[0].requestId, queued.requestId);
+  const denied = await second.deny(queued.requestId);
+  assert.equal(denied.denied, true);
+  const audit = await second.listAudit();
+  assert.ok(audit.some(row => row.status === 'requested'));
+  assert.ok(audit.some(row => row.status === 'denied'));
+  assert.equal(audit.some(row => JSON.stringify(row).includes('persist me')), false);
+});
