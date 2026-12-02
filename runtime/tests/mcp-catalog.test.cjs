@@ -28,9 +28,9 @@ test('catalogue can find known services and rejects unknown services', () => {
 });
 
 test('each catalog service produces a connector manifest with approval for tool calls', () => {
-  const manifest = createMcpConnectorManifest('github');
-  assert.equal(manifest.id, 'mcp-github');
-  assert.equal(manifest.name, 'GitHub');
+  const manifest = createMcpConnectorManifest('gmail');
+  assert.equal(manifest.id, 'mcp-gmail');
+  assert.equal(manifest.name, 'Gmail');
   assert.deepEqual(manifest.operations.map(item => item.risk), ['read', 'write']);
   assert.throws(() => createMcpConnectorManifest('missing'), /mcp_catalog_service_not_found/);
 });
