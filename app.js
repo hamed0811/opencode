@@ -964,7 +964,7 @@ function renderRecentChats() {
     const title = document.createElement('strong');
     title.textContent = row.agent.name;
     const preview = document.createElement('span');
-    preview.textContent = String(row.latest?.content || 'گفتگوی قبلی').replace(/\\s+/g, ' ').slice(0, 54);
+    preview.textContent = String(row.latest?.content || 'گفتگوی قبلی').replace(/\s+/g, ' ').slice(0, 54);
     const count = document.createElement('small');
     count.textContent = String(row.history.length);
     button.append(title, preview, count);
