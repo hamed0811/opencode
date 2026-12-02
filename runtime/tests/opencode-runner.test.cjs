@@ -56,12 +56,12 @@ test('Tom OpenCode workspace denies built-in tools with a V1/V2-compatible agent
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'tom-opencode-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const workspace = await ensureOpenCodeAgentConfig(directory);
-  const agentFile = path.join(directory, '.opencode', 'agent', 'tom-bridge.md');
+  const agentFile = path.join(directory, '.opencode', 'agents', 'tom-bridge.md');
   const definition = await fs.readFile(agentFile, 'utf8');
   assert.equal(workspace, directory);
   assert.match(definition, /mode: primary/);
   assert.match(definition, /hidden: true/);
-  assert.match(definition, /permission:\s+  "\*": deny/);
+  assert.match(definition, /permissions:\s+- action: "\*"\s+resource: "\*"\s+effect: deny/);
   assert.match(definition, /Do not use, request, or call any built-in tool/);
   const unchanged = await ensureOpenCodeAgentConfig(directory);
   assert.equal(unchanged, directory);
