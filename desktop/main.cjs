@@ -19,7 +19,7 @@ const { services: MCP_CATALOG, getMcpService, getMcpConnectorId, createMcpConnec
 const { randomUUID } = require('node:crypto');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
-const { createOpenCodeFreeClient, DEFAULT_MODEL: OPENCODE_FREE_MODEL } = require('../runtime/providers/opencode-free.cjs');
+
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
 const { createLocalOpenAIClient, scanLocalModelProviders } = require('../runtime/providers/local-openai.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
@@ -93,6 +93,10 @@ async function chatWithProvider(providerValue, model, messages, signal) {
     if (!localAiProviders.length) await refreshLocalAiCache();
     const discovered = localAiProviders.find(item => item.id === id);
     if (!discovered) throw new Error('local_provider_not_detected:' + id);
+    if (discovered.type === 'ollama') {
+      if (!model) throw new Error('ollama_model_required');
+      return createOllamaClient({ baseUrl: discovered.baseUrl, model }).chat(messages, { model, signal });
+    }
     return createLocalOpenAIClient({ id, baseUrl: discovered.baseUrl, model }).chat(messages, { model, signal });
   }
   throw new Error('assistant_provider_unsupported');
@@ -577,6 +581,10 @@ app.whenReady().then(async () => {
   await registerSavedMcpConnectors();
 
   ipcMain.handle('companion:detect', detectLocalTools);
+  ipcMain.handle('local-ai:discover', async () => {
+    try { return { ok: true, result: await refreshLocalAiCache() }; }
+    catch (error) { return { ok: false, error: error.message || 'local_ai_discovery_failed' }; }
+  });
   ipcMain.handle('mobile-companion:start', async () => { try { if (!mobileCompanion) mobileCompanion = createCompanionServer({ workspaceStore, runTask: runCouncilTask, resumeTask: resumeCouncilTask, isBusy: () => activeProjectRun, initialProfile: agentCharacterProfile, saveProfile: saveAgentCharacters }); return { ok: true, result: await mobileCompanion.start() }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_start_failed' }; } });
   ipcMain.handle('mobile-companion:stop', async () => { try { await mobileCompanion?.stop(); mobileCompanion = null; return { ok: true }; } catch (error) { return { ok: false, error: error.message || 'mobile_companion_stop_failed' }; } });
   ipcMain.handle('agent-characters:list', async () => ({ ok: true, characters: CHARACTERS, profile: agentCharacterProfile }));
@@ -646,8 +654,8 @@ app.whenReady().then(async () => {
     try { return { ok: true, result: controlCouncilRun('cancel', payload) }; }
     catch (error) { return { ok: false, error: error.message || 'council_cancel_failed' }; }
   });
-  ipcMain.handle('opencode-free:models', async () => { try { return { ok: true, result: { models: await createOpenCodeFreeClient().listModels(), defaultModel: OPENCODE_FREE_MODEL } }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_models_failed' }; } });
-  ipcMain.handle('opencode-free:status', async () => { try { const result = await createOpenCodeFreeClient().healthCheck(); return { ok: true, result }; } catch (error) { return { ok: false, error: error.message || 'opencode_free_status_failed' }; } });
+  ipcMain.handle('opencode-free:models', async () => { try { return { ok: true, result: { models: await createOpenCodeLocalClient({ cwd: await getAgentWorkspace() }).listModels(), defaultModel: '' } }; } catch (error) { return { ok: false, error: error.message || 'opencode_local_models_failed' }; } });
+  ipcMain.handle('opencode-free:status', async () => { try { const result = await createOpenCodeLocalClient({ cwd: await getAgentWorkspace() }).healthCheck(); return { ok: true, result }; } catch (error) { return { ok: false, error: error.message || 'opencode_local_status_failed' }; } });
   ipcMain.handle('omniroute:status', async () => { try { return { ok: true, result: await getOmniRouteStatus() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_status_failed' }; } });
   ipcMain.handle('omniroute:save-key', async (_event, payload) => { try { return { ok: true, result: await saveOmniRouteKey(payload) }; } catch (error) { return { ok: false, error: error.message || 'omniroute_key_save_failed' }; } });
   ipcMain.handle('omniroute:models', async () => { try { return { ok: true, result: await listOmniRouteModels() }; } catch (error) { return { ok: false, error: error.message || 'omniroute_models_failed' }; } });
