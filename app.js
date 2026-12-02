@@ -1212,26 +1212,144 @@ if (window.councilCompanion?.onCouncilEvent) {
   });
 }
 
-/* Direct chat and clean top-level navigation */
+/* Direct chat sessions and workspace navigation */
 let selectedChatAgentId = 'tom';
-let directChatHistories = {};
-try { directChatHistories = JSON.parse(localStorage.getItem('tom-direct-chat-history') || '{}') || {}; } catch { directChatHistories = {}; }
-function saveDirectChatHistories() {
+let selectedChatSessionId = null;
+
+function createChatId() {
+  return 'chat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function loadDirectChatSessions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('tom-direct-chat-sessions') || 'null');
+    if (Array.isArray(saved)) {
+      return saved.filter(item => item && typeof item.id === 'string' && typeof item.agentId === 'string' && Array.isArray(item.messages))
+        .map(item => ({
+          id: item.id,
+          agentId: item.agentId,
+          title: String(item.title || 'گفتگوی جدید').slice(0, 72),
+          createdAt: Number(item.createdAt || Date.now()),
+          updatedAt: Number(item.updatedAt || item.createdAt || Date.now()),
+          messages: item.messages.slice(-80).filter(message => message && ['user', 'assistant'].includes(message.role))
+            .map(message => ({
+              role: message.role,
+              content: String(message.content || '').slice(0, 16000),
+              createdAt: Number(message.createdAt || Date.now()),
+              model: String(message.model || '').slice(0, 180),
+              mode: String(message.mode || ''),
+              toolCalls: Array.isArray(message.toolCalls) ? message.toolCalls.slice(0, 8) : []
+            }))
+        }));
+    }
+  } catch {}
+  // One-time migration from the previous one-thread-per-agent format.
+  try {
+    const legacy = JSON.parse(localStorage.getItem('tom-direct-chat-history') || '{}') || {};
+    return Object.entries(legacy).filter(([, messages]) => Array.isArray(messages) && messages.length)
+      .map(([agentId, messages]) => ({
+        id: createChatId(), agentId, title: String(messages.find(item => item.role === 'user')?.content || 'گفتگوی قبلی').slice(0, 72),
+        createdAt: Number(messages[0]?.createdAt || Date.now()),
+        updatedAt: Number(messages[messages.length - 1]?.createdAt || Date.now()),
+        messages: messages.slice(-80)
+      }));
+  } catch { return []; }
+}
+
+let directChatSessions = loadDirectChatSessions();
+
+function saveDirectChatSessions() {
   let settings = {};
   try { settings = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
   if (settings.saveHistory === false) return;
-  try { localStorage.setItem('tom-direct-chat-history', JSON.stringify(directChatHistories)); } catch { showToast('ذخیره تاریخچه چت در مرورگر ممکن نشد.'); }
+  try {
+    localStorage.setItem('tom-direct-chat-sessions', JSON.stringify(directChatSessions.slice(0, 100)));
+    localStorage.removeItem('tom-direct-chat-history');
+  } catch { showToast('ذخیره گفتگوها در این دستگاه ممکن نشد.'); }
   renderRecentChats();
 }
-function selectedDirectAgent() { return agents.find(agent => agent.id === selectedChatAgentId) || agents[0]; }
+
+function sessionsForAgent(agentId) {
+  return directChatSessions.filter(session => session.agentId === agentId)
+    .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt));
+}
+
+function getActiveChatSession(create = false) {
+  const rows = sessionsForAgent(selectedChatAgentId);
+  let active = rows.find(session => session.id === selectedChatSessionId);
+  if (!active && rows.length) {
+    active = rows[0];
+    selectedChatSessionId = active.id;
+  }
+  if (!active && create) {
+    const now = Date.now();
+    active = {
+      id: createChatId(),
+      agentId: selectedChatAgentId,
+      title: 'گفتگوی جدید',
+      createdAt: now,
+      updatedAt: now,
+      messages: []
+    };
+    directChatSessions.unshift(active);
+    selectedChatSessionId = active.id;
+  }
+  return active || null;
+}
+
+function createChatSession(agentId = selectedChatAgentId) {
+  selectedChatAgentId = agentId;
+  const now = Date.now();
+  const session = {
+    id: createChatId(),
+    agentId,
+    title: 'گفتگوی جدید',
+    createdAt: now,
+    updatedAt: now,
+    messages: []
+  };
+  directChatSessions.unshift(session);
+  selectedChatSessionId = session.id;
+  saveDirectChatSessions();
+  renderDirectChat();
+  document.getElementById('directChatPrompt')?.focus();
+  return session;
+}
+
+function activateChatSession(sessionId) {
+  const session = directChatSessions.find(item => item.id === sessionId);
+  if (!session) return;
+  selectedChatAgentId = session.agentId;
+  selectedChatSessionId = session.id;
+  renderAgents();
+  renderDirectChat();
+}
+
+function selectChatAgent(agentId) {
+  selectedChatAgentId = agentId;
+  selectedChatSessionId = sessionsForAgent(agentId)[0]?.id || null;
+  renderAgents();
+  renderCharacterPicker();
+  renderDirectChat();
+}
+
+function selectedDirectAgent() {
+  return agents.find(agent => agent.id === selectedChatAgentId) || agents[0];
+}
+
 function renderRecentChats() {
   const list = document.getElementById('recentChatsList');
   if (!list) return;
-  const rows = agents.map(agent => {
-    const history = directChatHistories[agent.id] || [];
-    const latest = [...history].reverse().find(item => item.role === 'user') || history[history.length - 1];
-    return { agent, history, latest };
-  }).filter(item => item.history.length).sort((a, b) => Number(b.history[b.history.length - 1]?.createdAt || 0) - Number(a.history[a.history.length - 1]?.createdAt || 0)).slice(0, 12);
+  const rows = directChatSessions
+    .filter(session => session.messages.length)
+    .map(session => ({
+      session,
+      agent: agents.find(agent => agent.id === session.agentId),
+      latest: [...session.messages].reverse().find(item => item.role === 'user') || session.messages[session.messages.length - 1]
+    }))
+    .filter(item => item.agent)
+    .sort((a, b) => Number(b.session.updatedAt) - Number(a.session.updatedAt))
+    .slice(0, 16);
   list.innerHTML = '';
   if (!rows.length) {
     list.innerHTML = '<div class="recent-chat-empty">هنوز گفتگویی ثبت نشده است.</div>';
@@ -1240,34 +1358,54 @@ function renderRecentChats() {
   for (const row of rows) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'recent-chat-item' + (row.agent.id === selectedChatAgentId ? ' active' : '');
+    button.className = 'recent-chat-item' + (row.session.id === selectedChatSessionId ? ' active' : '');
+    button.dataset.chatSession = row.session.id;
     const title = document.createElement('strong');
-    title.textContent = row.agent.name;
+    title.textContent = row.session.title || row.agent.name;
     const preview = document.createElement('span');
-    preview.textContent = String(row.latest?.content || 'گفتگوی قبلی').replace(/\s+/g, ' ').slice(0, 54);
+    preview.textContent = row.agent.name + ' · ' + String(row.latest?.content || 'گفتگوی قبلی').replace(/\s+/g, ' ').slice(0, 46);
     const count = document.createElement('small');
-    count.textContent = String(row.history.length);
+    count.textContent = String(row.session.messages.length);
     button.append(title, preview, count);
     button.addEventListener('click', () => {
-      selectedChatAgentId = row.agent.id;
+      activateChatSession(row.session.id);
       document.querySelector('[data-tab="chat"]')?.click();
-      renderDirectChat();
     });
     list.append(button);
   }
 }
+
+function chatModeLabel(mode) {
+  return ({ agent: 'Agent', ask: 'Ask', plan: 'Plan', debug: 'Debug' })[mode] || 'Agent';
+}
+
 function renderDirectChat() {
   const agent = selectedDirectAgent();
   if (!agent) return;
+  const session = getActiveChatSession(false);
   document.getElementById('directChatTitle').innerHTML = agent.main ? 'Tom <span class="chat-main-badge">ایجنت اصلی</span>' : escapeHtml(agent.name);
-  document.getElementById('directChatSubtitle').textContent = agent.main ? 'ایجنت اصلی؛ کنترل امن ویندوز و مدیریت ایجنت‌های تخصصی با اجازه شما.' : 'گفت‌وگوی مستقیم با ایجنت سفارشی شما؛ بدون دسترسی مستقیم به ویندوز.';
+  document.getElementById('directChatSubtitle').textContent = session?.title && session.title !== 'گفتگوی جدید'
+    ? session.title
+    : agent.main ? 'ایجنت اصلی؛ چت، بررسی، برنامه‌ریزی و ابزارهای امن در یک محیط.' : 'گفتگوی مستقل با ایجنت تخصصی؛ بدون دسترسی مستقیم به ویندوز.';
   const list = document.getElementById('directChatMessages');
-  const history = directChatHistories[agent.id] || [];
-  list.innerHTML = history.length ? history.map(item => '<article class="direct-chat-message '+(item.role==='user'?'from-user':'from-agent')+'"><strong>'+(item.role==='user'?'شما':escapeHtml(agent.name))+'</strong><p>'+escapeHtml(item.content).replace(/\r?\n/g,'<br>')+'</p></article>').join('') : '<div class="direct-chat-empty">گفت‌وگو را با یک پیام شروع کنید.</div>';
+  const history = session?.messages || [];
+  list.innerHTML = history.length ? history.map(item => {
+    const mode = item.mode ? '<span class="chat-message-mode">' + escapeHtml(chatModeLabel(item.mode)) + '</span>' : '';
+    const model = item.model ? '<span class="chat-message-model">' + escapeHtml(item.model) + '</span>' : '';
+    const toolCalls = Array.isArray(item.toolCalls) && item.toolCalls.length
+      ? '<div class="chat-tool-trace">' + item.toolCalls.map(call => {
+          const status = call.status === 'failed' ? 'خطا' : call.status === 'denied' ? 'رد شد' : call.status === 'pending_approval' ? 'در انتظار تأیید' : 'اجرا شد';
+          return '<span class="chat-tool-chip">' + escapeHtml(call.name) + ' · ' + status + '</span>';
+        }).join('') + '</div>' : '';
+    return '<article class="direct-chat-message ' + (item.role === 'user' ? 'from-user' : 'from-agent') + '">' +
+      '<div class="chat-message-head"><strong>' + (item.role === 'user' ? 'شما' : escapeHtml(agent.name)) + '</strong><div>' + mode + model + '</div></div>' +
+      '<p>' + escapeHtml(item.content).replace(/\r?\n/g, '<br>') + '</p>' + toolCalls + '</article>';
+  }).join('') : '<div class="direct-chat-empty">برای شروع، پیام خود را بنویسید یا یک میانبر را انتخاب کنید.</div>';
   list.scrollTop = list.scrollHeight;
   renderAgents();
   renderRecentChats();
 }
+
 async function loadDirectChatModels() {
   const provider = document.getElementById('chatProvider').value;
   const select = document.getElementById('chatModel');
