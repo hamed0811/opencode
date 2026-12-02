@@ -35,7 +35,8 @@ function runExecutable(command, args = [], options = {}) {
       const script = [
         "$ErrorActionPreference = 'Stop'",
         "$items = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:TOM_ARGS_B64)) | ConvertFrom-Json",
-        "$app = Get-Command -Name $items[0] -CommandType Application -ErrorAction Stop | Select-Object -First 1",
+        "$app = Get-Command -Name $items[0] -ErrorAction Stop | Where-Object { $_.CommandType -in @('Application','ExternalScript') } | Select-Object -First 1",
+        "if (-not $app) { throw 'agent_cli_not_found' }",
         "$nativeArgs = @()",
         "if ($items.Count -gt 1) { $nativeArgs = @($items | Select-Object -Skip 1) }",
         "& $app.Source @nativeArgs",
