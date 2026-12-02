@@ -204,5 +204,9 @@ setInterval(() => {
   const s = String(seconds % 60).padStart(2, '0');
   document.getElementById('elapsed').textContent = digits(h + ':' + m + ':' + s);
 }, 1000);
+const runtimeStatus = document.getElementById('runtimeStatus');
+if (runtimeStatus && !window.councilCompanion?.isDesktop) {
+  runtimeStatus.textContent = 'برای اجرای درخواست، نسخه دسکتاپ لازم است';
+}
 renderAgents();
 renderMessages();
