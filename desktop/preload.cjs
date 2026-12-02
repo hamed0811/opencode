@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   saveGeminiKey: (key) => ipcRenderer.invoke('gemini:save-key', key),
   clearGeminiKey: () => ipcRenderer.invoke('gemini:clear-key'),
   sendGeminiMessage: (payload) => ipcRenderer.invoke('gemini:chat', payload),
+  sendAssistantMessage: (payload) => ipcRenderer.invoke('assistant:chat', payload),
   runCouncilTask: (payload) => ipcRenderer.invoke('council:run', payload),
   resumeCouncilTask: (payload) => ipcRenderer.invoke('council:resume', payload),
   getOmniRouteStatus: () => ipcRenderer.invoke('omniroute:status'),
