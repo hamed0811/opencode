@@ -1231,10 +1231,10 @@ function loadDirectChatSessions() {
           title: String(item.title || 'گفتگوی جدید').slice(0, 72),
           createdAt: Number(item.createdAt || Date.now()),
           updatedAt: Number(item.updatedAt || item.createdAt || Date.now()),
-          messages: item.messages.slice(-80).filter(message => message && ['user', 'assistant'].includes(message.role))
+          messages: item.messages.slice(-40).filter(message => message && ['user', 'assistant'].includes(message.role))
             .map(message => ({
               role: message.role,
-              content: String(message.content || '').slice(0, 16000),
+              content: String(message.content || '').slice(0, 4500),
               createdAt: Number(message.createdAt || Date.now()),
               model: String(message.model || '').slice(0, 180),
               mode: String(message.mode || ''),
@@ -1263,7 +1263,18 @@ function saveDirectChatSessions() {
   try { settings = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
   if (settings.saveHistory === false) return;
   try {
-    localStorage.setItem('tom-direct-chat-sessions', JSON.stringify(directChatSessions.slice(0, 100)));
+    const compact = [...directChatSessions]
+      .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))
+      .slice(0, 20)
+      .map(session => ({
+        ...session,
+        messages: session.messages.slice(-40).map(message => ({
+          ...message,
+          content: String(message.content || '').slice(0, 4500)
+        }))
+      }));
+    directChatSessions = compact;
+    localStorage.setItem('tom-direct-chat-sessions', JSON.stringify(compact));
     localStorage.removeItem('tom-direct-chat-history');
   } catch { showToast('ذخیره گفتگوها در این دستگاه ممکن نشد.'); }
   renderRecentChats();
