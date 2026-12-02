@@ -22,6 +22,7 @@ const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MOD
 
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
 const { createLocalOpenAIClient, scanLocalModelProviders } = require('../runtime/providers/local-openai.cjs');
+const { normalizeChatMode, canUseTomTools, getChatModeInstruction } = require('../runtime/chat-mode.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
@@ -432,8 +433,7 @@ async function directAssistantChat(payload = {}) {
     throw new Error('assistant_provider_unsupported');
   }
   const model = String(payload.model || '').trim();
-  const rawMode = String(payload.mode || 'agent').trim().toLowerCase();
-  const mode = ['agent', 'ask', 'plan', 'debug'].includes(rawMode) ? rawMode : 'agent';
+  const mode = normalizeChatMode(payload.mode);
   const agent = payload.agent && typeof payload.agent === 'object' ? payload.agent : {};
   const name = String(agent.name || 'Tom').slice(0, 80);
   const role = String(agent.role || 'ایجنت اصلی').slice(0, 300);
@@ -446,7 +446,7 @@ async function directAssistantChat(payload = {}) {
   if (!history.length) throw new Error('assistant_messages_required');
 
   const isPrimary = agent.id === 'tom' && agent.primary === true;
-  const canUseTomTools = isPrimary && mode === 'agent';
+  const canUseTomToolsForTurn = canUseTomTools(isPrimary, mode);
   const availableAgents = (Array.isArray(payload.availableAgents) ? payload.availableAgents : [])
     .filter(item => item && /^agent-[a-z0-9_-]{1,70}$/i.test(String(item.id || '')))
     .slice(0, 12)
@@ -456,27 +456,18 @@ async function directAssistantChat(payload = {}) {
       role: String(item.role || 'ایجنت تخصصی').slice(0, 160)
     }));
 
-  const modeInstructions = {
-    agent: canUseTomTools
-      ? 'MODE: AGENT. You may use only the Tom tools listed below. Ask for approval before sensitive actions. Never claim an action is complete without its tool result.'
-      : 'MODE: AGENT. This specialist has no desktop tools. Give a practical answer and do not claim to control Windows.',
-    ask: 'MODE: ASK. Read and explain only. Do not call tools, delegate work, edit files, or start missions. State facts and uncertainty.',
-    plan: 'MODE: PLAN. Produce a plan with ordered steps, dependencies, risks, and acceptance checks. Do not execute steps, call tools, or delegate work.',
-    debug: 'MODE: DEBUG. Diagnose from the evidence in the conversation. State likely causes, tests, and safe fixes. Do not change anything or call tools.'
-  };
-
   const systemContent = [
     'You are ' + name + '. Role: ' + role + '. You are an assistant inside Tom.',
     'Answer in the same language as the user. Use clear Persian when the user writes Persian.',
     'Normal chat is separate from project missions.',
-    modeInstructions[mode],
-    canUseTomTools ? PRIMARY_AGENT_TOOL_GUIDE :
+    getChatModeInstruction(mode, isPrimary),
+    canUseTomToolsForTurn ? PRIMARY_AGENT_TOOL_GUIDE :
       'You do not have permission to use Windows tools, connectors, or other agents in this mode. Do not output a tom_tool_call.',
     isPrimary && String(payload.personalInstructions || '').trim()
       ? 'User personal instructions: ' + String(payload.personalInstructions).trim().slice(0, 2000)
       : ''
   ];
-  if (canUseTomTools) {
+  if (canUseTomToolsForTurn) {
     const connectedApps = connectorHost
       ? (await connectorHost.list()).filter(item => item.connected)
       : [];
@@ -491,7 +482,7 @@ async function directAssistantChat(payload = {}) {
   const messages = [{ role: 'system', content: systemContent.join('\n\n') }, ...history];
   const chat = conversation => chatWithProvider(provider, model, conversation);
 
-  if (!canUseTomTools) return chat(messages);
+  if (!canUseTomToolsForTurn) return chat(messages);
   const tools = createPrimaryAssistantToolRuntime(provider, model, availableAgents);
   return runPrimaryAssistantTurn({ chat, messages, tools, maxToolCalls: 4 });
 }
