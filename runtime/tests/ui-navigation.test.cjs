@@ -83,10 +83,17 @@ test('personal instructions and local chat preferences are wired', () => {
   assert.match(appSource, /settingSaveHistory/);
 });
 
-test('Grok-style recent chat list follows the selected agent conversation', () => {
+test('recent chat list restores the selected independent chat session', () => {
   assert.match(appSource, /recentChatsPanel/);
   assert.match(appSource, /function renderRecentChats\(\)/);
-  assert.match(appSource, /selectedChatAgentId = row\.agent\.id/);
+  assert.match(appSource, /activateChatSession\(row\.session\.id\)/);
+  assert.match(appSource, /function createChatSession\(/);
+});
+
+test('built-in council agents and custom agents are selectable in direct chat', () => {
+  assert.match(appSource, /const builtInChatAgents = councilAgents\.map/);
+  assert.match(appSource, /\.\.\.builtInChatAgents/);
+  assert.match(appSource, /\.\.\.readCustomAgents\(\)/);
 });
 
 
