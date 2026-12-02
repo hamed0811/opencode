@@ -88,11 +88,25 @@ test('provider selection persists across every council stage and resume', async 
   assert.ok(calls.some(item => item.stage === 'builder_revision' && item.model === 'qwen2.5-coder:1.5b'));
 });
 
-test('council rejects blank tasks and missing models', async t => {
+test('council accepts configured CLI defaults and requires models for endpoint providers', async t => {
   const store = await createStore(t);
-  const orchestrator = createCouncilOrchestrator({ store, chat: async () => ({ text: 'ok' }) });
+  const calls = [];
+  const orchestrator = createCouncilOrchestrator({ store, chat: async (_messages, context) => { calls.push(context); return { text: 'ok' }; } });
   await assert.rejects(orchestrator.run(' '), /orchestrator_task_required/);
-  await assert.rejects(orchestrator.run('task'), /orchestrator_model_required/);
+  const local = await orchestrator.run('local OpenCode task', { provider: 'opencode-local' });
+  assert.equal(local.status, 'completed');
+  assert.equal(local.model, '');
+  assert.ok(calls.every(call => call.provider === 'opencode-local'));
+  await assert.rejects(orchestrator.run('remote task', { provider: 'omniroute' }), /orchestrator_model_required/);
+  await assert.rejects(orchestrator.run('local endpoint task', { provider: 'local:lm-studio' }), /orchestrator_model_required/);
+});
+
+test('council accepts provider IDs for detected coding agent CLIs', async t => {
+  const store = await createStore(t);
+  const orchestrator = createCouncilOrchestrator({ store, chat: async (_messages, context) => ({ text: context.provider }) });
+  const result = await orchestrator.run('Claude CLI task', { provider: 'agent-cli:claude' });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.provider, 'agent-cli:claude');
 });
 
 
