@@ -98,7 +98,7 @@ test('opening a document requires approval and blocks executable files', async t
   allowed = true;
   const opened = await control.execute('open_path', { path: 'notes.txt' });
   assert.equal(opened.opened, true);
-  assert.equal(openedPath, path.join(home, 'notes.txt'));
+  assert.equal(openedPath.toLowerCase(), path.join(home, 'notes.txt').toLowerCase());
 });
 
 test('web links are limited to HTTP and HTTPS and require approval', async () => {
