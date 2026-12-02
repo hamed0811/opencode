@@ -951,7 +951,7 @@ function renderRecentChats() {
     const history = directChatHistories[agent.id] || [];
     const latest = [...history].reverse().find(item => item.role === 'user') || history[history.length - 1];
     return { agent, history, latest };
-  }).filter(item => item.history.length).slice(0, 12);
+  }).filter(item => item.history.length).sort((a, b) => Number(b.history[b.history.length - 1]?.createdAt || 0) - Number(a.history[a.history.length - 1]?.createdAt || 0)).slice(0, 12);
   list.innerHTML = '';
   if (!rows.length) {
     list.innerHTML = '<div class="recent-chat-empty">هنوز گفتگویی ثبت نشده است.</div>';
@@ -1034,7 +1034,7 @@ async function sendDirectChatMessage(event) {
   const agent = selectedDirectAgent();
   if (!agent) return;
   const history = directChatHistories[agent.id] || (directChatHistories[agent.id] = []);
-  history.push({ role: 'user', content: text });
+  history.push({ role: 'user', content: text, createdAt: Date.now() });
   input.value = '';
   saveDirectChatHistories();
   renderDirectChat();
@@ -1052,7 +1052,7 @@ async function sendDirectChatMessage(event) {
       messages: history.slice(-40).map(item => ({ role: item.role, content: item.content }))
     });
     if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
-    history.push({ role: 'assistant', content: response.result?.text || 'پاسخ خالی بود.' });
+    history.push({ role: 'assistant', content: response.result?.text || 'پاسخ خالی بود.', createdAt: Date.now() });
     const toolCalls = Array.isArray(response.result?.toolCalls) ? response.result.toolCalls : [];
     const toolSummary = toolCalls.length ? ' · ابزارها: ' + [...new Set(toolCalls.map(item => item.name))].join('، ') : '';
     status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value) + toolSummary;
@@ -1237,7 +1237,8 @@ function setupWorkspaceTabs() {
   const connectHeading = document.createElement('div');
   connectHeading.className = 'settings-connect-heading';
   connectHeading.textContent = 'اتصال‌های مستقیم Tom';
-  settingsSections.connections.prepend(connectHeading);
+  const directConnectorGrid = document.querySelector('#connectorsWorkspace .connector-grid');
+  if (directConnectorGrid) directConnectorGrid.parentElement.insertBefore(connectHeading, directConnectorGrid);
 
   const activateSettingsSection = key => {
     if (!settingsSections[key]) key = 'account';
