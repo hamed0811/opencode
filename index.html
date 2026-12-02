@@ -19,7 +19,7 @@
       <header class="topbar">
         <div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><div class="brand-name">TOM<span>AI</span></div><div class="brand-caption">دستیار هوشمند شخصی</div></div></div>
         <div class="topbar-center"><div class="live-indicator" id="topLiveLabel"><i></i> محیط آماده</div><div class="session-id">فضای کاری <strong>DEFAULT</strong> <span>•</span> حافظه مشترک ایجنت‌ها</div></div>
-        <div class="topbar-actions"><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
+        <div class="topbar-actions"><button class="command-palette-trigger" id="commandPaletteButton" type="button"><span>جست‌وجو یا اجرا…</span><kbd>Ctrl K</kbd></button><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
       </header>
 
       <main class="workspace">
@@ -33,8 +33,10 @@
         <section class="main-column">
           <section id="directChatWorkspace" class="direct-chat panel">
   <div class="direct-chat-head">
-    <div><div class="eyebrow">گفت‌وگوی مستقیم</div><h2 id="directChatTitle">Tom <span class="chat-main-badge">ایجنت اصلی</span></h2><p id="directChatSubtitle">گفت‌وگوی عادی؛ بدون ایجاد مأموریت یا اجرای خودکار پروژه.</p></div>
+    <div class="direct-chat-title-block"><div class="eyebrow">گفت‌وگوی مستقیم</div><div class="direct-chat-title-row"><h2 id="directChatTitle">Tom <span class="chat-main-badge">ایجنت اصلی</span></h2><button id="newChatSession" type="button" class="new-chat-session">+ گفتگوی جدید</button></div><p id="directChatSubtitle">گفت‌وگوی عادی؛ بدون ایجاد مأموریت یا اجرای خودکار پروژه.</p></div>
     <div class="direct-chat-models">
+      <label for="chatMode">حالت</label>
+      <select id="chatMode" aria-label="حالت گفتگو"><option value="agent" selected>Agent · ابزارهای Tom</option><option value="ask">Ask · فقط پاسخ</option><option value="plan">Plan · فقط برنامه‌ریزی</option><option value="debug">Debug · عیب‌یابی</option></select>
       <label for="chatProvider">سرویس</label>
       <select id="chatProvider"><option value="opencode-local" selected>OpenCode نصب‌شده</option><option value="omniroute">OmniRoute</option><option value="gemini">Google Gemini</option><option value="ollama">Ollama محلی</option></select>
       <label for="chatModel">مدل</label>
@@ -43,12 +45,13 @@
     </div>
   </div>
   <div id="directChatStatus" class="direct-chat-status" role="status">آماده</div>
+  <div class="chat-prompt-suggestions" aria-label="میانبرهای گفتگو"><button type="button" data-chat-template="این موضوع را مرحله‌به‌مرحله و با زبان ساده توضیح بده.">توضیح ساده</button><button type="button" data-chat-template="این موضوع را از نظر فنی بررسی کن. ریسک‌ها و نقاط ضعف را مشخص کن.">بررسی فنی</button><button type="button" data-chat-template="سه راهکار عملی پیشنهاد بده و مزایا و معایب هرکدام را مقایسه کن.">مقایسه راهکارها</button><button type="button" data-chat-template="اقدام بعدی را با اولویت و معیار تکمیل مشخص کن.">گام بعدی</button></div>
   <div id="directChatMessages" class="direct-chat-messages" aria-live="polite"><div class="direct-chat-empty">سلام! پیام خود را برای Tom بنویس.</div></div>
   <form id="directChatComposer" class="direct-chat-composer">
     <textarea id="directChatPrompt" rows="2" placeholder="پیام خود را بنویسید…"></textarea>
     <button id="directChatSend" type="submit">ارسال پیام</button>
   </form>
-  <div class="direct-chat-footer"><span>مدل انتخابی فقط برای همین گفت‌وگو استفاده می‌شود.</span><span>Ctrl + Enter برای ارسال</span></div>
+  <div class="direct-chat-footer"><span>Agent اجازه استفاده از ابزارهای مجاز Tom را دارد. حالت‌های دیگر فقط پاسخ می‌دهند.</span><span>Ctrl + K جست‌وجو · Ctrl + Enter ارسال</span></div>
 </section>
           <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: فضای کاری مشترک <span class="separator">/</span> OmniRoute</div><h2>از یک درخواست تا تحویل نهایی، با حافظه پایدار</h2><p>ایجنت‌ها کار را تقسیم می‌کنند، به یکدیگر گزارش می‌دهند و پس از تعویض مدل ادامه می‌دهند.</p></div><div class="project-meta"><div class="meta-item"><span>زمان سپری‌شده</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>رویدادها</span><strong id="messageCount">۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text" id="projectStageState">آماده</strong></div></div></section>
           <section class="omniroute-workspace panel" id="omnirouteWorkspace">
