@@ -1450,6 +1450,7 @@ function renderDirectChat() {
   list.innerHTML = history.length ? history.map(item => {
     const mode = item.mode ? '<span class="chat-message-mode">' + escapeHtml(chatModeLabel(item.mode)) + '</span>' : '';
     const model = item.model ? '<span class="chat-message-model">' + escapeHtml(item.model) + '</span>' : '';
+    const skillTrace = Array.isArray(item.skills) && item.skills.length ? '<div class="chat-skill-trace">' + item.skills.map(skill => '<span>' + escapeHtml(skill.name || skill.id) + '</span>').join('') + '</div>' : '';
     const toolCalls = Array.isArray(item.toolCalls) && item.toolCalls.length
       ? '<div class="chat-tool-trace">' + item.toolCalls.map(call => {
           const status = call.status === 'failed' ? 'خطا' : call.status === 'denied' ? 'رد شد' : call.status === 'pending_approval' ? 'در انتظار تأیید' : 'اجرا شد';
@@ -1457,7 +1458,7 @@ function renderDirectChat() {
         }).join('') + '</div>' : '';
     return '<article class="direct-chat-message ' + (item.role === 'user' ? 'from-user' : 'from-agent') + '">' +
       '<div class="chat-message-head"><strong>' + (item.role === 'user' ? 'شما' : escapeHtml(agent.name)) + '</strong><div>' + mode + model + '</div></div>' +
-      '<p>' + escapeHtml(item.content).replace(/\r?\n/g, '<br>') + '</p>' + toolCalls + '</article>';
+      '<p>' + escapeHtml(item.content).replace(/\r?\n/g, '<br>') + '</p>' + skillTrace + toolCalls + '</article>';
   }).join('') : '<div class="direct-chat-empty">برای شروع، پیام خود را بنویسید یا یک میانبر را انتخاب کنید.</div>';
   list.scrollTop = list.scrollHeight;
   renderAgents();
@@ -1603,16 +1604,19 @@ async function sendDirectChatMessage(event) {
     });
     if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
     const toolCalls = Array.isArray(response.result?.toolCalls) ? response.result.toolCalls : [];
+    const skills = Array.isArray(response.result?.skills) ? response.result.skills : [];
     history.push({
       role: 'assistant',
       content: response.result?.text || 'پاسخ خالی بود.',
       createdAt: Date.now(),
       model: response.result?.model || model,
       mode,
+      skills,
       toolCalls
     });
     const toolSummary = toolCalls.length ? ' · ابزارها: ' + [...new Set(toolCalls.map(item => item.name))].join('، ') : '';
-    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || model || 'مدل پیش‌فرض') + toolSummary;
+    const skillSummary = skills.length ? ' · مهارت‌ها: ' + skills.map(item => item.name).join('، ') : '';
+    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || model || 'مدل پیش‌فرض') + skillSummary + toolSummary;
   } catch (error) {
     const message = error.message || 'unknown_error';
     const friendly = message === 'agent_provider_rate_limited' ? 'سرویس مدل محدودیت درخواست اعمال کرد. حساب یا سهمیه Provider را بررسی کن.' :
