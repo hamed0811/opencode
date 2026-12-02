@@ -884,11 +884,36 @@ function setupLocalAiDiscovery() {
   const panel = document.createElement('section');
   panel.id = 'localAiDiscoveryPanel';
   panel.className = 'settings-card local-ai-discovery';
-  panel.innerHTML = '<div class="local-ai-discovery-head"><div><strong>Jarvis · شناسایی هوشمند محیط</strong><p>Tom سرویس‌های مدل محلی و ابزارهای ایجنتی نصب‌شده را پیدا می‌کند. کلیدها و رمزها نمایش داده نمی‌شوند.</p></div><button type="button" id="localAiScanButton">اسکن سیستم</button></div><div id="localAiDiscoveryStatus" class="local-ai-discovery-status">برای شروع، سیستم را اسکن کن.</div><div id="localAiDiscoverySummary" class="local-ai-discovery-summary"></div><div id="localAiDiscoveryGrid" class="local-ai-discovery-grid"></div><small class="settings-help">اتصال خودکار فقط برای سرویس‌های محلی قابل شناسایی است. سرویس ابری به حساب و مجوز معتبر نیاز دارد.</small>';
+  panel.innerHTML = '<div class="local-ai-discovery-head"><div><strong>Jarvis · شناسایی هوشمند محیط</strong><p>Tom سرویس‌های مدل محلی و ابزارهای ایجنتی نصب‌شده را پیدا می‌کند. کلیدها و رمزها نمایش داده نمی‌شوند.</p></div><div class="local-ai-discovery-actions"><button type="button" id="localAiTestOpenCodeButton">آزمون واقعی OpenCode</button><button type="button" id="localAiScanButton">اسکن سیستم</button></div></div><div id="localAiDiscoveryStatus" class="local-ai-discovery-status">برای شروع، سیستم را اسکن کن.</div><div id="localAiDiscoverySummary" class="local-ai-discovery-summary"></div><div id="localAiDiscoveryGrid" class="local-ai-discovery-grid"></div><small class="settings-help">آزمون واقعی یک پیام کوتاه به مدل می‌فرستد و ممکن است از سهمیه یا اعتبار سرویس استفاده کند. اتصال ابری فقط با حساب و مجوز معتبر انجام می‌شود.</small>';
   const anchor = section.querySelector('#extendedToolsPanel');
   if (anchor) section.insertBefore(panel, anchor);
   else section.append(panel);
   document.getElementById('localAiScanButton').addEventListener('click', scanLocalAiEnvironment);
+  document.getElementById('localAiTestOpenCodeButton').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const status = document.getElementById('localAiDiscoveryStatus');
+    button.disabled = true;
+    button.textContent = 'در حال آزمون…';
+    if (status) status.textContent = 'در حال ارسال درخواست آزمایشی از طریق OpenCode CLI…';
+    try {
+      const response = await window.councilCompanion.testOpenCodeConnection();
+      if (!response?.ok) throw new Error(response?.error || 'opencode_connection_test_failed');
+      openCodeLocalReady = true;
+      if (localAiDiscoveryState?.openCode) localAiDiscoveryState.openCode.ready = true;
+      if (status) status.textContent = 'آزمون موفق بود · مدل: ' + (response.result?.model || 'OpenCode default') + ' · اتصال واقعی تأیید شد.';
+      updateCouncilAvailability();
+      showToast('OpenCode پاسخ واقعی داد. اتصال Tom تأیید شد.');
+      if (document.getElementById('chatProvider').value === 'opencode-local') await loadDirectChatModels();
+    } catch (error) {
+      openCodeLocalReady = false;
+      updateCouncilAvailability();
+      if (status) status.textContent = 'آزمون اتصال ناموفق بود: ' + (error.message || 'unknown');
+      showToast('اتصال OpenCode هنوز تأیید نشده است.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'آزمون واقعی OpenCode';
+    }
+  });
   scanLocalAiEnvironment();
 }
 
@@ -1317,8 +1342,12 @@ async function sendDirectChatMessage(event) {
     status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value) + toolSummary;
   } catch (error) {
     const message = error.message || 'unknown_error';
-    history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + message });
-    status.textContent = message.includes('429') || message.toLowerCase().includes('rate') ? 'سرویس درخواست را با محدودیت 429 رد کرد؛ سهمیه حساب را قطعی فرض نکنید.' : 'ارسال ناموفق: ' + message;
+    const friendly = message === 'agent_provider_rate_limited' ? 'سرویس مدل محدودیت درخواست اعمال کرد. حساب یا سهمیه Provider را بررسی کن.' :
+      message === 'agent_provider_auth_required' ? 'ورود به Provider کامل نیست. در برنامه همان ایجنت وارد حساب شو.' :
+      message === 'opencode_cli_not_found' ? 'OpenCode CLI نصب نیست یا در PATH پیدا نشد.' :
+      message.includes('429') || message.toLowerCase().includes('rate') ? 'سرویس مدل درخواست را با محدودیت 429 رد کرد.' : message;
+    history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + friendly });
+    status.textContent = 'ارسال ناموفق: ' + friendly;
   } finally {
     saveDirectChatHistories();
     renderDirectChat();
