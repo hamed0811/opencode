@@ -10,7 +10,9 @@ test('Tom has six focused top-level workspace areas', () => {
     assert.ok(appSource.includes("'" + key + "'"), 'missing tab: ' + key);
   }
   assert.match(appSource, /move\('#directChatWorkspace', 'chat'\)/);
-  assert.match(appSource, /move\('\.sidebar', 'agents'\)/);
+  assert.match(appSource, /nav\.className = 'app-navigation'/);
+  assert.match(appSource, /workspaceRoot\.prepend\(nav\)/);
+  assert.doesNotMatch(appSource, /move\('\.sidebar', 'agents'\)/);
   assert.match(appSource, /move\('#omnirouteWorkspace', 'projects'\)/);
   assert.ok(appSource.indexOf("move('.project-header', 'projects')") < appSource.indexOf("move('#omnirouteWorkspace', 'projects')"), 'project title must render before project controls');
   assert.match(appSource, /move\('\.omni-agent-area', 'activity'\)/);
@@ -48,4 +50,33 @@ test('project creation uses an in-app form rather than browser prompt',()=>{
  const end=appSource.indexOf('async function refreshWorkspaceRuns',start);
  assert.ok(start>=0&&end>start);
  assert.doesNotMatch(appSource.slice(start,end),/window\.prompt/);
+});
+
+test('workspace navigation stays visible beside the agent context sidebar', () => {
+  assert.match(appSource, /const tabIcons = \{ chat:/);
+  assert.match(appSource, /workspaceRoot\.dataset\.activeTab = key/);
+  assert.match(appSource, /\.app-navigation/);
+});
+
+test('settings use category tabs for account, appearance, behavior and connections', () => {
+  for (const key of ['account', 'appearance', 'behavior', 'customize', 'notifications', 'models', 'connections', 'data', 'tools']) {
+    assert.ok(appSource.includes("['" + key + "'"), 'missing settings section: ' + key);
+  }
+  assert.match(appSource, /settingsSubnav/);
+  assert.match(appSource, /settings-section-/);
+});
+
+test('connector catalogue is searchable and uses the MCP connection flow', () => {
+  assert.match(appSource, /listMcpCatalog/);
+  assert.match(appSource, /mcpCatalogSearch/);
+  assert.match(appSource, /addMcpConnector/);
+  assert.match(appSource, /disconnectService\(connectorId\)/);
+  assert.match(appSource, /mcpCatalogCategory/);
+});
+
+test('personal instructions and local chat preferences are wired', () => {
+  assert.match(appSource, /tom-personal-instructions/);
+  assert.match(appSource, /personalInstructions: localStorage/);
+  assert.match(appSource, /settingRequireCtrlEnter/);
+  assert.match(appSource, /settingSaveHistory/);
 });
