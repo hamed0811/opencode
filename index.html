@@ -1,47 +1,106 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1220" />
-    <meta name="description" content="داشبورد مشاهده و مدیریت اتاق مشورت چندایجنتی برای ساخت opencode" />
-    <title>Council Room — جلسه ساخت opencode</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/desktop-companion.css" />
-    <script defer src="/app.js"></script>
-    <script defer src="/desktop-companion.js"></script>
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><div><div class="brand-name">COUNCIL<span>ROOM</span></div><div class="brand-caption">شورای توسعه نرم‌افزار</div></div></div>
-        <div class="topbar-center"><div class="live-indicator"><i></i> پیش‌نمایش نمونه</div><div class="session-id">جلسه <strong>OP-001</strong> <span>•</span> ساخت نسخه اولیه opencode</div></div>
-        <div class="topbar-actions"><button class="companion-button" id="companionBtn"><i></i><span>Companion</span></button><button class="icon-button" id="pauseBtn" aria-label="توقف جلسه" title="توقف جلسه"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="icon-button" aria-label="اعلان‌ها" title="اعلان‌ها"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><b class="notification-dot"></b></button><div class="owner-chip"><span class="avatar owner-avatar">ح</span><span>حامد</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div></div>
-      </header>
-
-      <main class="workspace">
-        <aside class="sidebar panel">
-          <div class="sidebar-heading"><div><div class="eyebrow">اتاق فرمان <span class="muted-slash">/</span> تیم ایجنت‌ها</div><h1>نقش‌های نمونه <span class="count-badge">۹</span></h1></div><button class="small-icon" aria-label="افزودن ایجنت" title="افزودن ایجنت"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-          <div class="agent-list" id="agentList"></div>
-          <div class="sidebar-footer"><div class="health-label"><span><i class="health-dot"></i> وضعیت واقعی سیستم</span><strong>پس از اسکن</strong></div><div class="health-bar"><span></span></div><div class="sidebar-footnote"><span class="pulse-ring"></span> وضعیت واقعی در Companion نمایش داده می‌شود</div></div>
-        </aside>
-
-        <section class="main-column">
-          <section class="project-header panel"><div class="project-title-block"><div class="project-kicker"><span class="project-icon">⌘</span> پروژه: opencode <span class="separator">/</span> فاز صفر</div><h2>یک CLI امن برای برنامه‌نویسی با ایجنت‌ها بسازیم؟</h2><p>سناریوی نمونه: شناخت مخزن، طراحی runtime، اجرای تست‌ها و ساخت اولین Pull Request.</p></div><div class="project-meta"><div class="meta-item"><span>زمان پیش‌نمایش</span><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><div class="meta-divider"></div><div class="meta-item"><span>پیام‌ها</span><strong id="messageCount">۸</strong></div><div class="meta-divider"></div><div class="meta-item"><span>مرحله</span><strong class="teal-text">مشورت</strong></div></div></section>
-          <div class="progress-strip panel"><div class="progress-label"><span>پیشرفت سناریوی نمونه</span><strong>۷۴٪</strong></div><div class="progress-track"><span style="width:74%"></span></div><div class="stage-steps"><span class="done"><i>✓</i> درخواست</span><span class="done"><i>✓</i> شناخت repo</span><span class="active"><i></i> مشورت</span><span><i></i> حکم نهایی</span><span><i></i> Pull Request</span></div></div>
-
-          <section class="discussion panel"><div class="section-header"><div><div class="section-title-line"><h3>جریان گفت‌وگوی نمونه</h3><span class="unread-pill"><i></i> نمایش نمونه</span></div><p>سناریوی نمونه ساخت opencode؛ هر پیام به یک تصمیم یا خروجی وصل است.</p></div><div class="discussion-tools"><div class="filter-select"><select id="agentFilter" aria-label="فیلتر بر اساس ایجنت"><option value="all">همه ایجنت‌ها</option><option value="architect">معمار</option><option value="security">امنیت</option><option value="backend">بک‌اند</option><option value="qa">تست</option><option value="critic">منتقد مخالف</option><option value="devops">DevOps</option></select><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div><button class="view-toggle active" data-view="all">همه</button><button class="view-toggle" data-view="critical">مهم</button></div></div><div class="timeline" id="timeline"></div><div class="typing-row" id="typingRow"><span class="typing-avatar avatar judge-avatar">ق</span><span><strong>قاضی نهایی</strong> در حال جمع‌بندی نظرهاست</span><span class="typing-dots"><i></i><i></i><i></i></span></div><div class="composer"><div class="composer-avatar avatar owner-avatar">ح</div><div class="composer-input-wrap"><textarea id="messageInput" rows="1" placeholder="دستور یا سؤال جدیدی برای اتاق بنویسید…"></textarea><div class="composer-bottom"><span class="composer-hint"><kbd>@</kbd> برای خطاب به یک ایجنت &nbsp; <kbd>⌘</kbd><kbd>↵</kbd> ارسال</span><button class="send-button" id="sendBtn">ارسال به اتاق <svg viewBox="0 0 24 24"><path d="m5 12 14-7-3 14-4-5-7-2Zm7 2 3 2"/></svg></button></div></div></div></section>
-        </section>
-
-        <aside class="right-rail"><section class="verdict-card panel"><div class="verdict-head"><div><div class="eyebrow">تصمیم نمونه <span class="live-line"></span></div><h3>حکم نمونه قاضی</h3></div><span class="verdict-status">نمونه</span></div><div class="decision-box"><div class="decision-label">پیشنهاد انتخاب‌شده</div><div class="decision-name">Modular Agent Runtime <span>+</span> Tool Sandbox</div><div class="confidence"><div><span>اطمینان تصمیم</span><strong>۹۱٪</strong></div><div class="confidence-track"><span></span></div></div></div><div class="verdict-section"><div class="mini-heading"><span class="mini-icon good">✓</span><strong>چرا این گزینه؟</strong></div><ul><li>شروع سریع با مرزهای قابل‌استخراج</li><li>اجرای ابزارها در sandbox جداگانه</li><li>قابل تست و قابل مشاهده در هر مرحله</li></ul></div><div class="verdict-section risk-section"><div class="mini-heading"><span class="mini-icon warn">!</span><strong>شرایط و ریسک‌ها</strong></div><ul><li>توکن GitHub هرگز وارد prompt نشود</li><li>Pull Request قبل از merge بررسی انسانی شود</li></ul></div><div class="next-action"><span class="next-icon">→</span><div><small>گام بعدی</small><strong>ساخت branch و اولین Pull Request</strong></div></div><button class="primary-action" id="approveBtn">تأیید نمونه (بدون اجرا) <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></button><button class="text-action" id="detailsBtn">مشاهده متن کامل حکم <span>←</span></button></section>
-          <section class="disputes-card panel"><div class="rail-title"><div><div class="eyebrow">گفت‌وگوی چالشی</div><h3>اختلاف‌نظرها <span class="count-badge orange">۲</span></h3></div><button class="small-icon" aria-label="بیشتر"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div><div class="dispute-item"><div class="dispute-top"><span class="dispute-tag orange-tag">باز</span><span class="dispute-time">۲ دقیقه پیش</span></div><strong>سطح دسترسی ابزارها</strong><p>آیا shell باید برای همه ایجنت‌ها فعال باشد؟</p><div class="dispute-voices"><span class="mini-avatar architect-avatar">م</span><span class="mini-avatar security-avatar">ا</span><span class="voice-count">+۲ نظر</span></div></div><div class="dispute-item"><div class="dispute-top"><span class="dispute-tag purple-tag">حل‌شده</span><span class="dispute-time">۵ دقیقه پیش</span></div><strong>مدل اجرای تست</strong><p>تست‌ها در sandbox اجرا شوند یا CI؟</p><div class="dispute-voices"><span class="mini-avatar backend-avatar">ب</span><span class="mini-avatar qa-avatar">ت</span><span class="voice-count">+۳ نظر</span></div></div><button class="full-width-action">مشاهده همه اختلاف‌نظرها <span>←</span></button></section>
-          <section class="approval-card panel"><div class="approval-icon">!</div><div><div class="eyebrow">درخواست نمونه</div><strong>اجرای تست‌های integration در CI</strong><p>این کارت فقط نمونه است و اقدامی در GitHub انجام نمی‌دهد.</p><div class="approval-actions"><button id="approvalBtn" class="approve-small">تأیید نمونه</button><button class="decline-small">بررسی بعدی</button></div></div></section></aside>
-      </main>
-      <section class="companion-modal" id="companionModal" aria-hidden="true"><div class="companion-modal-card panel"><div class="companion-modal-head"><div><div class="eyebrow">Windows Companion</div><h3>ایجنت‌ها و مدل‌های شناسایی‌شده</h3></div><button class="small-icon" id="closeCompanion" aria-label="بستن"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div><p class="companion-description">ایجنت‌ها، نسخه ابزارها، مدل‌های محلی و اتصال‌های ثبت‌شده OpenCode بررسی می‌شوند. مقدار Secretها خوانده یا نمایش داده نمی‌شود.</p><div class="companion-scan-status" id="companionStatus">برای شروع، دکمه شناسایی را بزنید.</div><div class="companion-results" id="companionResults"></div><button class="primary-action" id="scanCompanion">اسکن ایجنت‌ها، مدل‌ها و سرویس‌ها</button></div></section>
-      <div class="toast" id="toast" role="status"></div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d14">
+  <meta name="description" content="محیط محلی مدیریت و اجرای OpenCode">
+  <title>OpenCode Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/desktop-companion.css">
+  <script defer src="/app.js"></script>
+  <script defer src="/desktop-companion.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand-lockup" href="#" aria-label="OpenCode Studio">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span class="brand-copy"><strong>OPENCODE <b>STUDIO</b></strong><small>محیط کار هوشمند محلی</small></span>
+    </a>
+    <div class="workspace-path"><span class="path-dot"></span><span>فضای کاری</span><b>hamed / opencode</b><span class="path-branch">main</span></div>
+    <div class="topbar-actions">
+      <button class="companion-button" id="companionBtn"><span class="companion-orb"></span> شناسایی سیستم</button>
+      <button class="icon-button" id="pauseBtn" title="توقف ارسال" aria-label="توقف ارسال"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      <span class="user-chip"><span>ح</span> مدیر سیستم</span>
     </div>
-  </body>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="side-top">
+        <div class="side-label">WORKSPACE</div>
+        <button class="new-session" type="button" id="newSessionBtn"><span>＋</span> گفت‌وگوی جدید</button>
+        <div class="nav-group">
+          <div class="nav-heading">محیط کار</div>
+          <a class="nav-link selected" href="#"><span class="nav-icon">◈</span> میزکار ایجنت‌ها <small>01</small></a>
+          <a class="nav-link" href="#timeline"><span class="nav-icon">▤</span> تاریخچه اجرا</a>
+          <a class="nav-link" href="#system-panel"><span class="nav-icon">⌘</span> اتصال‌ها و مدل‌ها</a>
+        </div>
+      </div>
+      <div class="roles-block">
+        <div class="roles-heading"><span>نقش‌های کاری</span><span class="role-count">۰۹</span></div>
+        <p class="side-hint">این‌ها نقش‌های پیشنهادی هستند؛ اجرای چندایجنتی هنوز فعال نیست.</p>
+        <div class="agent-list" id="agentList"></div>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="local-card"><span class="local-icon">⌂</span><div><strong>حالت محلی</strong><small>اجرای درخواست از OpenCode نصب‌شده</small></div><span class="local-status"></span></div>
+        <div class="sidebar-version">OPENCode STUDIO <span>PREVIEW</span></div>
+      </div>
+    </aside>
+
+    <section class="main-column">
+      <div class="page-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> میزکار توسعه</div><h1>روی چه چیزی کار کنیم؟</h1><p>درخواستت را بنویس. OpenCode محلی آن را اجرا می‌کند و خروجی را همین‌جا می‌بینی.</p></div>
+        <div class="heading-status"><span class="status-pulse"></span><span>آماده برای دریافت درخواست</span></div>
+      </div>
+
+      <section class="project-card">
+        <div class="project-symbol">⌘</div>
+        <div class="project-info"><div class="project-label">پروژه فعال <span class="project-tag">LOCAL</span></div><h2>hamed / opencode</h2><p>مخزن توسعه محیط چندایجنتی</p></div>
+        <div class="project-stats"><div><small>زمان این نشست</small><strong id="elapsed">۰۰:۰۰:۰۰</strong></div><i></i><div><small>پیام‌ها</small><strong id="messageCount">۰</strong></div></div>
+      </section>
+
+      <section class="conversation-panel">
+        <div class="conversation-head"><div><div class="section-overline">CONVERSATION</div><h2>گفت‌وگو با OpenCode</h2></div><div class="conversation-tools"><span class="model-chip"><i></i> OpenCode CLI</span><select id="agentFilter" aria-label="فیلتر پیام"><option value="all">همه پیام‌ها</option><option value="pm">درخواست‌های من</option><option value="opencode">پاسخ OpenCode</option></select></div></div>
+        <div class="timeline" id="timeline">
+          <div class="welcome-state"><div class="welcome-mark"><span>⌘</span></div><h3>فضای کار آماده است</h3><p>یک درخواست بنویس تا از طریق OpenCode محلی اجرا شود.<br>برای اتصال مدل‌ها و بررسی ابزارهای نصب‌شده، از «شناسایی سیستم» استفاده کن.</p><div class="welcome-suggestions"><button type="button" data-prompt="ساختار این مخزن را بررسی کن و نقاط ضعف اصلی را گزارش بده.">بررسی ساختار مخزن <span>↗</span></button><button type="button" data-prompt="وضعیت تست‌ها و خطاهای پروژه را بررسی کن.">بررسی تست‌ها <span>↗</span></button><button type="button" data-prompt="برای بهبود رابط کاربری این پروژه یک برنامه مرحله‌ای پیشنهاد بده.">برنامه بهبود UI <span>↗</span></button></div></div>
+        </div>
+        <div class="composer" id="composer">
+          <textarea id="messageInput" rows="1" placeholder="درخواستت را برای OpenCode بنویس…"></textarea>
+          <div class="composer-footer"><span class="composer-note"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> برای ارسال <span>·</span> اجرای محلی</span><button class="send-button" id="sendBtn">ارسال درخواست <svg viewBox="0 0 24 24"><path d="m5 12 14-7-3 14-4-5-7-2Zm7 2 3 2"/></svg></button></div>
+        </div>
+        <div class="conversation-foot"><span>پاسخ‌ها مستقیماً از CLI محلی دریافت می‌شوند.</span><span>محتوای نمونه‌ای در این صفحه نمایش داده نمی‌شود.</span></div>
+      </section>
+    </section>
+
+    <aside class="right-rail">
+      <section class="rail-card" id="system-panel">
+        <div class="rail-card-head"><div><div class="section-overline">SYSTEM</div><h3>وضعیت سیستم</h3></div><span class="rail-icon">⌘</span></div>
+        <p class="rail-description">برای دیدن ابزارها، مدل‌ها و اتصال‌های موجود روی ویندوز، اسکن محلی را اجرا کن.</p>
+        <button class="scan-action" id="openScanBtn">اسکن سیستم <span>←</span></button>
+        <div class="rail-divider"></div>
+        <div class="rail-list-item"><span class="rail-list-icon">◉</span><span><b>ایجنت‌های نصب‌شده</b><small>پس از اسکن مشخص می‌شود</small></span><em>—</em></div>
+        <div class="rail-list-item"><span class="rail-list-icon">◇</span><span><b>سرویس‌های مدل</b><small>Ollama · LM Studio · OmniRoute</small></span><em>—</em></div>
+        <div class="rail-list-item"><span class="rail-list-icon">▣</span><span><b>ابزارهای توسعه</b><small>Git · Node · Python · Docker</small></span><em>—</em></div>
+      </section>
+
+      <section class="rail-card architecture-card">
+        <div class="rail-card-head"><div><div class="section-overline">DESIGN PRINCIPLES</div><h3>اصول اجرای امن</h3></div><span class="shield-icon">⬡</span></div>
+        <div class="principle"><span class="principle-check">✓</span><div><b>تأیید انسانی</b><small>تغییرات حساس بدون اجازه اجرا نمی‌شوند.</small></div></div>
+        <div class="principle"><span class="principle-check">✓</span><div><b>حفاظت از کلیدها</b><small>مقادیر Secret در رابط نمایش داده نمی‌شوند.</small></div></div>
+        <div class="principle"><span class="principle-check">✓</span><div><b>اجرای قابل پیگیری</b><small>خروجی و خطا باید قابل مشاهده باشند.</small></div></div>
+      </section>
+
+      <section class="rail-note"><span>✳</span><p><b>مرحله بعدی توسعه</b><br>اتصال واقعی نقش‌ها به Orchestrator و اجرای موازی ایجنت‌ها.</p></section>
+    </aside>
+  </main>
+
+  <section class="companion-modal" id="companionModal" aria-hidden="true"><div class="companion-modal-card panel"><div class="companion-modal-head"><div><div class="eyebrow">WINDOWS COMPANION</div><h3>شناسایی محیط محلی</h3></div><button class="small-icon" id="closeCompanion" aria-label="بستن">×</button></div><p class="companion-description">فهرست ایجنت‌ها، ابزارها، مدل‌ها و Providerهای محلی بررسی می‌شود. مقدار Secretها خوانده یا نمایش داده نمی‌شود.</p><div class="companion-scan-status" id="companionStatus">برای شروع، اسکن را اجرا کن.</div><div class="companion-results" id="companionResults"></div><button class="primary-action" id="scanCompanion">شروع اسکن</button></div></section>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</body>
 </html>
