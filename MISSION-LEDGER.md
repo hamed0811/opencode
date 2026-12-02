@@ -1,6 +1,6 @@
 # Tom — Mission Ledger
 
-Updated: 2026-11-30
+Updated: 2026-12-02
 
 ## Goal
 Complete Council Room as **Tom**: a polished multi-agent desktop workspace with a mobile companion. Use a cat-themed identity inspired by Garfield, without using official logos or claiming affiliation.
@@ -11,7 +11,7 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Compared branch against main: branch contains substantial work not yet merged into main.
 - Desktop runtime, providers, connector modules, event history, project memory, export code, and test files are present on the inspected branch.
 - Flutter mobile source is present. Pairing code, secure token storage, project/run/event views, task submission, run resume, and character selection are described in mobile files.
-- Mobile workflow generates Android platform files and builds APK in GitHub Actions, but a successful build artifact has not been verified yet.
+- Mobile workflow now generates Android platform files, applies the required LAN HTTP and INTERNET permissions, runs Flutter analysis, and builds an APK in GitHub Actions. A successful APK artifact was verified on 2026-12-02.
 - Mobile transport is HTTP over private LAN, not TLS. It must not be exposed to public Internet.
 - Character roster includes robot, human, cat, fox, owl, alien, orb, and dragon.
 - The mobile companion documentation indicates limitations: polling instead of WebSocket; no push notifications; no file transfer; no approval controls; desktop must remain running.
@@ -22,10 +22,10 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 
 ### P0 — build evidence and integration
 - [x] Inspect and validate mobile-to-desktop companion API compatibility, including resume endpoint and character profile. (character update payload bug fixed; broader API checks remain)
-- [ ] Run or trigger Android APK workflow. Confirm successful artifact, not just workflow configuration.
+- [x] Run Android APK workflow and confirm the uploaded release APK artifact. Physical install and device test remain open.
 - [ ] Audit the mobile service lifecycle, pairing, token expiry, LAN address discovery, error handling, and safe shutdown.
-- [ ] Verify desktop and mobile source builds/tests. Fix critical failures with focused changes.
-- [ ] Add a release checklist and evidence log for Windows and APK packaging.
+- [x] Verify Node tests, Windows packaging, Flutter analysis, and Android APK build in GitHub Actions. Physical Windows launch and Android install remain open.
+- [x] Add a build verification report with workflow IDs and artifact IDs.
 
 ### P1 — product completion
 - [ ] Implement/verify project creation and switching with isolated project data and memories.
@@ -82,3 +82,20 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Enabled manual dispatch for the runtime foundation CI workflow.
 - Verification remains incomplete: connected GitHub tools can edit/read files but do not execute the Node test suite, Flutter analyze/build, or dispatch the workflow. No successful test/build claim is made.
 - Additional risks identified during static review remain under investigation. This is not a full release audit.
+
+
+### 2026-12-02 — CI build gates and packaging verification
+- Enabled the runtime foundation workflow on `mission-agent-tom`. It now runs on Ubuntu and Windows.
+- Enabled the Android APK workflow on pushes to `mission-agent-tom`.
+- Fixed the Flutter character selector syntax in `mobile/lib/main.dart`.
+- The Flutter scaffold generated a sample test that referenced a package and app class that do not exist in this project. The APK workflow now removes that generated sample before analysis.
+- Flutter 3.50 reports informational deprecations for Material imports and DropdownButtonFormField.value. Analysis now uses `--no-fatal-infos`; errors and warnings remain fatal.
+- Added `mobile/scripts/prepare_android_manifest.py`. It adds Android INTERNET permission and enables cleartext traffic for the documented private-LAN HTTP companion. This is a prototype transport; do not expose it to public networks.
+- Fixed the Windows installer command to use `--publish never`. Electron Builder previously built the installer, then failed because it attempted an implicit GitHub publish without GH_TOKEN.
+- Latest verified branch head: `d1904d11af7c56ff1854d6a2cf2497154d2ab890`.
+- Runtime Foundation Checks run `46848324241`: Ubuntu PASS; Windows PASS. Windows test suite, dependency install, unpacked build, and NSIS installer all passed.
+- Windows artifacts: `council-room-windows-x64` (artifact ID `15588091526`) and `council-room-windows-installer` (artifact ID `15587163551`).
+- Build Mobile APK run `46848324242`: Flutter setup PASS; Android platform generation PASS; manifest preparation PASS; dependency install PASS; Flutter analysis PASS; release APK build PASS; artifact upload PASS.
+- Android artifact: `council-room-mobile-apk` (artifact ID `15586839061`, ZIP SHA-256 `c8c307021952c8ac5ae7ceb3aea75054d7691d1763a36858eb7f1ac0b7df226e`).
+- The Windows installer is unsigned because no code-signing certificate is configured. The workflow only creates artifacts; it does not publish a GitHub Release.
+- Remaining P0 gates: install and launch the Windows package on the owner's PC; install the APK on a physical Android device; pair both devices on a trusted private Wi-Fi network; execute a real task through a configured provider; verify the returned result and reconnect behavior. These gates are not simulated and are not marked complete.
