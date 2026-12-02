@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
-const mainSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'desktop', 'main.cjs'), 'utf8');
-const indexSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
+const mainSource = fs.readFileSync(path.join(__dirname, '..', '..', 'desktop', 'main.cjs'), 'utf8');
+const indexSource = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 
 test('Tom has six focused top-level workspace areas', () => {
   for (const key of ['chat', 'agents', 'projects', 'activity', 'settings', 'tools']) {
@@ -110,7 +110,7 @@ test('Jarvis-style discovery identifies local model endpoints and installed agen
 
 test('the direct chat composer has a focused Jarvis-inspired interface', () => {
   assert.match(appSource, /local-ai-discovery-grid/);
-  const styles = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'styles.css'), 'utf8');
+  const styles = fs.readFileSync(path.join(__dirname, '..', '..', 'styles.css'), 'utf8');
   assert.match(styles, /TOM\s+\/\s+NEURAL INTERFACE/);
   assert.match(styles, /direct-chat-composer:focus-within/);
 });
