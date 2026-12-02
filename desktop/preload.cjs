@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('councilCompanion', {
   saveWorkspaceMemory: (payload) => ipcRenderer.invoke('workspace:save-memory', payload),
   onCouncilEvent: (callback) => ipcRenderer.on('council:event', (_event, data) => callback(data)),
   listConnectors: () => ipcRenderer.invoke('connectors:list'),
+  listMcpCatalog: () => ipcRenderer.invoke('connectors:catalog'),
   connectService: (payload) => ipcRenderer.invoke('connectors:connect', payload),
   addMcpConnector: (payload) => ipcRenderer.invoke('connectors:mcp-add', payload),
   disconnectService: (id) => ipcRenderer.invoke('connectors:disconnect', id),
