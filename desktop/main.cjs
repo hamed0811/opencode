@@ -23,6 +23,7 @@ const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MOD
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
 const { createLocalOpenAIClient, scanLocalModelProviders } = require('../runtime/providers/local-openai.cjs');
 const { normalizeChatMode, canUseTomTools, getChatModeInstruction } = require('../runtime/chat-mode.cjs');
+const { buildSkillContext, ensureSkills } = require('../runtime/skills/auto-injector.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
@@ -255,9 +256,12 @@ async function runCouncilTask(payload = {}) {
     } else {
       model = model || OMNIROUTE_MODEL;
     }
+    const skillContext = buildSkillContext(payload.task, { limit: 2 });
     return await createWorkspaceCouncil().run(payload.task, {
       model, provider, projectId: payload.projectId || 'default',
-      agents: Array.isArray(payload.agents) ? payload.agents : []
+      agents: Array.isArray(payload.agents) ? payload.agents : [],
+      skillInstructions: skillContext.instructions,
+      selectedSkills: skillContext.skills
     });
   } finally {
     activeProjectRun = false;
@@ -479,12 +483,15 @@ async function directAssistantChat(payload = {}) {
       : 'No user-created agents are available. The built-in architect, builder and critic remain available.'));
   }
 
+  const latestUserMessage = [...history].reverse().find(message => message.role === 'user')?.content || '';
+  const skillContext = buildSkillContext(latestUserMessage, { limit: 2 });
+  if (skillContext.instructions) systemContent.push(skillContext.instructions);
   const messages = [{ role: 'system', content: systemContent.join('\n\n') }, ...history];
   const chat = conversation => chatWithProvider(provider, model, conversation);
 
-  if (!canUseTomToolsForTurn) return chat(messages);
+  if (!canUseTomToolsForTurn) return { ...(await chat(messages)), skills: skillContext.skills };
   const tools = createPrimaryAssistantToolRuntime(provider, model, availableAgents);
-  return runPrimaryAssistantTurn({ chat, messages, tools, maxToolCalls: 4 });
+  return { ...(await runPrimaryAssistantTurn({ chat, messages, tools, maxToolCalls: 4 })), skills: skillContext.skills };
 }
 async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
@@ -596,6 +603,7 @@ app.whenReady().then(async () => {
   await workspaceStore.listProjects();
   await loadAgentCharacters();
   for (const project of await workspaceStore.listProjects()) await workspaceStore.recoverInterruptedRuns(project.id);
+  ensureSkills();
   connectorHost = createConnectorHost({ vault: secretVault });
   connectorHost.register(instagramConnector.manifest, instagramConnector.createInstagramConnector());
   connectorHost.register(notionConnector.manifest, notionConnector.createNotionConnector());
