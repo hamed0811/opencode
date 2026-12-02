@@ -1098,7 +1098,7 @@ async function restoreOllamaConnection(){
  }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
  finally{updateCouncilAvailability();}
 }
-document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniSetup').hidden=p!=='omniroute';document.getElementById('omniStatus').textContent=p==='opencode-free'?'بدون کلید':p==='ollama'?'محلی':'نیازمند کلید';updateCouncilAvailability();});
+document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniStatus').textContent=p==='opencode-free'?'بدون کلید':p==='ollama'?'محلی':'نیازمند کلید';updateCouncilAvailability();});
 ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
 ollamaConnectBtn.addEventListener('click',async()=>{
  ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
