@@ -93,7 +93,8 @@ function createCouncilOrchestrator(options = {}) {
       builder: clip(reports.builder, 14000),
       critic: clip(reports.critic, 14000),
       revision: clip(reports.builder_revision, 14000),
-      reports: reportText
+      reports: reportText,
+      skillInstructions: clip(snapshot.skillInstructions, 11000)
     };
   }
 
@@ -107,7 +108,8 @@ function createCouncilOrchestrator(options = {}) {
       '',
       'هدف اصلی:\n' + context.task,
       context.memory ? 'حافظه پایدار پروژه:\n' + context.memory : '',
-      context.reports ? 'گزارش‌های قبلی تیم:\n' + context.reports : ''
+      context.reports ? 'گزارش‌های قبلی تیم:\n' + context.reports : '',
+      context.skillInstructions ? 'مهارت‌های مرتبط که به‌صورت خودکار انتخاب شده‌اند:\n' + context.skillInstructions : ''
     ].filter(Boolean).join('\n\n');
 
     if (stage.id === 'architect') return [
@@ -261,13 +263,16 @@ function createCouncilOrchestrator(options = {}) {
       createdAt: Date.now(), updatedAt: Date.now(),
       stageIndex: 0, stages: selectedStages, customAgents,
       reports: {}, agentModels: {}, agentProviders: {}, messages: [], events: [],
-      memory: clip(memory, 12000), final: '', lastError: null
+      memory: clip(memory, 12000), skillInstructions: clip(settings.skillInstructions, 11000),
+      selectedSkills: Array.isArray(settings.selectedSkills) ? settings.selectedSkills.slice(0, 4).map(skill => ({ id: String(skill.id || ''), name: String(skill.name || '') })) : [],
+      final: '', lastError: null
     };
     for (const agent of customAgents) agents.set(agent.id, { ...agent, instructions: agent.role });
     await persist(snapshot);
     await emit(snapshot, 'run_created', {
       task: prompt, model: snapshot.model, provider: snapshot.provider,
       customAgents: customAgents.map(({ id, name, role }) => ({ id, name, role })),
+      selectedSkills: snapshot.selectedSkills,
       totalStages: selectedStages.length
     });
     return continueRun(snapshot, settings);
