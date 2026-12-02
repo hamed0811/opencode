@@ -245,8 +245,12 @@ async function runCouncilTask(payload = {}) {
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-local' || provider === 'gemini' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
-      // Use the model configured in the selected local agent or provider.
+    } else if (provider === 'gemini') {
+      model = model || GEMINI_MODEL_DEFAULT;
+    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:')) {
+      // Use the model configured in the selected local agent.
+    } else if (provider.startsWith('local:')) {
+      if (!model) throw new Error('local_provider_model_required');
     } else {
       model = model || OMNIROUTE_MODEL;
     }
@@ -275,8 +279,12 @@ async function resumeCouncilTask(payload = {}) {
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-local' || provider === 'gemini' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
-      // Use the model configured in the selected local agent or provider.
+    } else if (provider === 'gemini') {
+      model = model || GEMINI_MODEL_DEFAULT;
+    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:')) {
+      // Use the model configured in the selected local agent.
+    } else if (provider.startsWith('local:')) {
+      if (!model) throw new Error('local_provider_model_required');
     } else {
       model = model || OMNIROUTE_MODEL;
     }
