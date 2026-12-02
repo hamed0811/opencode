@@ -1577,6 +1577,115 @@ function createCustomAgent() {
   panel.hidden = !panel.hidden;
   if (!panel.hidden) document.getElementById('newAgentName')?.focus();
 }
+
+function setupCommandPalette() {
+  const trigger = document.getElementById('commandPaletteButton');
+  if (!trigger || document.getElementById('tomCommandPalette')) return;
+  const overlay = document.createElement('div');
+  overlay.id = 'tomCommandPalette';
+  overlay.className = 'command-palette-overlay';
+  overlay.hidden = true;
+  overlay.innerHTML = '<section class="command-palette" role="dialog" aria-modal="true" aria-labelledby="commandPaletteTitle"><div class="command-palette-head"><div><span class="eyebrow">TOM COMMAND CENTER</span><strong id="commandPaletteTitle">چه کاری انجام دهیم؟</strong></div><kbd>ESC</kbd></div><label class="command-palette-search"><span aria-hidden="true">⌕</span><input id="commandPaletteSearch" type="search" autocomplete="off" placeholder="جست‌وجوی بخش، ابزار یا دستور…"></label><div class="command-palette-group">پیشنهادها</div><div id="commandPaletteResults" class="command-palette-results"></div><div class="command-palette-footer"><span>↑ ↓ انتخاب</span><span>Enter اجرا</span><span>Ctrl K بستن</span></div></section>';
+  document.body.append(overlay);
+  const search = overlay.querySelector('#commandPaletteSearch');
+  const results = overlay.querySelector('#commandPaletteResults');
+  let activeIndex = 0;
+  let visibleCommands = [];
+  let returnFocus = null;
+  const commands = [
+    { id: 'chat', title: 'رفتن به چت', detail: 'گفتگوی مستقیم با Tom', group: 'ناوبری', keywords: 'chat گفتگو tom', run: () => document.querySelector('[data-tab="chat"]')?.click() },
+    { id: 'new-chat', title: 'گفتگوی جدید', detail: 'ساخت جلسه مستقل برای ایجنت انتخاب‌شده', group: 'چت', keywords: 'new chat جلسه', run: () => createChatSession(selectedChatAgentId) },
+    { id: 'agents', title: 'مدیریت ایجنت‌ها', detail: 'ساخت و انتخاب ایجنت تخصصی', group: 'ناوبری', keywords: 'agents team', run: () => document.querySelector('[data-tab="agents"]')?.click() },
+    { id: 'projects', title: 'پروژه و مأموریت‌ها', detail: 'اجرای کار چندمرحله‌ای', group: 'ناوبری', keywords: 'projects mission task', run: () => { document.querySelector('[data-tab="projects"]')?.click(); document.getElementById('workspacePrompt')?.focus(); } },
+    { id: 'activity', title: 'فعالیت و تأییدها', detail: 'رویدادها و عملیات منتظر تأیید', group: 'ناوبری', keywords: 'activity approvals', run: () => document.querySelector('[data-tab="activity"]')?.click() },
+    { id: 'models', title: 'مدیریت مدل‌ها', detail: 'مدل‌ها، OpenCode و Providerها', group: 'تنظیمات', keywords: 'models providers opencode', run: () => { document.querySelector('[data-tab="settings"]')?.click(); document.querySelector('[data-settings-tab="models"]')?.click(); } },
+    { id: 'connections', title: 'اتصال برنامه‌ها', detail: 'MCP، GitHub، Notion و سرویس‌های دیگر', group: 'تنظیمات', keywords: 'connections mcp github notion apps', run: () => { document.querySelector('[data-tab="settings"]')?.click(); document.querySelector('[data-settings-tab="connections"]')?.click(); } },
+    { id: 'local-scan', title: 'اسکن Providerها و ایجنت‌ها', detail: 'شناسایی سرویس‌های محلی و ابزارهای نصب‌شده', group: 'ابزارها', keywords: 'scan local ai jarvis', run: async () => { document.querySelector('[data-tab="tools"]')?.click(); await scanLocalAiEnvironment(); } },
+    { id: 'opencode-test', title: 'آزمون واقعی OpenCode', detail: 'ارسال یک پیام آزمایشی به مدل', group: 'ابزارها', keywords: 'test connection opencode', run: async () => { document.querySelector('[data-tab="tools"]')?.click(); document.getElementById('localAiTestOpenCodeButton')?.click(); } },
+    { id: 'settings', title: 'تنظیمات', detail: 'ظاهر، رفتار، داده و حریم خصوصی', group: 'ناوبری', keywords: 'settings preferences', run: () => document.querySelector('[data-tab="settings"]')?.click() },
+    { id: 'tools', title: 'ابزارهای محلی', detail: 'Jarvis، ابزارهای ویندوز و Trading Room', group: 'ناوبری', keywords: 'tools windows trading', run: () => document.querySelector('[data-tab="tools"]')?.click() }
+  ];
+  const close = () => {
+    overlay.hidden = true;
+    search.value = '';
+    returnFocus?.focus?.();
+  };
+  const execute = async command => {
+    close();
+    try { await command.run(); }
+    catch (error) { showToast('اجرای فرمان ناموفق بود: ' + (error.message || 'unknown')); }
+  };
+  const render = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    visibleCommands = commands.filter(command => {
+      const haystack = (command.title + ' ' + command.detail + ' ' + command.group + ' ' + command.keywords).toLocaleLowerCase();
+      return !query || haystack.includes(query);
+    });
+    activeIndex = Math.min(activeIndex, Math.max(0, visibleCommands.length - 1));
+    results.innerHTML = '';
+    if (!visibleCommands.length) {
+      const empty = document.createElement('div');
+      empty.className = 'command-palette-empty';
+      empty.textContent = 'فرمانی با این عبارت پیدا نشد.';
+      results.append(empty);
+      return;
+    }
+    visibleCommands.forEach((command, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'command-palette-item' + (index === activeIndex ? ' active' : '');
+      button.dataset.commandIndex = String(index);
+      const copy = document.createElement('span');
+      copy.className = 'command-palette-item-copy';
+      const title = document.createElement('strong');
+      title.textContent = command.title;
+      const detail = document.createElement('small');
+      detail.textContent = command.detail;
+      copy.append(title, detail);
+      const group = document.createElement('span');
+      group.className = 'command-palette-item-group';
+      group.textContent = command.group;
+      button.append(copy, group);
+      button.addEventListener('click', () => execute(command));
+      results.append(button);
+    });
+  };
+  trigger.addEventListener('click', () => {
+    returnFocus = trigger;
+    overlay.hidden = false;
+    activeIndex = 0;
+    render();
+    search.focus();
+  });
+  overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+  search.addEventListener('input', () => { activeIndex = 0; render(); });
+  search.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!visibleCommands.length) return;
+      activeIndex = (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + visibleCommands.length) % visibleCommands.length;
+      render();
+      const activeButton = results.querySelector('[data-command-index="' + activeIndex + '"]');
+      activeButton?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter' && visibleCommands[activeIndex]) {
+      event.preventDefault();
+      execute(visibleCommands[activeIndex]);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (overlay.hidden) trigger.click();
+      else close();
+    } else if (event.key === 'Escape' && !overlay.hidden) {
+      close();
+    }
+  });
+}
+
 function setupWorkspaceTabs() {
   const mainColumn = document.querySelector('.main-column');
   if (!mainColumn || document.getElementById('workspaceTabs')) return;
@@ -1956,6 +2065,26 @@ function setupWorkspaceTabs() {
   const createPanel=panes.projects.querySelector('#projectCreatePanel'),projectHeader=panes.projects.querySelector('.project-header');if(createPanel&&projectHeader)panes.projects.insertBefore(createPanel,projectHeader);
   const picker=document.createElement('section');picker.id='missionAgentPicker';picker.className='mission-agent-picker';picker.innerHTML='<div class="mission-agent-picker-head"><strong>ایجنت‌های این مأموریت</strong><span>۰ از ۱۲ ایجنت</span></div><p>Tom و ایجنت‌های اصلی شورا همیشه فعال هستند. ایجنت‌های تخصصی انتخابی نیز در مأموریت شرکت می‌کنند.</p><div id="missionAgentOptions" class="mission-agent-options"></div>';
   const missionForm=document.getElementById('workspaceComposer');if(missionForm)missionForm.parentElement.insertBefore(picker,missionForm);
+  if(missionForm&&!document.getElementById('missionTemplateBar')){
+    const templates=document.createElement('div');
+    templates.id='missionTemplateBar';
+    templates.className='mission-template-bar';
+    templates.innerHTML='<div class="mission-template-heading"><strong>شروع سریع</strong><span>یک الگو را انتخاب و ویرایش کن</span></div><div class="mission-template-options"><button type="button" data-mission-template="research">تحقیق و گزارش</button><button type="button" data-mission-template="product">طراحی محصول</button><button type="button" data-mission-template="build">ساخت قابلیت</button><button type="button" data-mission-template="review">بازبینی امنیتی</button></div>';
+    missionForm.parentElement.insertBefore(templates,missionForm);
+    const taskTemplates={
+      research:'موضوع را تحقیق کن. منابع معتبر را بررسی کن. یافته‌ها، اختلاف‌نظرها، محدودیت‌ها و توصیه نهایی را با منبع ارائه کن.',
+      product:'برای این ایده یک طرح محصول کامل بساز. کاربران هدف، نیازها، جریان‌های اصلی، صفحه‌ها، حالت‌های خطا، معیار پذیرش و برنامه انتشار را مشخص کن.',
+      build:'این قابلیت را در کد پروژه بررسی و پیاده‌سازی کن. ابتدا معماری و فایل‌های مرتبط را پیدا کن. برنامه بساز. تغییرها را مرحله‌ای اعمال کن. تست‌ها را اجرا کن و نتیجه واقعی را گزارش بده.',
+      review:'پروژه را از نظر امنیت، کیفیت، پایداری، کارایی و نگه‌داری بررسی کن. یافته‌ها را با مسیر فایل و شدت ریسک مرتب کن. هیچ فایلی را تغییر نده.'
+    };
+    templates.addEventListener('click',event=>{
+      const button=event.target.closest('[data-mission-template]');
+      if(!button)return;
+      workspacePrompt.value=taskTemplates[button.dataset.missionTemplate]||'';
+      workspacePrompt.focus();
+      workspacePrompt.setSelectionRange(workspacePrompt.value.length,workspacePrompt.value.length);
+    });
+  }
   if(missionForm)missionForm.insertAdjacentHTML('afterend','<div id="missionRunControls" class="mission-run-controls" hidden><span id="missionRunControlStatus">مأموریت در حال اجراست.</span><div><button type="button" id="pauseMissionBtn" class="mission-pause-button">توقف موقت</button><button type="button" id="cancelMissionBtn" class="mission-cancel-button">لغو مأموریت</button></div></div>');
   panes.activity.insertAdjacentHTML('beforeend','<section class="connector-approval-history panel" id="connectorApprovalHistory"><div class="activity-panel-head"><strong>گزارش تأییدها</strong><button type="button" id="refreshApprovalAudit" class="omni-secondary">به‌روزرسانی</button></div><div id="approvalAuditList">هنوز رویدادی ثبت نشده است.</div></section><section class="activity-run-history panel" id="activityRunHistory"><div class="activity-panel-head"><strong>مأموریت‌های اخیر</strong><button type="button" id="refreshActivityRuns" class="omni-secondary">به‌روزرسانی</button></div><div id="activityRunList">هنوز مأموریتی ثبت نشده است.</div></section>');
 
