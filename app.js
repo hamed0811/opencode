@@ -12,7 +12,8 @@ function readCustomAgents() {
       .map(item => ({ id: item.id, name: String(item.name).slice(0,48), role: String(item.role || 'ایجنت سفارشی').slice(0,160), initial: String(item.name).slice(0,1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true }));
   } catch { return []; }
 }
-let agents = [{ id: 'tom', name: 'Tom', role: 'ایجنت اصلی و دستیار مستقیم', initial: 'T', cls: 'judge-avatar', status: 'آماده', statusCls: '', main: true }, ...readCustomAgents()];
+const builtInChatAgents = councilAgents.map(agent => ({ ...agent, custom: false, builtIn: true }));
+let agents = [{ id: 'tom', name: 'Tom', role: 'ایجنت اصلی و دستیار مستقیم', initial: 'T', cls: 'judge-avatar', status: 'آماده', statusCls: '', main: true }, ...builtInChatAgents, ...readCustomAgents()];
 const messages = [];
 const characterCatalog = [{id:'robot',name:'ربات',glyph:'🤖'},{id:'human',name:'انسان',glyph:'🧑‍🚀'},{id:'cat',name:'گربه',glyph:'🐱'},{id:'fox',name:'روباه',glyph:'🦊'},{id:'owl',name:'جغد',glyph:'🦉'},{id:'alien',name:'فضایی',glyph:'👽'},{id:'orb',name:'گوی هوشمند',glyph:'🔮'},{id:'dragon',name:'اژدها',glyph:'🐉'}];
 let agentCharacters = {tom:'cat',architect:'owl',builder:'robot',critic:'fox',orchestrator:'orb'};
@@ -1397,7 +1398,7 @@ function renderDirectChat() {
   document.getElementById('directChatTitle').innerHTML = agent.main ? 'Tom <span class="chat-main-badge">ایجنت اصلی</span>' : escapeHtml(agent.name);
   document.getElementById('directChatSubtitle').textContent = session?.title && session.title !== 'گفتگوی جدید'
     ? session.title
-    : agent.main ? 'ایجنت اصلی؛ چت، بررسی، برنامه‌ریزی و ابزارهای امن در یک محیط.' : 'گفتگوی مستقل با ایجنت تخصصی؛ بدون دسترسی مستقیم به ویندوز.';
+    : agent.main ? 'ایجنت اصلی؛ چت، بررسی، برنامه‌ریزی و ابزارهای امن در یک محیط.' : agent.custom ? 'گفتگوی مستقل با ایجنت سفارشی؛ بدون دسترسی مستقیم به ویندوز.' : 'گفتگوی تخصصی با عضو داخلی شورا؛ بدون دسترسی مستقیم به ویندوز.';
   const list = document.getElementById('directChatMessages');
   const history = session?.messages || [];
   list.innerHTML = history.length ? history.map(item => {
