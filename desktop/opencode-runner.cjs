@@ -1,6 +1,6 @@
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
-const os = require('node:os');
+const path = require('node:path');
 const execFileAsync = promisify(execFile);
 
 const MAX_PROMPT_LENGTH = 12000;
@@ -58,7 +58,7 @@ function runOpenCodePrompt(prompt, options = {}) {
     }
 
     execFile(command, commandArgs, {
-      cwd: options.cwd || os.homedir(),
+      cwd: options.cwd || path.resolve(__dirname, '..'),
       env,
       windowsHide: true,
       timeout: TIMEOUT_MS,
@@ -77,7 +77,7 @@ function runOpenCodePrompt(prompt, options = {}) {
         provider: 'opencode-local',
         model: model || null,
         text: output || diagnostic || 'OpenCode پاسخی برنگرداند.',
-        cwd: options.cwd || os.homedir()
+        cwd: options.cwd || path.resolve(__dirname, '..')
       });
     });
   }));
