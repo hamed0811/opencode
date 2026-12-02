@@ -383,7 +383,10 @@ async function directAssistantChat(payload = {}) {
     'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly.',
     'Normal chat is separate from project missions. Do not start missions unless the user asks you to delegate work or involve other agents.',
     'Answer in the same language as the user. Use clear Persian when the user writes Persian.',
-    isPrimary ? PRIMARY_AGENT_TOOL_GUIDE : 'You are a custom specialist chat. You do not have Windows tools or authority to control other agents.'
+    isPrimary ? PRIMARY_AGENT_TOOL_GUIDE : 'You are a custom specialist chat. You do not have Windows tools or authority to control other agents.',
+    isPrimary && String(payload.personalInstructions || '').trim()
+      ? 'User personal instructions: ' + String(payload.personalInstructions).trim().slice(0, 2000)
+      : ''
   ];
   if (isPrimary) {
     const connectedApps = connectorHost
