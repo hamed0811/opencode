@@ -55,7 +55,7 @@ test('project creation uses an in-app form rather than browser prompt',()=>{
 test('workspace navigation stays visible beside the agent context sidebar', () => {
   assert.match(appSource, /const tabIcons = \{ chat:/);
   assert.match(appSource, /workspaceRoot\.dataset\.activeTab = key/);
-  assert.match(appSource, /\.app-navigation/);
+  assert.match(appSource, /nav\.className = 'app-navigation'/);
 });
 
 test('settings use category tabs for account, appearance, behavior and connections', () => {
