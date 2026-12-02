@@ -123,3 +123,17 @@ test('primary agent can discover connectors and route read and approval-required
     connectorId: '../github', operationId: 'list_repositories'
   }), /connector_operation_invalid/);
 });
+
+
+test('approval-required tool calls remain pending in the chat trace', async () => {
+  const result = await runPrimaryAssistantTurn({
+    messages: [{ role: 'user', content: 'Create an issue.' }],
+    tools: {
+      execute: async () => ({ requiresApproval: true, requestId: 'approval-42', connectorId: 'github' })
+    },
+    chat: async messages => messages.length === 1
+      ? { text: '<tom_tool_call>{"name":"use_connector","arguments":{"connectorId":"github","operationId":"create_issue"}}</tom_tool_call>' }
+      : { text: 'درخواست برای تأیید کاربر ثبت شد.' }
+  });
+  assert.deepEqual(result.toolCalls, [{ name: 'use_connector', status: 'pending_approval' }]);
+});
