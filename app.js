@@ -919,6 +919,52 @@ function setupLocalAiDiscovery() {
   scanLocalAiEnvironment();
 }
 
+
+async function setupAutoSkillPanel() {
+  const section = document.querySelector('[data-settings-section="tools"]');
+  if (!section || document.getElementById('autoSkillPanel')) return;
+  const panel = document.createElement('section');
+  panel.id = 'autoSkillPanel';
+  panel.className = 'settings-card auto-skill-panel';
+  panel.innerHTML = '<div class="auto-skill-head"><div><strong>مهارت‌های هوشمند</strong><p>Tom از روی متن درخواست، مهارت‌های مرتبط را انتخاب می‌کند. مهارت‌ها روش کار را تغییر می‌دهند؛ سطح دسترسی را تغییر نمی‌دهند.</p></div><span id="autoSkillCount" class="auto-skill-count">در حال بارگذاری</span></div><div id="autoSkillGrid" class="auto-skill-grid"><div class="local-ai-discovery-status">در حال دریافت مهارت‌ها…</div></div>';
+  const anchor = section.querySelector('#extendedToolsPanel');
+  if (anchor) section.insertBefore(panel, anchor);
+  else section.append(panel);
+  try {
+    const response = await window.councilCompanion.listAutoSkills();
+    if (!response?.ok) throw new Error(response?.error || 'skills_list_failed');
+    const grid = document.getElementById('autoSkillGrid');
+    const skills = response.skills || [];
+    document.getElementById('autoSkillCount').textContent = skills.length + ' مهارت فعال';
+    grid.innerHTML = '';
+    for (const skill of skills) {
+      const card = document.createElement('article');
+      card.className = 'auto-skill-card';
+      const header = document.createElement('div');
+      header.className = 'auto-skill-card-head';
+      const name = document.createElement('strong');
+      name.textContent = skill.name;
+      const state = document.createElement('span');
+      state.textContent = 'خودکار';
+      header.append(name, state);
+      const description = document.createElement('p');
+      description.textContent = skill.description;
+      const tags = document.createElement('div');
+      tags.className = 'auto-skill-tags';
+      for (const capability of (skill.capabilities || []).slice(0, 4)) {
+        const tag = document.createElement('span');
+        tag.textContent = capability;
+        tags.append(tag);
+      }
+      card.append(header, description, tags);
+      grid.append(card);
+    }
+  } catch (error) {
+    document.getElementById('autoSkillCount').textContent = 'در دسترس نیست';
+    document.getElementById('autoSkillGrid').textContent = 'فهرست مهارت‌ها بارگذاری نشد: ' + (error.message || 'unknown');
+  }
+}
+
 function renderLiveAgents() {
   liveAgentBoard.innerHTML = '';
   for (const agent of agentRuntimeState.values()) {
@@ -2221,6 +2267,7 @@ document.getElementById('agentList').addEventListener('click',event=>{
 setupWorkspaceTabs();
 setupCommandPalette();
 setupLocalAiDiscovery();
+setupAutoSkillPanel();
 renderDirectChat();
 loadDirectChatModels();
 restoreMissionDefaults();
