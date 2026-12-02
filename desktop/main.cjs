@@ -470,10 +470,16 @@ async function geminiChat(payload = {}) {
 const candidates = [
   { id: 'opencode', name: 'OpenCode', commands: ['opencode'] },
   { id: 'claude', name: 'Claude Code', commands: ['claude'] },
-  { id: 'cursor', name: 'Cursor', commands: ['cursor'] },
+  { id: 'codex', name: 'Codex CLI', commands: ['codex'] },
+  { id: 'gemini', name: 'Gemini CLI', commands: ['gemini'] },
+  { id: 'cursor', name: 'Cursor Agent', commands: ['cursor-agent', 'agent'] },
+  { id: 'goose', name: 'Goose', commands: ['goose'] },
   { id: 'cline', name: 'Cline CLI', commands: ['cline'] },
   { id: 'aider', name: 'Aider', commands: ['aider'] },
-  { id: 'gemini', name: 'Gemini CLI', commands: ['gemini'] },
+  { id: 'qwen', name: 'Qwen Code', commands: ['qwen'] },
+  { id: 'kimi', name: 'Kimi CLI', commands: ['kimi'] },
+  { id: 'claude-acp', name: 'Claude ACP Adapter', commands: ['claude-agent-acp'] },
+  { id: 'codex-acp', name: 'Codex ACP Adapter', commands: ['codex-acp'] },
   { id: 'git', name: 'Git', commands: ['git'] },
   { id: 'node', name: 'Node.js', commands: ['node'] },
   { id: 'python', name: 'Python', commands: ['python', 'py'] },
@@ -497,24 +503,34 @@ async function detectLocalTools() {
     for (const command of candidate.commands) {
       const probe = process.platform === 'win32' ? await runCommand('where.exe', [command]) : await runCommand('which', [command]);
       if (probe.ok) {
-        const version = await runCommand(command, ['--version']);
-        found = { command, path: probe.output, version: version.ok ? version.output : 'unknown' };
+        const version = await runExecutable(command, ['--version'], { cwd: app.getPath('userData'), timeout: 7000 }).catch(() => ({ output: '' }));
+        found = { command, path: probe.output, version: version.output || 'installed' };
         break;
       }
     }
+    const chatSupported = Boolean(found && (candidate.id === 'opencode' || Object.prototype.hasOwnProperty.call(AGENT_COMMANDS, candidate.id)));
     results.push({
       id: candidate.id,
       name: candidate.name,
       status: found ? 'available' : 'not_found',
+      chatSupported,
+      connection: found ? (chatSupported ? 'ready_to_connect' : 'detected_only') : 'not_installed',
       capabilities: found ? inferCapabilities(candidate.id) : [],
       details: found || null
     });
   }
-  return { platform: process.platform, hostname: require('node:os').hostname(), scannedAt: new Date().toISOString(), agents: results };
+  const opencodeDetected = results.some(item => item.id === 'opencode' && item.status === 'available');
+  let openCode = null;
+  if (opencodeDetected) {
+    try { openCode = await createOpenCodeLocalClient({ cwd: await getAgentWorkspace() }).healthCheck(); }
+    catch (error) { openCode = { ok: false, ready: false, error: error.message || 'opencode_check_failed' }; }
+  }
+  return { platform: process.platform, hostname: require('node:os').hostname(), scannedAt: new Date().toISOString(), agents: results, openCode };
 }
 
 function inferCapabilities(id) {
-  if (['opencode', 'claude', 'cursor', 'cline', 'aider', 'gemini'].includes(id)) return ['code', 'read_files', 'run_tests', 'git'];
+  if (['opencode', 'claude', 'codex', 'cursor', 'cline', 'aider', 'gemini', 'goose', 'qwen', 'kimi'].includes(id)) return ['chat', 'code', 'read_files'];
+  if (id.endsWith('-acp')) return ['agent_protocol'];
   if (id === 'git') return ['branch', 'commit', 'diff'];
   if (id === 'docker') return ['sandbox', 'containers'];
   if (id === 'node' || id === 'python') return ['runtime', 'tests'];
