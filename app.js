@@ -1033,7 +1033,7 @@ function setupWorkspaceTabs() {
   const tabKeys = ['chat', 'agents', 'projects', 'activity', 'settings', 'tools'];
   const tabLabels = { chat: 'چت', agents: 'ایجنت‌ها', projects: 'پروژه‌ها', activity: 'فعالیت', settings: 'تنظیمات', tools: 'ابزارها' };
   const pageCopy = {
-    agents: ['ایجنت‌های شما', 'ایجنت اصلی Tom را نگه دارید و هر تعداد ایجنت تخصصی که نیاز دارید بسازید.'],
+    agents: ['تیم ایجنت‌ها', 'ایجنت‌ها را از ستون کناری انتخاب کنید. از این بخش می‌توانید ایجنت جدید بسازید و مسئولیت او را تعیین کنید.'],
     projects: ['پروژه‌ها و مأموریت‌ها', 'کارهای چندمرحله‌ای را از گفت‌وگوی عادی جدا نگه دارید. هر پروژه حافظه و تاریخچه مستقل خود را دارد.'],
     activity: ['فعالیت و تأییدها', 'وضعیت اجرای ایجنت‌ها، رویدادهای پروژه و درخواست‌های حساس را در یک جا ببینید.'],
     settings: ['تنظیمات و اتصال‌ها', 'Provider، مدل‌های پیش‌فرض، کلیدها و دسترسی سرویس‌ها را مدیریت کنید.'],
@@ -1041,11 +1041,12 @@ function setupWorkspaceTabs() {
   };
   const nav = document.createElement('nav');
   nav.id = 'workspaceTabs';
-  nav.className = 'workspace-tabs';
+  nav.className = 'app-navigation';
   nav.setAttribute('aria-label', 'بخش‌های اصلی Tom');
   nav.setAttribute('role', 'tablist');
   nav.innerHTML = tabKeys.map((key, index) => '<button type="button" role="tab" id="tab-' + key + '" aria-controls="tab-panel-' + key + '" aria-selected="' + (index === 0 ? 'true' : 'false') + '" class="' + (index === 0 ? 'active' : '') + '" data-tab="' + key + '">' + tabLabels[key] + '</button>').join('');
-  mainColumn.prepend(nav);
+  const workspaceRoot = document.querySelector('.workspace');
+  workspaceRoot.prepend(nav);
 
   const panes = {};
   for (const key of tabKeys) {
@@ -1075,19 +1076,290 @@ function setupWorkspaceTabs() {
     if (node) panes[tab].append(node);
   };
   move('#directChatWorkspace', 'chat');
-  move('.sidebar', 'agents');
   move('.project-header', 'projects');
   move('#omnirouteWorkspace', 'projects');
   move('.progress-strip', 'projects');
   move('.discussion', 'projects');
   move('.omni-agent-area', 'activity');
   move('#connectorApprovals', 'activity');
-  move('.gateway-panel', 'settings');
-  move('#geminiWorkspace', 'settings');
-  move('#connectorsWorkspace', 'settings');
-  move('#omniSetup', 'settings');
-  move('.omni-controls', 'settings');
-  move('#extendedToolsPanel', 'settings');
+  const settingsDefinitions = [
+    ['account', 'حساب', 'مشخصات این نصب'],
+    ['appearance', 'ظاهر', 'تم و چیدمان'],
+    ['behavior', 'رفتار', 'تجربه چت و ارسال پیام'],
+    ['customize', 'شخصی‌سازی', 'دستورهای Tom اصلی'],
+    ['notifications', 'اعلان‌ها', 'هشدارهای داخل برنامه'],
+    ['models', 'مدل‌ها و Providerها', 'مدل گفتگو و اتصال مدل'],
+    ['connections', 'اتصال برنامه‌ها', 'GitHub، Notion و سایر سرویس‌ها'],
+    ['data', 'داده و حریم خصوصی', 'تاریخچه و داده محلی']
+  ];
+  const settingsShell = document.createElement('div');
+  settingsShell.className = 'settings-shell';
+  const settingsNav = document.createElement('nav');
+  settingsNav.className = 'settings-subnav';
+  settingsNav.id = 'settingsSubnav';
+  settingsNav.setAttribute('aria-label', 'دسته‌های تنظیمات');
+  settingsNav.setAttribute('role', 'tablist');
+  const settingsContent = document.createElement('div');
+  settingsContent.className = 'settings-content';
+  const settingsSections = {};
+  for (const [key, label, description] of settingsDefinitions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.role = 'tab';
+    button.id = 'settings-tab-' + key;
+    button.dataset.settingsTab = key;
+    button.setAttribute('aria-controls', 'settings-section-' + key);
+    button.setAttribute('aria-selected', String(key === 'account'));
+    button.classList.toggle('active', key === 'account');
+    button.textContent = label;
+    settingsNav.append(button);
+    const section = document.createElement('section');
+    section.id = 'settings-section-' + key;
+    section.className = 'settings-section';
+    section.dataset.settingsSection = key;
+    section.setAttribute('role', 'tabpanel');
+    section.setAttribute('aria-labelledby', button.id);
+    section.hidden = key !== 'account';
+    const header = document.createElement('header');
+    header.className = 'settings-section-head';
+    const title = document.createElement('h3');
+    title.textContent = label;
+    const copy = document.createElement('p');
+    copy.textContent = description;
+    header.append(title, copy);
+    section.append(header);
+    settingsContent.append(section);
+    settingsSections[key] = section;
+  }
+  settingsShell.append(settingsNav, settingsContent);
+  panes.settings.append(settingsShell);
+
+  const savedSettings = (() => {
+    try { return JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; }
+    catch { return {}; }
+  })();
+  const setSetting = (key, value) => {
+    savedSettings[key] = value;
+    try { localStorage.setItem('tom-ui-settings', JSON.stringify(savedSettings)); } catch {}
+  };
+  const addSettingsCard = (key, html) => {
+    settingsSections[key].insertAdjacentHTML('beforeend', html);
+  };
+
+  addSettingsCard('account',
+    '<section class="settings-card"><strong>حساب این نصب</strong><p>نام نمایشی فقط در همین برنامه ذخیره می‌شود.</p><label for="settingDisplayName">نام نمایشی</label><div class="settings-inline-form"><input id="settingDisplayName" maxlength="48" autocomplete="off" placeholder="نام نمایشی"><button type="button" id="saveDisplayName">ذخیره</button></div><small class="settings-help">نسخه فعلی حساب ابری مشترک ندارد. داده‌ها روی این دستگاه ذخیره می‌شوند.</small></section>'
+  );
+  addSettingsCard('appearance',
+    '<section class="settings-card"><strong>نمایش</strong><label for="settingTheme">تم برنامه</label><select id="settingTheme"><option value="dark">تیره</option><option value="light">روشن</option><option value="system">مطابق سیستم</option></select><div class="settings-check-row"><label><input type="checkbox" id="settingCompact"> چیدمان فشرده</label><small>فاصله بین کارت‌ها را کم می‌کند.</small></div><div class="settings-check-row"><label><input type="checkbox" id="settingReduceMotion"> کاهش حرکت</label><small>انیمیشن‌های تزئینی را محدود می‌کند.</small></div></section>'
+  );
+  addSettingsCard('behavior',
+    '<section class="settings-card"><strong>رفتار چت</strong><div class="settings-check-row"><label><input type="checkbox" id="settingRequireCtrlEnter"> ارسال فقط با Ctrl + Enter</label><small>Enter خط جدید می‌سازد.</small></div><div class="settings-check-row"><label><input type="checkbox" id="settingSaveHistory" checked> ذخیره تاریخچه چت</label><small>با خاموش‌کردن، تاریخچه قبلی چت مستقیم پاک می‌شود.</small></div></section>'
+  );
+  addSettingsCard('customize',
+    '<section class="settings-card"><strong>دستورهای شخصی برای Tom</strong><p>این دستورها فقط به ایجنت اصلی اضافه می‌شوند. رمز و کلید API وارد نکنید.</p><label for="settingPersonalInstructions">دستورهای شخصی</label><textarea id="settingPersonalInstructions" rows="7" maxlength="2000" placeholder="مثلاً قبل از تغییر فایل بکاپ بگیر. پاسخ‌ها را کوتاه و روشن بنویس."></textarea><div class="settings-form-footer"><small id="personalInstructionsStatus" class="settings-help">حداکثر ۲۰۰۰ نویسه</small><button type="button" id="savePersonalInstructions">ذخیره دستورها</button></div></section>'
+  );
+  addSettingsCard('notifications',
+    '<section class="settings-card"><strong>اعلان‌های داخل برنامه</strong><div class="settings-check-row"><label><input type="checkbox" id="settingRunNotifications" checked> اعلان پایان یا توقف مأموریت</label><small>فقط داخل برنامه نمایش داده می‌شود.</small></div><div class="settings-note">اعلان ویندوز و اجرای زمان‌بندی‌شده هنوز پیاده‌سازی نشده است.</div></section>'
+  );
+  addSettingsCard('data',
+    '<section class="settings-card settings-danger-card"><strong>داده‌های محلی</strong><p>این گزینه فقط تاریخچه چت مستقیم را پاک می‌کند. پروژه‌ها، حافظه پروژه، کلیدها و کانکتورها دست‌نخورده می‌مانند.</p><button type="button" id="clearDirectChatHistory" class="settings-danger-button">پاک‌کردن تاریخچه چت</button><small id="dataControlStatus" class="settings-help"></small></section>'
+  );
+
+  const placeSetting = (selector, key) => {
+    const node = document.querySelector(selector);
+    if (node) settingsSections[key].append(node);
+  };
+  placeSetting('.gateway-panel', 'models');
+  placeSetting('#geminiWorkspace', 'models');
+  placeSetting('#omniSetup', 'models');
+  placeSetting('.omni-controls', 'models');
+  placeSetting('#connectorsWorkspace', 'connections');
+  placeSetting('#extendedToolsPanel', 'tools');
+  const connectHeading = document.createElement('div');
+  connectHeading.className = 'settings-connect-heading';
+  connectHeading.textContent = 'اتصال‌های مستقیم Tom';
+  settingsSections.connections.prepend(connectHeading);
+
+  const activateSettingsSection = key => {
+    if (!settingsSections[key]) key = 'account';
+    settingsNav.querySelectorAll('[data-settings-tab]').forEach(button => {
+      const active = button.dataset.settingsTab === key;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    Object.entries(settingsSections).forEach(([sectionKey, section]) => {
+      section.hidden = sectionKey !== key;
+    });
+    try { sessionStorage.setItem('tom-settings-section', key); } catch {}
+  };
+  settingsNav.addEventListener('click', event => {
+    const button = event.target.closest('[data-settings-tab]');
+    if (button) activateSettingsSection(button.dataset.settingsTab);
+  });
+  settingsNav.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const buttons = [...settingsNav.querySelectorAll('[data-settings-tab]')];
+    const current = buttons.findIndex(button => button.getAttribute('aria-selected') === 'true');
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+      (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    event.preventDefault();
+    buttons[next].focus();
+    activateSettingsSection(buttons[next].dataset.settingsTab);
+  });
+  let initialSettingsSection = 'account';
+  try {
+    const savedSection = sessionStorage.getItem('tom-settings-section');
+    if (settingsSections[savedSection]) initialSettingsSection = savedSection;
+  } catch {}
+  activateSettingsSection(initialSettingsSection);
+
+  const applySettings = () => {
+    const theme = savedSettings.theme || 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.body.classList.toggle('is-compact', Boolean(savedSettings.compact));
+    document.body.classList.toggle('reduce-motion', Boolean(savedSettings.reduceMotion));
+  };
+  applySettings();
+  const displayNameInput = document.getElementById('settingDisplayName');
+  displayNameInput.value = savedSettings.displayName || document.querySelector('.owner-chip span:not(.avatar)')?.textContent || '';
+  document.getElementById('saveDisplayName').addEventListener('click', () => {
+    const name = displayNameInput.value.trim().slice(0, 48);
+    if (!name) { displayNameInput.focus(); return; }
+    setSetting('displayName', name);
+    const label = document.querySelector('.owner-chip span:not(.avatar)');
+    if (label) label.textContent = name;
+    showToast('نام نمایشی ذخیره شد.');
+  });
+  const themeSelect = document.getElementById('settingTheme');
+  themeSelect.value = savedSettings.theme || 'dark';
+  themeSelect.addEventListener('change', () => { setSetting('theme', themeSelect.value); applySettings(); });
+  const bindToggle = (id, key, fallback, effect) => {
+    const input = document.getElementById(id);
+    input.checked = savedSettings[key] === undefined ? fallback : Boolean(savedSettings[key]);
+    input.addEventListener('change', () => { setSetting(key, input.checked); if (effect) effect(input.checked); });
+  };
+  bindToggle('settingCompact', 'compact', false, applySettings);
+  bindToggle('settingReduceMotion', 'reduceMotion', false, applySettings);
+  bindToggle('settingRequireCtrlEnter', 'requireCtrlEnter', true);
+  bindToggle('settingSaveHistory', 'saveHistory', true, enabled => {
+    if (!enabled) { directChatHistories = {}; try { localStorage.removeItem('tom-direct-chat-history'); } catch {} }
+  });
+  bindToggle('settingRunNotifications', 'runNotifications', true);
+  document.getElementById('settingPersonalInstructions').value = localStorage.getItem('tom-personal-instructions') || '';
+  document.getElementById('savePersonalInstructions').addEventListener('click', () => {
+    const value = document.getElementById('settingPersonalInstructions').value.trim().slice(0, 2000);
+    try { localStorage.setItem('tom-personal-instructions', value); } catch {}
+    document.getElementById('personalInstructionsStatus').textContent = 'دستورهای Tom ذخیره شد.';
+    showToast('دستورهای شخصی ذخیره شد.');
+  });
+  document.getElementById('clearDirectChatHistory').addEventListener('click', () => {
+    if (!window.confirm('فقط تاریخچه چت مستقیم پاک شود؟')) return;
+    directChatHistories = {};
+    try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+    document.getElementById('dataControlStatus').textContent = 'تاریخچه چت پاک شد.';
+    renderDirectChat();
+  });
+
+  const connectorsWorkspace = document.getElementById('connectorsWorkspace');
+  if (connectorsWorkspace && !document.getElementById('mcpConnectorCatalog')) {
+    const catalog = document.createElement('section');
+    catalog.id = 'mcpConnectorCatalog';
+    catalog.className = 'mcp-connector-catalog settings-card';
+    catalog.innerHTML =
+      '<div class="mcp-catalog-head"><div><strong>برنامه‌های بیشتر</strong><p>اتصال از طریق MCP Server سرویس شما انجام می‌شود. این صفحه OAuth مستقیم ندارد.</p></div><span id="mcpCatalogCount">۰ سرویس</span></div>' +
+      '<div class="mcp-catalog-controls"><input id="mcpCatalogSearch" type="search" placeholder="جست‌وجوی برنامه…" autocomplete="off"><div class="mcp-catalog-filters" role="group" aria-label="فیلتر برنامه‌ها"><button type="button" data-mcp-filter="all" class="active">همه</button><button type="button" data-mcp-filter="connected">متصل</button><button type="button" data-mcp-filter="available">متصل نیست</button></div></div>' +
+      '<div class="mcp-catalog-grid" id="mcpCatalogGrid"><div class="mcp-catalog-empty">در حال بارگذاری فهرست برنامه‌ها…</div></div>' +
+      '<div class="mcp-connect-panel" id="mcpConnectPanel" hidden><div class="mcp-connect-head"><strong id="mcpConnectTitle">اتصال برنامه</strong><button type="button" id="mcpConnectClose" aria-label="بستن">×</button></div><p>نشانی MCP Server باید HTTPS عمومی باشد. اتصال به آدرس‌های محلی یا شبکه خصوصی مسدود است.</p><label for="mcpConnectUrl">نشانی MCP Server</label><input id="mcpConnectUrl" type="url" placeholder="https://your-mcp-server.example/mcp" dir="ltr" autocomplete="off"><label for="mcpConnectToken">Bearer Token (اختیاری)</label><input id="mcpConnectToken" type="password" autocomplete="new-password" dir="ltr"><div class="mcp-connect-actions"><button type="button" id="mcpConnectSubmit">اعتبارسنجی و اتصال</button><button type="button" id="mcpConnectCancel" class="omni-secondary">انصراف</button></div><small id="mcpConnectStatus" role="status"></small></div>';
+    const catalogHost = document.createElement('div');
+    catalogHost.className = 'mcp-catalog-host';
+    settingsSections.connections.append(catalogHost);
+    catalogHost.append(catalog);
+    catalog.dataset.selectedService = '';
+    let catalogItems = [];
+    let connectorStates = new Map();
+    let activeFilter = 'all';
+    const renderCatalog = () => {
+      const query = document.getElementById('mcpCatalogSearch').value.trim().toLocaleLowerCase();
+      const visible = catalogItems.filter(item => {
+        const connected = connectorStates.get('mcp-' + item.id)?.connected || connectorStates.get(item.id)?.connected || false;
+        const matchesFilter = activeFilter === 'all' || (activeFilter === 'connected' ? connected : !connected);
+        return matchesFilter && (item.name.toLocaleLowerCase().includes(query) || item.description.toLocaleLowerCase().includes(query));
+      });
+      const grid = document.getElementById('mcpCatalogGrid');
+      grid.innerHTML = '';
+      document.getElementById('mcpCatalogCount').textContent = toPersianDigits(catalogItems.length) + ' سرویس';
+      if (!visible.length) { grid.textContent = 'برنامه‌ای با این فیلتر پیدا نشد.'; return; }
+      for (const item of visible) {
+        const connectorId = 'mcp-' + item.id;
+        const connected = connectorStates.get(connectorId)?.connected || false;
+        const card = document.createElement('article');
+        card.className = 'mcp-catalog-item';
+        const title = document.createElement('strong');
+        title.textContent = item.name;
+        const desc = document.createElement('p');
+        desc.textContent = item.description;
+        const status = document.createElement('small');
+        status.className = connected ? 'mcp-connected' : 'mcp-disconnected';
+        status.textContent = connected ? 'متصل' : 'متصل نیست';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = connected ? 'مدیریت اتصال' : 'اتصال';
+        button.addEventListener('click', () => {
+          document.getElementById('mcpConnectPanel').hidden = false;
+          document.getElementById('mcpConnectTitle').textContent = 'اتصال ' + item.name;
+          document.getElementById('mcpConnectStatus').textContent = '';
+          catalog.dataset.selectedService = item.id;
+          document.getElementById('mcpConnectUrl').value = '';
+          document.getElementById('mcpConnectToken').value = '';
+          document.getElementById('mcpConnectPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        card.append(title, desc, status, button);
+        grid.append(card);
+      }
+    };
+    const loadCatalog = async () => {
+      const [catalogResponse, connectorResponse] = await Promise.all([
+        window.councilCompanion.listMcpCatalog(),
+        window.councilCompanion.listConnectors()
+      ]);
+      if (!catalogResponse?.ok || !connectorResponse?.ok) throw new Error('connector_catalog_load_failed');
+      catalogItems = catalogResponse.catalog || [];
+      connectorStates = new Map((connectorResponse.connectors || []).map(item => [item.id, item]));
+      renderCatalog();
+    };
+    document.getElementById('mcpCatalogSearch').addEventListener('input', renderCatalog);
+    catalog.querySelectorAll('[data-mcp-filter]').forEach(button => button.addEventListener('click', () => {
+      activeFilter = button.dataset.mcpFilter;
+      catalog.querySelectorAll('[data-mcp-filter]').forEach(item => item.classList.toggle('active', item === button));
+      renderCatalog();
+    }));
+    const closeConnectorForm = () => { document.getElementById('mcpConnectPanel').hidden = true; };
+    document.getElementById('mcpConnectClose').addEventListener('click', closeConnectorForm);
+    document.getElementById('mcpConnectCancel').addEventListener('click', closeConnectorForm);
+    document.getElementById('mcpConnectSubmit').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const service = catalog.dataset.selectedService;
+      const serverUrl = document.getElementById('mcpConnectUrl').value.trim();
+      const token = document.getElementById('mcpConnectToken').value.trim();
+      if (!service || !serverUrl) { document.getElementById('mcpConnectStatus').textContent = 'سرویس و نشانی MCP را وارد کنید.'; return; }
+      button.disabled = true;
+      document.getElementById('mcpConnectStatus').textContent = 'در حال اعتبارسنجی سرور…';
+      try {
+        const response = await window.councilCompanion.addMcpConnector({ service, serverUrl, token });
+        if (!response?.ok) throw new Error(response?.error || 'mcp_connector_add_failed');
+        document.getElementById('mcpConnectStatus').textContent = 'اتصال ذخیره شد.';
+        document.getElementById('mcpConnectUrl').value = '';
+        document.getElementById('mcpConnectToken').value = '';
+        showToast(itemName(catalogItems, service) + ' متصل شد.');
+        await loadCatalog();
+        await refreshConnectors();
+      } catch (error) {
+        document.getElementById('mcpConnectStatus').textContent = 'اتصال انجام نشد: ' + (error.message || 'unknown');
+      } finally { button.disabled = false; }
+    });
+    loadCatalog().catch(error => { document.getElementById('mcpCatalogGrid').textContent = 'بارگذاری ناموفق بود: ' + error.message; });
+  }
   move('#tradingRoom', 'tools');
   panes.projects.insertAdjacentHTML('beforeend','<section class="project-create-panel panel" id="projectCreatePanel" hidden><form id="projectCreateForm"><strong>پروژهٔ جدید</strong><p>هر پروژه حافظه و تاریخچه مستقل دارد.</p><label for="newProjectName">نام پروژه</label><input id="newProjectName" name="name" maxlength="80" required placeholder="مثلاً Arina یا سامانه بودجه"><div class="project-create-actions"><button type="submit">ساخت پروژه</button><button type="button" id="cancelProjectCreate" class="omni-secondary">انصراف</button></div></form></section>');
   const createPanel=panes.projects.querySelector('#projectCreatePanel'),projectHeader=panes.projects.querySelector('.project-header');if(createPanel&&projectHeader)panes.projects.insertBefore(createPanel,projectHeader);
