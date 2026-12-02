@@ -1232,36 +1232,42 @@ async function loadDirectChatModels() {
   const current = select.value;
   const status = document.getElementById('directChatStatus');
   select.disabled = true;
-  status.textContent = 'در حال دریافت فهرست مدل‌ها…';
+  status.textContent = 'در حال بررسی اتصال و مدل‌ها…';
   try {
     let models = [];
-    if (provider === 'opencode-free') {
-      const result = await window.councilCompanion.listOpenCodeFreeModels();
-      if (!result?.ok) throw new Error(result?.error || 'opencode_free_models_failed');
+    let defaultLabel = '';
+    if (provider === 'opencode-local') {
+      const result = await window.councilCompanion.listOpenCodeLocalModels();
+      if (!result?.ok) throw new Error(result?.error || 'opencode_cli_not_found');
       models = result.result.models || [];
+      defaultLabel = 'مدل پیش‌فرض تنظیم‌شده در OpenCode';
+    } else if (provider.startsWith('agent-cli:')) {
+      defaultLabel = 'مدل پیش‌فرض ایجنت نصب‌شده';
     } else if (provider === 'omniroute') {
       const result = await window.councilCompanion.listOmniRouteModels();
       if (!result?.ok) throw new Error(result?.error || 'omniroute_models_failed');
       models = result.result.models || [];
-    } else {
+      defaultLabel = 'auto (انتخاب در OmniRoute)';
+    } else if (provider === 'ollama') {
       const result = await window.councilCompanion.listOllamaModels();
       if (!result?.ok) throw new Error(result?.error || 'ollama_models_failed');
       models = result.result.models || [];
+    } else if (provider.startsWith('local:')) {
+      const id = provider.slice('local:'.length);
+      const discovered = localAiDiscoveryState?.providers?.find(item => item.id === id);
+      if (!discovered) throw new Error('local_provider_not_detected:' + id);
+      models = discovered.models || [];
     }
-    select.innerHTML = '';
-    for (const model of models) {
-      const option = document.createElement('option');
-      option.value = typeof model === 'string' ? model : model.id;
-      option.textContent = typeof model === 'string' ? model : (model.name || model.id);
-      select.append(option);
-    }
+    setModelOptions(select, models, defaultLabel);
     if (!select.options.length) throw new Error('no_models_available');
     const preferred=window.__tomPreferredChatModel||current;
     if([...select.options].some(option=>option.value===preferred))select.value=preferred;
-    status.textContent = models.length + ' مدل در دسترس است';
+    status.textContent = defaultLabel && !models.length
+      ? 'اتصال ایجنت آماده است؛ مدل از تنظیمات خود ایجنت می‌آید.'
+      : models.length + ' مدل شناسایی شد';
   } catch (error) {
-    select.innerHTML = '<option value="">مدلی در دسترس نیست</option>';
-    status.textContent = 'خطای دریافت مدل: ' + (error.message || 'unknown_error');
+    select.innerHTML = '<option value="">مدل در دسترس نیست</option>';
+    status.textContent = 'اتصال آماده نیست: ' + (error.message || 'unknown_error');
   } finally { select.disabled = false; }
 }
 async function sendDirectChatMessage(event) {
@@ -1791,6 +1797,7 @@ document.getElementById('agentList').addEventListener('click',event=>{
   renderAgents(); renderCharacterPicker(); renderDirectChat();
 });
 setupWorkspaceTabs();
+setupLocalAiDiscovery();
 renderDirectChat();
 loadDirectChatModels();
 restoreMissionDefaults();
@@ -1830,7 +1837,20 @@ async function restoreOllamaConnection(){
  }catch(error){ollamaConfigured=false;ollamaState.textContent='Ollama در دسترس نیست: '+(error.message||'خطا');}
  finally{updateCouncilAvailability();}
 }
-document.getElementById('agentProvider').addEventListener('change',()=>{const p=document.getElementById('agentProvider').value;document.getElementById('omniStatus').textContent=p==='opencode-local'?'OpenCode نصب‌شده':p==='ollama'?'Ollama محلی':p.startsWith('local:')?'Provider محلی':p.startsWith('agent-cli:')?'Agent محلی':'نیازمند کلید';updateCouncilAvailability();});
+document.getElementById('agentProvider').addEventListener('change',async()=>{
+ const p=document.getElementById('agentProvider').value;
+ document.getElementById('omniStatus').textContent=p==='opencode-local'?'OpenCode نصب‌شده':p==='ollama'?'Ollama محلی':p.startsWith('local:')?'Provider محلی':p.startsWith('agent-cli:')?'Agent محلی':'نیازمند کلید';
+ try{
+  if(p==='opencode-local')await loadOpenCodeLocalModels();
+  else if(p==='omniroute'&&omniConfigured)await refreshOmniModels();
+  else if(p==='ollama'&&ollamaConfigured){await loadOllamaModels();setModelOptions(omniModel,[],'مدل را از فهرست Ollama انتخاب کن');}
+  else if(p.startsWith('local:')){
+   const item=localAiDiscoveryState?.providers?.find(entry=>'local:'+entry.id===p);
+   setModelOptions(omniModel,item?.models||[],'مدل محلی را انتخاب کن');
+  }else if(p.startsWith('agent-cli:'))setModelOptions(omniModel,[],'مدل پیش‌فرض ایجنت');
+ }catch(error){omniModelHint.textContent='مدل‌ها بارگذاری نشدند: '+(error.message||'unknown');}
+ updateCouncilAvailability();
+});
 ollamaModelsSelect.addEventListener('change',updateCouncilAvailability);
 ollamaConnectBtn.addEventListener('click',async()=>{
  ollamaConnectBtn.disabled=true;ollamaState.textContent='در حال اتصال…';
