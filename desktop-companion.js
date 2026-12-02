@@ -27,9 +27,9 @@
     return section;
   }
 
-  function makeItem(item, detail, connected) {
+  function makeItem(item, detail, state) {
     const card = document.createElement('article');
-    card.className = 'companion-result ' + (connected ? 'available' : 'not_found');
+    card.className = 'companion-result ' + state;
     const name = document.createElement('strong');
     name.textContent = item.name;
     const meta = document.createElement('small');
@@ -43,7 +43,7 @@
     const agentSection = makeSection('ایجنت‌های کدنویسی', 'ابزارهای نصب‌شده در PATH ویندوز');
     (payload.agents || []).forEach(item => {
       const detail = item.details ? item.details.version + ' · ' + item.details.path : 'نصب یا PATH پیدا نشد';
-      agentSection.append(makeItem(item, detail, item.status === 'available'));
+      agentSection.append(makeItem(item, detail, item.status === 'available' ? 'available' : 'not_found'));
     });
     results.append(agentSection);
 
@@ -54,14 +54,14 @@
         : item.status === 'auth_required'
           ? 'سرویس پاسخ داد؛ احراز هویت لازم است · ' + item.endpoint
           : 'آفلاین · ' + item.endpoint;
-      providerSection.append(makeItem(item, detail, item.status === 'connected' || item.status === 'auth_required'));
+      providerSection.append(makeItem(item, detail, item.status === 'connected' ? 'available' : item.status === 'auth_required' ? 'requires_auth' : 'not_found'));
     });
     results.append(providerSection);
 
     const toolSection = makeSection('ابزارهای توسعه', 'Runtime، نسخه‌کنترل و محیط اجرا');
     (payload.tools || []).forEach(item => {
       const detail = item.details ? item.details.version + ' · ' + item.details.path : 'پیدا نشد';
-      toolSection.append(makeItem(item, detail, item.status === 'available'));
+      toolSection.append(makeItem(item, detail, item.status === 'available' ? 'available' : 'not_found'));
     });
     results.append(toolSection);
 
