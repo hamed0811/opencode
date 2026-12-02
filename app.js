@@ -941,8 +941,41 @@ function saveDirectChatHistories() {
   try { settings = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
   if (settings.saveHistory === false) return;
   try { localStorage.setItem('tom-direct-chat-history', JSON.stringify(directChatHistories)); } catch { showToast('ذخیره تاریخچه چت در مرورگر ممکن نشد.'); }
+  renderRecentChats();
 }
 function selectedDirectAgent() { return agents.find(agent => agent.id === selectedChatAgentId) || agents[0]; }
+function renderRecentChats() {
+  const list = document.getElementById('recentChatsList');
+  if (!list) return;
+  const rows = agents.map(agent => {
+    const history = directChatHistories[agent.id] || [];
+    const latest = [...history].reverse().find(item => item.role === 'user') || history[history.length - 1];
+    return { agent, history, latest };
+  }).filter(item => item.history.length).slice(0, 12);
+  list.innerHTML = '';
+  if (!rows.length) {
+    list.innerHTML = '<div class="recent-chat-empty">هنوز گفتگویی ثبت نشده است.</div>';
+    return;
+  }
+  for (const row of rows) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'recent-chat-item' + (row.agent.id === selectedChatAgentId ? ' active' : '');
+    const title = document.createElement('strong');
+    title.textContent = row.agent.name;
+    const preview = document.createElement('span');
+    preview.textContent = String(row.latest?.content || 'گفتگوی قبلی').replace(/\\s+/g, ' ').slice(0, 54);
+    const count = document.createElement('small');
+    count.textContent = String(row.history.length);
+    button.append(title, preview, count);
+    button.addEventListener('click', () => {
+      selectedChatAgentId = row.agent.id;
+      document.querySelector('[data-tab="chat"]')?.click();
+      renderDirectChat();
+    });
+    list.append(button);
+  }
+}
 function renderDirectChat() {
   const agent = selectedDirectAgent();
   if (!agent) return;
@@ -953,6 +986,7 @@ function renderDirectChat() {
   list.innerHTML = history.length ? history.map(item => '<article class="direct-chat-message '+(item.role==='user'?'from-user':'from-agent')+'"><strong>'+(item.role==='user'?'شما':escapeHtml(agent.name))+'</strong><p>'+escapeHtml(item.content).replace(/\r?\n/g,'<br>')+'</p></article>').join('') : '<div class="direct-chat-empty">گفت‌وگو را با یک پیام شروع کنید.</div>';
   list.scrollTop = list.scrollHeight;
   renderAgents();
+  renderRecentChats();
 }
 async function loadDirectChatModels() {
   const provider = document.getElementById('chatProvider').value;
@@ -1051,6 +1085,17 @@ function setupWorkspaceTabs() {
     settings: ['تنظیمات و اتصال‌ها', 'Provider، مدل‌های پیش‌فرض، کلیدها و دسترسی سرویس‌ها را مدیریت کنید.'],
     tools: ['ابزارها', 'ابزارهای جانبی و اتصال‌های تخصصی در این بخش قرار دارند.']
   };
+  const sidebarForHistory = document.querySelector('.sidebar');
+  if (sidebarForHistory && !document.getElementById('recentChatsPanel')) {
+    const recent = document.createElement('section');
+    recent.id = 'recentChatsPanel';
+    recent.className = 'recent-chat-section';
+    recent.innerHTML = '<div class="recent-chat-heading"><strong>گفتگوهای اخیر</strong><span>CHATS</span></div><div id="recentChatsList"><div class="recent-chat-empty">هنوز گفتگویی ثبت نشده است.</div></div>';
+    const footer = sidebarForHistory.querySelector('.sidebar-footer');
+    if (footer) sidebarForHistory.insertBefore(recent, footer);
+    else sidebarForHistory.append(recent);
+  }
+
   const nav = document.createElement('nav');
   nav.id = 'workspaceTabs';
   nav.className = 'app-navigation';
