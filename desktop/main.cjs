@@ -56,18 +56,28 @@ async function getAgentWorkspace() {
 }
 
 async function refreshLocalAiCache() {
-  const [providers, detected] = await Promise.all([
+  const [providers, detected, geminiKey, omniConfig] = await Promise.all([
     scanLocalModelProviders().catch(() => []),
-    detectLocalTools()
+    detectLocalTools(),
+    readGeminiKey().catch(() => ''),
+    secretVault?.get('provider:omniroute').catch(() => null) || Promise.resolve(null)
   ]);
   localAiProviders = providers;
   localAiAgents = detected.agents || [];
-  return { providers, agents: localAiAgents, openCode: detected.openCode || null };
+  const configuredProviders = [];
+  if (geminiKey) configuredProviders.push('gemini');
+  if (omniConfig?.apiKey) configuredProviders.push('omniroute');
+  return { providers, agents: localAiAgents, openCode: detected.openCode || null, configuredProviders };
 }
 
 async function chatWithProvider(providerValue, model, messages, signal) {
   const provider = normalizeChatProvider(providerValue);
   const cwd = await getAgentWorkspace();
+  if (provider === 'gemini') {
+    const geminiMessages = messages.map(message => ({ role: message.role, text: String(message.content || message.text || '') }));
+    const result = await geminiChat({ messages: geminiMessages, model: model || GEMINI_MODEL_DEFAULT });
+    return { ...result, provider: 'gemini' };
+  }
   if (provider === 'opencode-local') {
     return createOpenCodeLocalClient({ cwd }).chat(messages, { model: model || undefined, signal });
   }
@@ -228,14 +238,14 @@ async function runCouncilTask(payload = {}) {
   activeProjectRun = true;
   try {
     const provider = normalizeChatProvider(payload.provider);
-    if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
+    if (!['opencode-local', 'omniroute', 'ollama', 'gemini'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
     let model = String(payload.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
+    } else if (provider === 'opencode-local' || provider === 'gemini' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
       // Use the model configured in the selected local agent or provider.
     } else {
       model = model || OMNIROUTE_MODEL;
@@ -258,14 +268,14 @@ async function resumeCouncilTask(payload = {}) {
     const prior = await workspaceStore.getRun(projectId, String(payload.runId || ''));
     if (!prior) throw new Error('run_not_found');
     const provider = normalizeChatProvider(payload.provider || prior.provider);
-    if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
+    if (!['opencode-local', 'omniroute', 'ollama', 'gemini'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('council_provider_unsupported');
     let model = String(payload.model || prior.model || '').trim();
     if (provider === 'ollama') {
       const config = await getOllamaConfig();
       model = model || config.model;
       if (!model) throw new Error('ollama_model_required');
       await saveOllamaConfig({ baseUrl: config.baseUrl, model });
-    } else if (provider === 'opencode-local' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
+    } else if (provider === 'opencode-local' || provider === 'gemini' || provider.startsWith('agent-cli:') || provider.startsWith('local:')) {
       // Use the model configured in the selected local agent or provider.
     } else {
       model = model || OMNIROUTE_MODEL;
@@ -410,7 +420,7 @@ function createPrimaryAssistantToolRuntime(provider, model, availableAgents) {
 
 async function directAssistantChat(payload = {}) {
   const provider = normalizeChatProvider(payload.provider);
-  if (!['opencode-local', 'omniroute', 'ollama'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('assistant_provider_unsupported');
+  if (!['opencode-local', 'omniroute', 'ollama', 'gemini'].includes(provider) && !provider.startsWith('agent-cli:') && !provider.startsWith('local:')) throw new Error('assistant_provider_unsupported');
   const model = String(payload.model || '').trim();
   const agent = payload.agent && typeof payload.agent === 'object' ? payload.agent : {};
   const name = String(agent.name || 'Tom').slice(0, 80);
@@ -467,7 +477,8 @@ async function geminiChat(payload = {}) {
   const key = await readGeminiKey();
   if (!key) throw new Error('gemini_api_key_missing');
   const model = String(payload.model || GEMINI_MODEL_DEFAULT).trim();
-  return createGeminiClient({ apiKey: key }).generateContent(payload.messages, model);
+  const messages = (Array.isArray(payload.messages) ? payload.messages : []).map(item => ({ ...item, text: String(item.text ?? item.content ?? '') }));
+  return createGeminiClient({ apiKey: key }).generateContent(messages, model);
 }
 
 
