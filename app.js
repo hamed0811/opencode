@@ -1452,17 +1452,82 @@ async function loadDirectChatModels() {
     status.textContent = 'اتصال آماده نیست: ' + (error.message || 'unknown_error');
   } finally { select.disabled = false; }
 }
+async function handleChatSlashCommand(text) {
+  const [command] = String(text || '').trim().split(/\s+/);
+  const cmd = command.toLowerCase();
+  const session = getActiveChatSession(true);
+  const history = session.messages;
+  const respond = message => {
+    history.push({ role: 'assistant', content: message, createdAt: Date.now(), mode: 'ask' });
+    session.updatedAt = Date.now();
+    saveDirectChatSessions();
+    renderDirectChat();
+    showToast('دستور محلی اجرا شد.');
+  };
+  if (cmd === '/help') {
+    respond('دستورهای محلی:\n/help راهنما\n/clear پاک‌کردن گفتگوی فعلی\n/scan اسکن Providerها و ایجنت‌های نصب‌شده\n/models تازه‌سازی فهرست مدل‌ها\n/mission رفتن به فضای مأموریت‌ها\n/settings باز کردن تنظیمات');
+    return true;
+  }
+  if (cmd === '/clear') {
+    if (!window.confirm('فقط این گفتگوی فعلی پاک شود؟')) return true;
+    session.messages = [];
+    session.title = 'گفتگوی جدید';
+    session.updatedAt = Date.now();
+    saveDirectChatSessions();
+    renderDirectChat();
+    showToast('گفتگوی فعلی پاک شد.');
+    return true;
+  }
+  if (cmd === '/scan') {
+    document.querySelector('[data-tab="tools"]')?.click();
+    await scanLocalAiEnvironment();
+    respond('اسکن محیط کامل شد. نتیجه در بخش ابزارها نمایش داده می‌شود.');
+    return true;
+  }
+  if (cmd === '/models') {
+    await loadDirectChatModels();
+    respond('فهرست مدل‌های سرویس انتخاب‌شده به‌روزرسانی شد.');
+    return true;
+  }
+  if (cmd === '/mission') {
+    document.querySelector('[data-tab="projects"]')?.click();
+    document.getElementById('workspacePrompt')?.focus();
+    showToast('فضای مأموریت باز شد.');
+    return true;
+  }
+  if (cmd === '/settings') {
+    document.querySelector('[data-tab="settings"]')?.click();
+    showToast('تنظیمات باز شد.');
+    return true;
+  }
+  return false;
+}
+
 async function sendDirectChatMessage(event) {
   event.preventDefault();
   const input = document.getElementById('directChatPrompt');
   const text = input.value.trim();
   if (!text) { input.focus(); return; }
+  if (text.startsWith('/')) {
+    input.value = '';
+    try {
+      const handled = await handleChatSlashCommand(text);
+      if (!handled) { input.value = text; showToast('این دستور شناخته نشد. /help را بنویسید.'); }
+    } catch (error) { showToast('اجرای دستور ناموفق بود: ' + (error.message || 'unknown')); }
+    return;
+  }
   const agent = selectedDirectAgent();
   if (!agent) return;
-  const history = directChatHistories[agent.id] || (directChatHistories[agent.id] = []);
-  history.push({ role: 'user', content: text, createdAt: Date.now() });
+  const session = getActiveChatSession(true);
+  const history = session.messages;
+  const mode = document.getElementById('chatMode').value || 'agent';
+  const provider = document.getElementById('chatProvider').value;
+  const model = document.getElementById('chatModel').value;
+  history.push({ role: 'user', content: text, createdAt: Date.now(), mode });
+  session.updatedAt = Date.now();
+  if (session.title === 'گفتگوی جدید') session.title = text.replace(/\s+/g, ' ').slice(0, 64);
   input.value = '';
-  saveDirectChatHistories();
+  saveDirectChatSessions();
   renderDirectChat();
   const send = document.getElementById('directChatSend');
   const status = document.getElementById('directChatStatus');
@@ -1470,28 +1535,37 @@ async function sendDirectChatMessage(event) {
   status.textContent = 'در حال دریافت پاسخ…';
   try {
     const response = await window.councilCompanion.sendAssistantMessage({
-      provider: document.getElementById('chatProvider').value,
-      model: document.getElementById('chatModel').value,
+      provider,
+      model,
+      mode,
       agent: { id: agent.id, name: agent.name, role: agent.role, primary: Boolean(agent.main) },
       availableAgents: agents.filter(item => item.custom).map(({ id, name, role }) => ({ id, name, role })),
       personalInstructions: localStorage.getItem('tom-personal-instructions') || '',
       messages: history.slice(-40).map(item => ({ role: item.role, content: item.content }))
     });
     if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
-    history.push({ role: 'assistant', content: response.result?.text || 'پاسخ خالی بود.', createdAt: Date.now() });
     const toolCalls = Array.isArray(response.result?.toolCalls) ? response.result.toolCalls : [];
+    history.push({
+      role: 'assistant',
+      content: response.result?.text || 'پاسخ خالی بود.',
+      createdAt: Date.now(),
+      model: response.result?.model || model,
+      mode,
+      toolCalls
+    });
     const toolSummary = toolCalls.length ? ' · ابزارها: ' + [...new Set(toolCalls.map(item => item.name))].join('، ') : '';
-    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || document.getElementById('chatModel').value) + toolSummary;
+    status.textContent = 'پاسخ دریافت شد · ' + (response.result?.model || model || 'مدل پیش‌فرض') + toolSummary;
   } catch (error) {
     const message = error.message || 'unknown_error';
     const friendly = message === 'agent_provider_rate_limited' ? 'سرویس مدل محدودیت درخواست اعمال کرد. حساب یا سهمیه Provider را بررسی کن.' :
       message === 'agent_provider_auth_required' ? 'ورود به Provider کامل نیست. در برنامه همان ایجنت وارد حساب شو.' :
       message === 'opencode_cli_not_found' ? 'OpenCode CLI نصب نیست یا در PATH پیدا نشد.' :
       message.includes('429') || message.toLowerCase().includes('rate') ? 'سرویس مدل درخواست را با محدودیت 429 رد کرد.' : message;
-    history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + friendly });
+    history.push({ role: 'assistant', content: 'خطا در پاسخ سرویس: ' + friendly, createdAt: Date.now(), mode, error: true });
     status.textContent = 'ارسال ناموفق: ' + friendly;
   } finally {
-    saveDirectChatHistories();
+    session.updatedAt = Date.now();
+    saveDirectChatSessions();
     renderDirectChat();
     send.disabled = false;
     input.focus();
@@ -1734,14 +1808,16 @@ function setupWorkspaceTabs() {
   bindToggle('settingRequireCtrlEnter', 'requireCtrlEnter', true);
   bindToggle('settingSaveHistory', 'saveHistory', true, enabled => {
     if (!enabled) {
-      directChatHistories = {};
-      try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+      directChatSessions = [];
+      selectedChatSessionId = null;
+      try { localStorage.removeItem('tom-direct-chat-sessions'); localStorage.removeItem('tom-direct-chat-history'); } catch {}
       renderDirectChat();
     }
   });
   if (savedSettings.saveHistory === false) {
-    directChatHistories = {};
-    try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+    directChatSessions = [];
+    selectedChatSessionId = null;
+    try { localStorage.removeItem('tom-direct-chat-sessions'); localStorage.removeItem('tom-direct-chat-history'); } catch {}
   }
   bindToggle('settingRunNotifications', 'runNotifications', true);
   document.getElementById('settingPersonalInstructions').value = localStorage.getItem('tom-personal-instructions') || '';
@@ -1753,8 +1829,9 @@ function setupWorkspaceTabs() {
   });
   document.getElementById('clearDirectChatHistory').addEventListener('click', () => {
     if (!window.confirm('فقط تاریخچه چت مستقیم پاک شود؟')) return;
-    directChatHistories = {};
-    try { localStorage.removeItem('tom-direct-chat-history'); } catch {}
+    directChatSessions = [];
+    selectedChatSessionId = null;
+    try { localStorage.removeItem('tom-direct-chat-sessions'); localStorage.removeItem('tom-direct-chat-history'); } catch {}
     document.getElementById('dataControlStatus').textContent = 'تاریخچه چت پاک شد.';
     renderDirectChat();
   });
@@ -1962,7 +2039,7 @@ document.getElementById('customAgentForm')?.addEventListener('submit', event => 
   agents.push({ ...agent, initial: name.slice(0, 1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true });
   try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({ id, name, role }) => ({ id, name, role })))); } catch {}
   agentCharacters[agent.id] = 'robot';
-  selectedChatAgentId = agent.id;
+  selectChatAgent(agent.id);
   selectedCharacterAgent = agent.id;
   form.reset();
   document.getElementById('agentCreatePanel').hidden = true;
@@ -1979,8 +2056,7 @@ document.getElementById('agentList').addEventListener('click',event=>{
   const button=event.target.closest('[data-agent]');
   if(!button)return;
   selectedCharacterAgent=button.dataset.agent;
-  selectedChatAgentId=button.dataset.agent;
-  renderAgents(); renderCharacterPicker(); renderDirectChat();
+  selectChatAgent(button.dataset.agent);
 });
 setupWorkspaceTabs();
 setupLocalAiDiscovery();
