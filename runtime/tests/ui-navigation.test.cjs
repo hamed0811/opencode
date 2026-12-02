@@ -150,3 +150,14 @@ test('mission starter templates fill the prompt without launching work', () => {
   assert.match(appSource, /data-mission-template="build"/);
   assert.match(appSource, /taskTemplates\[button\.dataset\.missionTemplate\]/);
 });
+
+
+test('Tom lists and automatically injects workflow skills into chats and missions', () => {
+  assert.match(mainSource, /buildSkillContext/);
+  assert.match(mainSource, /skillInstructions: skillContext\.instructions/);
+  assert.match(mainSource, /selectedSkills: skillContext\.skills/);
+  assert.match(appSource, /function setupAutoSkillPanel\(\)/);
+  assert.match(appSource, /listAutoSkills/);
+  assert.match(appSource, /chat-skill-trace/);
+  assert.match(appSource, /mission-skill-trace/);
+});
