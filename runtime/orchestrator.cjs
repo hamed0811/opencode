@@ -143,9 +143,10 @@ function createCouncilOrchestrator(options = {}) {
   async function continueRun(snapshot, settings = {}) {
     if (activeRuns.has(snapshot.id)) throw new Error('run_already_running');
     const model = String(settings.model || snapshot.model || '').trim();
-    const provider = String(settings.provider || snapshot.provider || 'opencode-free').trim().toLowerCase();
-    if (!model) throw new TypeError('orchestrator_model_required');
-    if (!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(provider)) throw new TypeError('orchestrator_provider_invalid');
+    const provider = String(settings.provider || snapshot.provider || 'opencode-local').trim().toLowerCase();
+    const defaultModelAllowed = provider === 'opencode-local' || provider === 'opencode-free' || provider.startsWith('agent-cli:');
+    if (!model && !defaultModelAllowed) throw new TypeError('orchestrator_model_required');
+    if (!/^(?:opencode-local|opencode-free|omniroute|ollama|gemini|agent-cli:[a-z0-9_-]{1,80}|local:[a-z0-9_-]{1,80})$/.test(provider)) throw new TypeError('orchestrator_provider_invalid');
 
     const control = { controller: new AbortController(), pauseRequested: false, cancelRequested: false };
     activeRuns.set(snapshot.id, control);
@@ -256,7 +257,7 @@ function createCouncilOrchestrator(options = {}) {
     const selectedStages = buildStages(customAgents);
     const snapshot = {
       id: randomUUID(), projectId: selectedProject, task: prompt, status: 'queued',
-      model: String(settings.model || ''), provider: String(settings.provider || 'opencode-free').trim().toLowerCase(),
+      model: String(settings.model || ''), provider: String(settings.provider || 'opencode-local').trim().toLowerCase(),
       createdAt: Date.now(), updatedAt: Date.now(),
       stageIndex: 0, stages: selectedStages, customAgents,
       reports: {}, agentModels: {}, agentProviders: {}, messages: [], events: [],
