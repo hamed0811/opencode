@@ -12,6 +12,7 @@ test('Tom has six focused top-level workspace areas', () => {
   assert.match(appSource, /move\('#directChatWorkspace', 'chat'\)/);
   assert.match(appSource, /move\('\.sidebar', 'agents'\)/);
   assert.match(appSource, /move\('#omnirouteWorkspace', 'projects'\)/);
+  assert.ok(appSource.indexOf("move('.project-header', 'projects')") < appSource.indexOf("move('#omnirouteWorkspace', 'projects')"), 'project title must render before project controls');
   assert.match(appSource, /move\('\.omni-agent-area', 'activity'\)/);
   assert.match(appSource, /move\('#connectorApprovals', 'activity'\)/);
 });

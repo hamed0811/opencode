@@ -1055,8 +1055,8 @@ function setupWorkspaceTabs() {
   };
   move('#directChatWorkspace', 'chat');
   move('.sidebar', 'agents');
-  move('#omnirouteWorkspace', 'projects');
   move('.project-header', 'projects');
+  move('#omnirouteWorkspace', 'projects');
   move('.progress-strip', 'projects');
   move('.discussion', 'projects');
   move('.omni-agent-area', 'activity');
