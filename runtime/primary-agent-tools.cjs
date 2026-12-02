@@ -33,10 +33,10 @@ function parseToolCall(responseText) {
   const start = source.indexOf(open);
   if (start < 0) return null;
   const end = source.indexOf(close, start + open.length);
-  if (end < 0 || source.indexOf(open, start + open.length) >= 0) {
-    throw new Error('primary_tool_call_invalid');
+  if (end < 0) throw new Error('primary_tool_call_invalid');
+  if (source.indexOf(open, start + open.length) >= 0 || source.indexOf(close, end + close.length) >= 0) {
+    throw new Error('primary_tool_call_multiple_not_allowed');
   }
-  if (source.indexOf(close, end + close.length) >= 0) throw new Error('primary_tool_call_multiple_not_allowed');
   let payload;
   try {
     payload = JSON.parse(source.slice(start + open.length, end).trim());
