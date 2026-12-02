@@ -13,6 +13,9 @@ const githubConnector = require('../runtime/connectors/github.cjs');
 const cloudflareConnector = require('../runtime/connectors/cloudflare.cjs');
 const mcpConnector = require('../runtime/connectors/mcp-http.cjs');
 const { createCouncilOrchestrator } = require('../runtime/orchestrator.cjs');
+const { PRIMARY_AGENT_TOOL_GUIDE, createPrimaryAgentTools, runPrimaryAssistantTurn } = require('../runtime/primary-agent-tools.cjs');
+const { createWindowsControl } = require('./windows-control.cjs');
+const { randomUUID } = require('node:crypto');
 const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
 const { createOpenCodeFreeClient, DEFAULT_MODEL: OPENCODE_FREE_MODEL } = require('../runtime/providers/opencode-free.cjs');
@@ -34,6 +37,7 @@ let workspaceCouncil = null;
 let isQuitting = false;
 let mt5BridgeConfig = null;
 let mobileCompanion = null;
+let primaryWindowsControl = null;
 let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
 const AGENT_CHARACTER_FILE = () => path.join(app.getPath('userData'), 'agent-characters.json');
 async function loadAgentCharacters() { try { agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS, ...normalizeCharacterMap(JSON.parse(await fs.readFile(AGENT_CHARACTER_FILE(), 'utf8'))) }; } catch (error) { if (error.code !== 'ENOENT') console.warn('Agent character preferences could not be loaded.'); } }
@@ -217,6 +221,99 @@ async function exportArtifact(payload={}) {
  const result=type==='xlsx'?await writeXlsx({outputDir,name,sheets:data.sheets||[]}):type==='docx'?await writeDocx({outputDir,name,title:data.title,paragraphs:data.paragraphs||[],tables:data.tables||[]}):await writePdf({outputDir,name,title:data.title,paragraphs:data.paragraphs||[]});
  return result;
 }
+async function requestPrimaryActionApproval(request = {}) {
+  const action = String(request.action || '');
+  const labels = {
+    open_app: 'باز کردن برنامه ویندوز',
+    open_path: 'باز کردن فایل یا پوشه',
+    open_url: 'باز کردن نشانی وب',
+    cancel_agents: 'لغو اجرای ایجنت‌ها'
+  };
+  const message = labels[action] || 'اجازه اجرای این اقدام';
+  const detail = action === 'open_app'
+    ? 'برنامه: ' + String(request.label || request.app || '').slice(0, 160)
+    : action === 'open_path'
+      ? 'مسیر: ' + String(request.path || '').slice(0, 400)
+      : action === 'open_url'
+        ? 'نشانی: ' + String(request.url || '').slice(0, 500)
+        : action === 'cancel_agents'
+          ? 'شناسه اجرا: ' + String(request.runId || 'اجرای فعال')
+          : 'این اقدام از طرف ایجنت اصلی درخواست شده است.';
+  const options = {
+    type: 'warning',
+    title: 'تأیید اقدام ایجنت اصلی',
+    message,
+    detail,
+    buttons: ['لغو', 'تأیید و اجرا'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  };
+  const result = mainWindow && !mainWindow.isDestroyed()
+    ? await dialog.showMessageBox(mainWindow, options)
+    : await dialog.showMessageBox(options);
+  return result.response === 1;
+}
+
+function getPrimaryWindowsControl() {
+  if (primaryWindowsControl) return primaryWindowsControl;
+  primaryWindowsControl = createWindowsControl({
+    platform: process.platform,
+    homeDir: require('node:os').homedir(),
+    openPath: async target => {
+      const error = await shell.openPath(target);
+      if (error) throw new Error('windows_open_path_failed');
+      return '';
+    },
+    openExternal: target => shell.openExternal(target),
+    requestApproval: requestPrimaryActionApproval,
+    audit: async payload => {
+      const entry = {
+        eventId: randomUUID(),
+        runId: activeCouncilRunId || 'primary-chat',
+        projectId: 'default',
+        type: 'primary_agent_windows_action',
+        timestamp: Date.now(),
+        payload
+      };
+      if (workspaceStore?.appendEvent) await workspaceStore.appendEvent('default', entry);
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('primary-agent:tool-event', entry);
+    }
+  });
+  return primaryWindowsControl;
+}
+
+function createPrimaryAssistantToolRuntime(provider, model, availableAgents) {
+  return createPrimaryAgentTools({
+    windows: getPrimaryWindowsControl(),
+    availableAgents,
+    delegateTask: ({ task, agents }) => runCouncilTask({ task, provider, model, agents }),
+    getAgentStatus: async () => {
+      const runs = await workspaceStore.listRuns('default', 10);
+      return {
+        activeRunId: activeCouncilRunId,
+        runs: runs.map(run => ({
+          id: run.id,
+          task: String(run.task || '').slice(0, 240),
+          status: run.status,
+          currentStage: run.stages?.[run.stageIndex]?.agentName || null,
+          completedStages: Number(run.stageIndex || 0),
+          totalStages: Array.isArray(run.stages) ? run.stages.length : 0
+        }))
+      };
+    },
+    pauseAgentRun: runId => controlCouncilRun('pause', { runId }),
+    cancelAgentRun: async runId => {
+      const selectedRunId = String(runId || activeCouncilRunId || '');
+      if (!selectedRunId) throw new Error('council_run_not_active');
+      if (!await requestPrimaryActionApproval({ action: 'cancel_agents', runId: selectedRunId })) {
+        return { accepted: false, denied: true, runId: selectedRunId };
+      }
+      return controlCouncilRun('cancel', { runId: selectedRunId });
+    }
+  });
+}
+
 async function directAssistantChat(payload = {}) {
   const provider = String(payload.provider || 'opencode-free').trim().toLowerCase();
   if (!['opencode-free', 'omniroute', 'ollama'].includes(provider)) throw new Error('assistant_provider_unsupported');
@@ -231,20 +328,56 @@ async function directAssistantChat(payload = {}) {
     return { role, content };
   }).filter(message => message.content);
   if (!history.length) throw new Error('assistant_messages_required');
-  const messages = [{ role: 'system', content: 'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly. Normal chat is not a project mission. Answer in the same language as the user; use Persian when the user writes Persian. Do not start multi-agent workflows or create tasks unless the user explicitly asks.' }, ...history];
+
+  const isPrimary = agent.id === 'tom' && agent.primary === true;
+  const availableAgents = (Array.isArray(payload.availableAgents) ? payload.availableAgents : [])
+    .filter(item => item && /^agent-[a-z0-9_-]{1,70}$/i.test(String(item.id || '')))
+    .slice(0, 12)
+    .map(item => ({
+      id: String(item.id),
+      name: String(item.name || 'ایجنت').slice(0, 48),
+      role: String(item.role || 'ایجنت تخصصی').slice(0, 160)
+    }));
+
+  const systemContent = [
+    'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly.',
+    'Normal chat is separate from project missions. Do not start missions unless the user asks you to delegate work or involve other agents.',
+    'Answer in the same language as the user. Use clear Persian when the user writes Persian.',
+    isPrimary ? PRIMARY_AGENT_TOOL_GUIDE : 'You are a custom specialist chat. You do not have Windows tools or authority to control other agents.'
+  ];
+  if (isPrimary) {
+    systemContent.push('Available user-created agents: ' + (availableAgents.length
+      ? availableAgents.map(item => item.id + ' | ' + item.name + ' | ' + item.role).join('\n')
+      : 'No user-created agents are available. The built-in architect, builder and critic remain available.'));
+  }
+  const messages = [{ role: 'system', content: systemContent.join('\n\n') }, ...history];
+
+  let selectedModel = model;
+  let chat;
   if (provider === 'opencode-free') {
+    selectedModel = selectedModel || OPENCODE_FREE_MODEL;
     const client = createOpenCodeFreeClient();
-    return client.chat(messages, { model: model || OPENCODE_FREE_MODEL, maxTokens: 2048, temperature: 0.3 });
-  }
-  if (provider === 'ollama') {
+    chat = conversation => client.chat(conversation, {
+      model: selectedModel, maxTokens: 4096, temperature: 0.3
+    });
+  } else if (provider === 'ollama') {
     const config = await getOllamaConfig();
-    const selectedModel = model || config.model;
+    selectedModel = selectedModel || config.model;
     if (!selectedModel) throw new Error('ollama_model_required');
-    return createOllamaClient({ ...config, model: selectedModel }).chat(messages, { model: selectedModel });
+    const client = createOllamaClient({ ...config, model: selectedModel });
+    chat = conversation => client.chat(conversation, { model: selectedModel });
+  } else {
+    const credentials = await getOmniRouteCredentials();
+    selectedModel = selectedModel || credentials.model || OMNIROUTE_MODEL;
+    const client = createOmniRouteClient({ ...credentials, model: selectedModel });
+    chat = conversation => client.chat(conversation, {
+      model: selectedModel, maxTokens: 4096, temperature: 0.3
+    });
   }
-  const credentials = await getOmniRouteCredentials();
-  const selectedModel = model || credentials.model || OMNIROUTE_MODEL;
-  return createOmniRouteClient({ ...credentials, model: selectedModel }).chat(messages, { model: selectedModel, maxTokens: 2048, temperature: 0.3 });
+
+  if (!isPrimary) return chat(messages);
+  const tools = createPrimaryAssistantToolRuntime(provider, selectedModel, availableAgents);
+  return runPrimaryAssistantTurn({ chat, messages, tools, maxToolCalls: 4 });
 }
 
 async function geminiChat(payload = {}) {
