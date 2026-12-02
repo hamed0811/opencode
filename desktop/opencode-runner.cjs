@@ -39,7 +39,7 @@ function runExecutable(command, args = [], options = {}) {
         "if (-not $app) { throw 'agent_cli_not_found' }",
         "$nativeArgs = @()",
         "if ($items.Count -gt 1) { $nativeArgs = @($items | Select-Object -Skip 1) }",
-        "& $app.Source @nativeArgs",
+        "& $app.Path @nativeArgs",
         "if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }",
         "exit 0"
       ].join('; ');
