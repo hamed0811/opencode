@@ -161,3 +161,11 @@ test('Tom lists and automatically injects workflow skills into chats and mission
   assert.match(appSource, /chat-skill-trace/);
   assert.match(appSource, /mission-skill-trace/);
 });
+
+
+test('command palette can open recent sessions and begin a new mission', () => {
+  assert.match(appSource, /const recentCommands = directChatSessions/);
+  assert.match(appSource, /activateChatSession\(session\.id\)/);
+  assert.match(appSource, /id: 'new-mission'/);
+  assert.match(appSource, /document\.querySelector\('\[data-tab="chat"\]'\)\?\.click\(\); createChatSession/);
+});
