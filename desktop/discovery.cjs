@@ -43,6 +43,18 @@ async function commandInfo(command) {
   }
 }
 
+async function runResolved(executable, args, options = {}) {
+  const settings = { windowsHide: true, timeout: options.timeout || 8000, maxBuffer: options.maxBuffer || 262144 };
+  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(executable)) {
+    const env = { ...process.env, DISCOVERY_CLI: executable, DISCOVERY_ARGS_JSON: JSON.stringify(args) };
+    return execFileAsync('powershell.exe', [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+      '$a = ConvertFrom-Json $env:DISCOVERY_ARGS_JSON; & $env:DISCOVERY_CLI @a'
+    ], { ...settings, env });
+  }
+  return execFileAsync(executable, args, settings);
+}
+
 async function scanCommands(items) {
   return Promise.all(items.map(async ([id, name, command]) => {
     const details = await commandInfo(command);
@@ -88,8 +100,8 @@ async function scanLocalProviders() {
 async function inspectOpenCode(cli) {
   if (!cli) return { installed: false, models: [], authenticatedProviders: [], note: 'OpenCode CLI پیدا نشد.' };
   const [modelsResult, authResult] = await Promise.all([
-    execFileAsync(cli.path, ['models'], { windowsHide: true, timeout: 12000, maxBuffer: 1024 * 1024 }).catch(() => null),
-    execFileAsync(cli.path, ['auth', 'list', '--format', 'json'], { windowsHide: true, timeout: 8000, maxBuffer: 256 * 1024 }).catch(() => null)
+    runResolved(cli.path, ['models'], { timeout: 12000, maxBuffer: 1024 * 1024 }).catch(() => null),
+    runResolved(cli.path, ['auth', 'list', '--format', 'json'], { timeout: 8000, maxBuffer: 256 * 1024 }).catch(() => null)
   ]);
   const modelText = String(modelsResult?.stdout || '');
   const models = modelText.split(/\r?\n/)
