@@ -201,7 +201,7 @@ async function directAssistantChat(payload = {}) {
     return { role, content };
   }).filter(message => message.content);
   if (!history.length) throw new Error('assistant_messages_required');
-  const messages = [{ role: 'system', content: 'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly. Normal chat is not a project mission. Answer in the user's language; use Persian when the user writes Persian. Do not start multi-agent workflows or create tasks unless the user explicitly asks.' }, ...history];
+  const messages = [{ role: 'system', content: 'You are ' + name + '. Role: ' + role + '. You are the primary conversational assistant in Tom. Answer the user directly. Normal chat is not a project mission. Answer in the same language as the user; use Persian when the user writes Persian. Do not start multi-agent workflows or create tasks unless the user explicitly asks.' }, ...history];
   if (provider === 'opencode-free') {
     const client = createOpenCodeFreeClient();
     return client.chat(messages, { model: model || OPENCODE_FREE_MODEL, maxTokens: 2048, temperature: 0.3 });
