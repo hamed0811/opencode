@@ -2,7 +2,7 @@ name: Runtime Foundation Checks
 
 on:
   push:
-    branches: [agent-runtime-foundation, mission-agent-tom]
+    branches: [agent-runtime-foundation, mission-agent-tom, tom-chat-settings-redesign]
   pull_request:
     branches: [main]
   workflow_dispatch:
