@@ -188,7 +188,8 @@ async function runPrimaryAssistantTurn(options = {}) {
     let result;
     try {
       result = await options.tools.execute(call.name, call.arguments);
-      toolCalls.push({ name: call.name, status: result?.denied ? 'denied' : 'completed' });
+      const status = result?.denied ? 'denied' : result?.requiresApproval ? 'pending_approval' : 'completed';
+      toolCalls.push({ name: call.name, status });
     } catch (error) {
       result = { ok: false, error: String(error?.message || 'tool_execution_failed').slice(0, 300) };
       toolCalls.push({ name: call.name, status: 'failed', error: result.error });
