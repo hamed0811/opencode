@@ -114,3 +114,32 @@ test('the direct chat composer has a focused Jarvis-inspired interface', () => {
   assert.match(styles, /TOM\s+\/\s+NEURAL INTERFACE/);
   assert.match(styles, /direct-chat-composer:focus-within/);
 });
+
+
+test('Tom supports independent per-agent chat sessions with bounded local history', () => {
+  assert.match(appSource, /tom-direct-chat-sessions/);
+  assert.match(appSource, /function createChatSession\(/);
+  assert.match(appSource, /function activateChatSession\(/);
+  assert.match(appSource, /function sessionsForAgent\(/);
+  assert.match(appSource, /id: createChatId\(\)/);
+  assert.match(appSource, /slice\(0, 20\)/);
+  assert.match(appSource, /slice\(0, 4500\)/);
+  assert.match(appSource, /newChatSession/);
+});
+
+test('chat modes and the global command palette are connected to the UI', () => {
+  for (const mode of ['agent', 'ask', 'plan', 'debug']) assert.ok(indexSource.includes('value="' + mode + '"'));
+  assert.match(mainSource, /canUseTomToolsForTurn/);
+  assert.match(mainSource, /getChatModeInstruction/);
+  assert.match(appSource, /function setupCommandPalette\(\)/);
+  assert.match(appSource, /Ctrl K/);
+  assert.match(indexSource, /commandPaletteButton/);
+  assert.match(appSource, /data-chat-template/);
+});
+
+test('mission starter templates fill the prompt without launching work', () => {
+  assert.match(appSource, /missionTemplateBar/);
+  assert.match(appSource, /data-mission-template="research"/);
+  assert.match(appSource, /data-mission-template="build"/);
+  assert.match(appSource, /taskTemplates\[button\.dataset\.missionTemplate\]/);
+});
