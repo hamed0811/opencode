@@ -33,7 +33,7 @@
     const name = document.createElement('strong');
     name.textContent = item.name;
     const meta = document.createElement('small');
-    meta.textContent = detail || (connected ? 'در دسترس' : 'در دسترس نیست');
+    meta.textContent = detail || (state === 'available' ? 'در دسترس' : state === 'requires_auth' ? 'نیازمند احراز هویت' : 'در دسترس نیست');
     card.append(name, meta);
     return card;
   }
