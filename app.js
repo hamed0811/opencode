@@ -67,7 +67,7 @@ function renderAgents() {
     agentList.innerHTML = '<div class="omni-empty">ایجنت‌ها پس از شروع کار فعال می‌شوند.</div>';
     return;
   }
-  agentList.innerHTML = agents.map(agent => `<button class="agent-item ${agent.id===selectedCharacterAgent?'active':''}" data-agent="${agent.id}"><span class="agent-avatar ${agent.cls}" title="${characterCatalog.find(item=>item.id===agentCharacters[agent.id])?.name||'ربات'}">${characterGlyph(agentCharacters[agent.id])}</span><span class="agent-copy"><span class="agent-name">${agent.name}</span><span class="agent-role">${agent.role}</span><span class="status-line ${agent.statusCls}"><i></i>${agent.status}</span></span></button>`).join('');
+  agentList.innerHTML = agents.map(agent => `<button class="agent-item ${agent.id===selectedCharacterAgent?'active':''}" data-agent="${escapeHtml(agent.id)}"><span class="agent-avatar ${escapeHtml(agent.cls)}" title="${escapeHtml(characterCatalog.find(item=>item.id===agentCharacters[agent.id])?.name||'ربات')}">${characterGlyph(agentCharacters[agent.id])}</span><span class="agent-copy"><span class="agent-name">${escapeHtml(agent.name)}</span><span class="agent-role">${escapeHtml(agent.role)}</span><span class="status-line ${escapeHtml(agent.statusCls)}"><i></i>${escapeHtml(agent.status)}</span></span></button>`).join('');
 }
 function renderMessages() {
   const selected = agentFilter.value;
