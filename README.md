@@ -18,7 +18,7 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 
 - Every agent has separate chat sessions. Recent sessions are stored locally. The app keeps up to 20 sessions and 40 messages per session.
 - The chat has four modes: Agent, Ask, Plan and Debug. Only the primary agent in Agent mode can use Tom's approved tools. Ask, Plan and Debug do not run tools or missions.
-- Press Ctrl+K to open the command palette. It can open workspace sections, start a new chat, scan local AI tools, and open model or connection settings.
+- Press Ctrl+K to open the command palette. It searches workspace sections and recent chat sessions. It can also start a new chat or mission, scan local AI tools, and open model or connection settings.
 - Mission templates help start research, product design, software work and security reviews. A template fills the mission prompt. It does not start a mission.
 - Seven built-in workflow skills are available. Tom selects up to two skills from the request text. Skills guide the workflow. They do not grant tools or approval rights.
 - The Tools page shows the available skill catalog and local AI discovery results.
