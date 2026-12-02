@@ -929,6 +929,9 @@ let selectedChatAgentId = 'tom';
 let directChatHistories = {};
 try { directChatHistories = JSON.parse(localStorage.getItem('tom-direct-chat-history') || '{}') || {}; } catch { directChatHistories = {}; }
 function saveDirectChatHistories() {
+  let settings = {};
+  try { settings = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
+  if (settings.saveHistory === false) return;
   try { localStorage.setItem('tom-direct-chat-history', JSON.stringify(directChatHistories)); } catch { showToast('ذخیره تاریخچه چت در مرورگر ممکن نشد.'); }
 }
 function selectedDirectAgent() { return agents.find(agent => agent.id === selectedChatAgentId) || agents[0]; }
@@ -1003,6 +1006,7 @@ async function sendDirectChatMessage(event) {
       model: document.getElementById('chatModel').value,
       agent: { id: agent.id, name: agent.name, role: agent.role, primary: Boolean(agent.main) },
       availableAgents: agents.filter(item => item.custom).map(({ id, name, role }) => ({ id, name, role })),
+      personalInstructions: localStorage.getItem('tom-personal-instructions') || '',
       messages: history.slice(-40).map(item => ({ role: item.role, content: item.content }))
     });
     if (!response?.ok) throw new Error(response?.error || 'assistant_chat_failed');
@@ -1044,7 +1048,8 @@ function setupWorkspaceTabs() {
   nav.className = 'app-navigation';
   nav.setAttribute('aria-label', 'بخش‌های اصلی Tom');
   nav.setAttribute('role', 'tablist');
-  nav.innerHTML = tabKeys.map((key, index) => '<button type="button" role="tab" id="tab-' + key + '" aria-controls="tab-panel-' + key + '" aria-selected="' + (index === 0 ? 'true' : 'false') + '" class="' + (index === 0 ? 'active' : '') + '" data-tab="' + key + '">' + tabLabels[key] + '</button>').join('');
+  const tabIcons = { chat: '✦', agents: '◈', projects: '▦', activity: '◷', settings: '⚙', tools: '⌘' };
+  nav.innerHTML = tabKeys.map((key, index) => '<button type="button" role="tab" id="tab-' + key + '" aria-controls="tab-panel-' + key + '" aria-selected="' + (index === 0 ? 'true' : 'false') + '" class="' + (index === 0 ? 'active' : '') + '" data-tab="' + key + '"><span class="app-nav-icon" aria-hidden="true">' + tabIcons[key] + '</span><span class="app-nav-label">' + tabLabels[key] + '</span></button>').join('');
   const workspaceRoot = document.querySelector('.workspace');
   workspaceRoot.prepend(nav);
 
@@ -1090,7 +1095,8 @@ function setupWorkspaceTabs() {
     ['notifications', 'اعلان‌ها', 'هشدارهای داخل برنامه'],
     ['models', 'مدل‌ها و Providerها', 'مدل گفتگو و اتصال مدل'],
     ['connections', 'اتصال برنامه‌ها', 'GitHub، Notion و سایر سرویس‌ها'],
-    ['data', 'داده و حریم خصوصی', 'تاریخچه و داده محلی']
+    ['data', 'داده و حریم خصوصی', 'تاریخچه و داده محلی'],
+    ['tools', 'ابزارهای محلی', 'Ollama، MT5 و ابزارهای تکمیلی']
   ];
   const settingsShell = document.createElement('div');
   settingsShell.className = 'settings-shell';
@@ -1351,7 +1357,7 @@ function setupWorkspaceTabs() {
         document.getElementById('mcpConnectStatus').textContent = 'اتصال ذخیره شد.';
         document.getElementById('mcpConnectUrl').value = '';
         document.getElementById('mcpConnectToken').value = '';
-        showToast(itemName(catalogItems, service) + ' متصل شد.');
+        showToast((catalogItems.find(entry => entry.id === service)?.name || service) + ' متصل شد.');
         await loadCatalog();
         await refreshConnectors();
       } catch (error) {
@@ -1388,6 +1394,7 @@ function setupWorkspaceTabs() {
       button.tabIndex = active ? 0 : -1;
     });
     Object.entries(panes).forEach(([paneKey, pane]) => { pane.hidden = paneKey !== key; });
+    workspaceRoot.dataset.activeTab = key;
     try { sessionStorage.setItem('tom-active-tab', key); } catch {}
   };
   nav.addEventListener('click', event => {
@@ -1420,7 +1427,17 @@ function setupWorkspaceTabs() {
   refreshActivityRunHistory().catch(()=>{});refreshConnectorApprovalAudit().catch(()=>{});
 }
 document.getElementById('directChatComposer').addEventListener('submit', sendDirectChatMessage);
-document.getElementById('directChatPrompt').addEventListener('keydown', event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();document.getElementById('directChatComposer').requestSubmit();}});
+document.getElementById('directChatPrompt').addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.shiftKey) return;
+  let settings = {};
+  try { settings = JSON.parse(localStorage.getItem('tom-ui-settings') || '{}') || {}; } catch {}
+  const requireShortcut = settings.requireCtrlEnter !== false;
+  const shouldSubmit = requireShortcut ? (event.ctrlKey || event.metaKey) : !(event.ctrlKey || event.metaKey);
+  if (shouldSubmit) {
+    event.preventDefault();
+    document.getElementById('directChatComposer').requestSubmit();
+  }
+});
 try{const p=localStorage.getItem('tom-default-chat-provider');window.__tomPreferredChatModel=localStorage.getItem('tom-default-chat-model')||'';if(['opencode-free','omniroute','ollama'].includes(p))document.getElementById('chatProvider').value=p;}catch{}
 document.getElementById('chatProvider').addEventListener('change', loadDirectChatModels);
 document.getElementById('chatProvider').addEventListener('change',value=>{try{localStorage.setItem('tom-default-chat-provider',value);}catch{}});
