@@ -121,6 +121,8 @@ async function addMcpCatalogConnector(payload = {}) {
     serverUrl: payload.serverUrl,
     token: payload.token
   });
+  const health = await implementation.healthCheck(credentials);
+  if (!health.healthy) throw new Error(health.error || 'mcp_server_connection_failed');
   const id = getMcpConnectorId(service.id);
   const known = new Set((await connectorHost.list()).map(item => item.id));
   if (!known.has(id)) {
@@ -133,7 +135,7 @@ async function addMcpCatalogConnector(payload = {}) {
     serviceIds.push(service.id);
     await secretVault.set(MCP_CATALOG_KEY, serviceIds);
   }
-  return { id, name: service.name, connected: true };
+  return { id, name: service.name, connected: true, toolCount: health.toolCount };
 }
 
 function createWorkspaceCouncil() {
