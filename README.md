@@ -4,18 +4,26 @@ Council Room is a free, local-first desktop workspace for multi-agent work. It i
 
 ## Current implementation
 
-- OmniRoute is the primary model gateway. Default API root: http://127.0.0.1:20128/v1.
-- The user enters one OmniRoute Endpoint key in the desktop app. The key is encrypted with Electron safeStorage.
-- The app discovers models from OmniRoute and lets the user change the active model.
-- A task moves through five visible stages: architect, builder, critic, builder revision and coordinator synthesis.
-- Each agent receives the shared project context and the reports from earlier agents.
-- Agent-to-agent handoffs appear in a live event timeline.
-- Runs, stage checkpoints, reports, selected provider/model IDs, event history and project memory are stored locally.
-- The five-stage council can use either OmniRoute or a local Ollama model. The selected provider and model are saved with the run.
-- If the app closes or a model fails, the run is marked paused. The user can resume it with the saved provider or choose another available provider/model.
-- The project memory is independent of the model. A replacement model receives the same project memory and saved stage reports.
+- The default chat provider is the installed OpenCode CLI. Tom uses the user's saved OpenCode login and model configuration. Tom does not call the public OpenCode free-inference endpoint directly.
+- OmniRoute, Gemini, Ollama, discovered local OpenAI-compatible servers and supported agent CLIs are optional providers.
+- The five-stage council uses architect, builder, critic, builder revision and coordinator stages. Users can add specialist agents.
+- Each agent receives shared project context, earlier reports and automatically selected workflow skills.
+- Agent-to-agent handoffs appear in a live event timeline. Runs, checkpoints, reports, provider/model IDs, selected skills and project memory are stored locally.
+- A paused run resumes at the first unfinished stage. The user can change the provider or model before resuming.
+- Project memory is independent of the model. A replacement model receives the same project memory and saved stage reports.
 - Project text is filtered for common API-key and token patterns before it is written to run files, event logs or memory.
-- Existing Gemini BYOK support remains available as a secondary integration, but OmniRoute is the primary workspace provider.
+- Sensitive connector operations enter the approval queue. Chat shows them as pending until the user approves them.
+
+## Chat and agent workbench
+
+- Every agent has separate chat sessions. Recent sessions are stored locally. The app keeps up to 20 sessions and 40 messages per session.
+- The chat has four modes: Agent, Ask, Plan and Debug. Only the primary agent in Agent mode can use Tom's approved tools. Ask, Plan and Debug do not run tools or missions.
+- Press Ctrl+K to open the command palette. It can open workspace sections, start a new chat, scan local AI tools, and open model or connection settings.
+- Mission templates help start research, product design, software work and security reviews. A template fills the mission prompt. It does not start a mission.
+- Seven built-in workflow skills are available. Tom selects up to two skills from the request text. Skills guide the workflow. They do not grant tools or approval rights.
+- The Tools page shows the available skill catalog and local AI discovery results.
+
+The chat history is stored in the current Windows user profile. Cloud chat sync is not included.
 
 ## Additional desktop tools
 
