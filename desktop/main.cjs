@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, Tray, shell, safeStorage, dialog } = 
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
-const { runOpenCodePrompt } = require('./opencode-runner.cjs');
+const { runOpenCodePrompt, createOpenCodeLocalClient, runDetectedAgent, AGENT_COMMANDS } = require('./opencode-runner.cjs');
 const { createOpenAICompatibleProvider } = require('../runtime/providers/openai-compatible.cjs');
 const { createGeminiClient, DEFAULT_MODEL: GEMINI_MODEL_DEFAULT } = require('../runtime/providers/gemini-rest.cjs');
 const { createConnectorHost } = require('../runtime/connectors/connector-host.cjs');
@@ -21,6 +21,7 @@ const { WorkspaceStore } = require('../runtime/workspace-store.cjs');
 const { createOmniRouteClient, DEFAULT_BASE_URL: OMNIROUTE_BASE_URL, DEFAULT_MODEL: OMNIROUTE_MODEL } = require('../runtime/providers/omniroute.cjs');
 const { createOpenCodeFreeClient, DEFAULT_MODEL: OPENCODE_FREE_MODEL } = require('../runtime/providers/opencode-free.cjs');
 const { createOllamaClient, DEFAULT_BASE_URL: OLLAMA_BASE_URL } = require('../runtime/providers/ollama.cjs');
+const { createLocalOpenAIClient, scanLocalModelProviders } = require('../runtime/providers/local-openai.cjs');
 const { writeXlsx, writeDocx, writePdf } = require('../runtime/artifacts/file-generator.cjs');
 const { createCloudBrowserClient } = require('../runtime/connectors/cloud-browser.cjs');
 const { createMt5Client, DEFAULT_URL: MT5_BRIDGE_URL, calculateIndicators } = require('../runtime/market/mt5-client.cjs');
@@ -39,6 +40,64 @@ let isQuitting = false;
 let mt5BridgeConfig = null;
 let mobileCompanion = null;
 let primaryWindowsControl = null;
+
+let localAiProviders = [];
+let localAiAgents = [];
+
+function normalizeChatProvider(value) {
+  const provider = String(value || 'opencode-local').trim().toLowerCase();
+  return provider === 'opencode-free' ? 'opencode-local' : provider;
+}
+
+async function getAgentWorkspace() {
+  const workspace = path.join(app.getPath('userData'), 'agent-workspace');
+  await fs.mkdir(workspace, { recursive: true });
+  return workspace;
+}
+
+async function refreshLocalAiCache() {
+  const [providers, detected] = await Promise.all([
+    scanLocalModelProviders().catch(() => []),
+    detectLocalTools()
+  ]);
+  localAiProviders = providers;
+  localAiAgents = detected.agents || [];
+  return { providers, agents: localAiAgents, openCode: detected.openCode || null };
+}
+
+async function chatWithProvider(providerValue, model, messages, signal) {
+  const provider = normalizeChatProvider(providerValue);
+  const cwd = await getAgentWorkspace();
+  if (provider === 'opencode-local') {
+    return createOpenCodeLocalClient({ cwd }).chat(messages, { model: model || undefined, signal });
+  }
+  if (provider.startsWith('agent-cli:')) {
+    const id = provider.slice('agent-cli:'.length);
+    const detected = localAiAgents.find(item => item.id === id && item.status === 'available');
+    if (!detected || !detected.chatSupported) throw new Error('agent_cli_not_available:' + id);
+    return runDetectedAgent(id, messages, { cwd, model: model || undefined, command: detected.command, signal });
+  }
+  if (provider === 'ollama') {
+    const credentials = await getOllamaConfig();
+    const selectedModel = String(model || credentials.model || '').trim();
+    if (!selectedModel) throw new Error('ollama_model_required');
+    return createOllamaClient({ ...credentials, model: selectedModel }).chat(messages, { model: selectedModel, signal });
+  }
+  if (provider === 'omniroute') {
+    const credentials = await getOmniRouteCredentials();
+    const selectedModel = String(model || credentials.model || OMNIROUTE_MODEL).trim();
+    return createOmniRouteClient({ ...credentials, model: selectedModel }).chat(messages, { model: selectedModel, maxTokens: 4096, temperature: 0.25, signal });
+  }
+  if (provider.startsWith('local:')) {
+    const id = provider.slice('local:'.length);
+    if (!localAiProviders.length) await refreshLocalAiCache();
+    const discovered = localAiProviders.find(item => item.id === id);
+    if (!discovered) throw new Error('local_provider_not_detected:' + id);
+    return createLocalOpenAIClient({ id, baseUrl: discovered.baseUrl, model }).chat(messages, { model, signal });
+  }
+  throw new Error('assistant_provider_unsupported');
+}
+
 let agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS };
 const AGENT_CHARACTER_FILE = () => path.join(app.getPath('userData'), 'agent-characters.json');
 async function loadAgentCharacters() { try { agentCharacterProfile = { ...DEFAULT_AGENT_CHARACTERS, ...normalizeCharacterMap(JSON.parse(await fs.readFile(AGENT_CHARACTER_FILE(), 'utf8'))) }; } catch (error) { if (error.code !== 'ENOENT') console.warn('Agent character preferences could not be loaded.'); } }
