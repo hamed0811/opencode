@@ -178,7 +178,8 @@ async function runDetectedAgent(agentId, messages, options = {}) {
   if (!adapter) throw new Error('agent_adapter_not_available:' + id);
   const prompt = formatConversation(messages);
   const cwd = options.cwd || process.cwd();
-  const result = await runExecutable(adapter.command, adapter.build(prompt, cwd), {
+  const command = id === 'cursor' && ['agent', 'cursor-agent'].includes(String(options.command || '')) ? String(options.command) : adapter.command;
+  const result = await runExecutable(command, adapter.build(prompt, cwd), {
     cwd, timeout: options.timeout || TIMEOUT_MS
   });
   if (!result.output) throw new Error(result.diagnostic || id + '_empty_response');
