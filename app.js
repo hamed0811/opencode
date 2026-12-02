@@ -1701,7 +1701,7 @@ function setupCommandPalette() {
         return {
           id: 'session-' + session.id,
           title: session.title || 'گفتگوی قبلی',
-          detail: (agent?.name || 'ایجنت') + ' · ' + String(preview).replace(/\\s+/g, ' ').slice(0, 54),
+          detail: (agent?.name || 'ایجنت') + ' · ' + String(preview).replace(/\s+/g, ' ').slice(0, 54),
           group: 'گفتگوهای اخیر',
           keywords: (agent?.name || '') + ' ' + preview,
           run: () => { activateChatSession(session.id); document.querySelector('[data-tab="chat"]')?.click(); }
