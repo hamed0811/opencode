@@ -51,8 +51,10 @@
     (payload.providers || []).forEach(item => {
       const detail = item.status === 'connected'
         ? item.models.length + ' مدل · ' + item.endpoint
-        : 'آفلاین · ' + item.endpoint;
-      providerSection.append(makeItem(item, detail, item.status === 'connected'));
+        : item.status === 'auth_required'
+          ? 'سرویس پاسخ داد؛ احراز هویت لازم است · ' + item.endpoint
+          : 'آفلاین · ' + item.endpoint;
+      providerSection.append(makeItem(item, detail, item.status === 'connected' || item.status === 'auth_required'));
     });
     results.append(providerSection);
 
