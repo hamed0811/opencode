@@ -108,3 +108,15 @@ Complete Council Room as **Tom**: a polished multi-agent desktop workspace with 
 - Added direct-chat history per agent in local browser storage. Provider/model selection is independent of mission settings.
 - Added top-level tabs for Chat, Missions, Settings, and Tools. Provider profiles, Gemini setup, connectors, OmniRoute key setup, Ollama and other configuration panels are grouped under Settings.
 - CI validation is pending. This is a source implementation, not yet a verified installer or release.
+
+
+### 2026-12-02 — Tom workspace redesign inspired by Grok and Dots
+- Replaced the four-item navigation with six focused areas: Chat, Agents, Projects, Activity, Settings, and Tools.
+- Moved the agent roster and character selector into the Agents area. Added an inline agent-creation form instead of browser prompt dialogs.
+- Kept direct chat separate from project execution. The chat still uses the dedicated assistant IPC route and does not start a Council run.
+- Moved provider setup, model defaults, credentials, Gemini, and connector management into Settings.
+- Moved live Council events and connector approval requests into Activity.
+- Kept project selection, project memory, task start, and resume controls in Projects.
+- Added keyboard navigation and accessible tab semantics. The selected tab is remembered for the current browser session.
+- Updated Tom branding and removed the static system-health percentage claim.
+- Verification at this commit: pending GitHub Actions. This UI work does not establish physical runtime, background execution after app shutdown, or live provider verification.

@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+
+test('Tom has six focused top-level workspace areas', () => {
+  for (const key of ['chat', 'agents', 'projects', 'activity', 'settings', 'tools']) {
+    assert.ok(appSource.includes("'" + key + "'"), 'missing tab: ' + key);
+  }
+  assert.match(appSource, /move\('#directChatWorkspace', 'chat'\)/);
+  assert.match(appSource, /move\('\.sidebar', 'agents'\)/);
+  assert.match(appSource, /move\('#omnirouteWorkspace', 'projects'\)/);
+  assert.match(appSource, /move\('\.omni-agent-area', 'activity'\)/);
+  assert.match(appSource, /move\('#connectorApprovals', 'activity'\)/);
+});
+
+test('ordinary direct chat uses the dedicated assistant route', () => {
+  const start = appSource.indexOf('async function sendDirectChatMessage(event)');
+  const end = appSource.indexOf('\nfunction createCustomAgent()', start);
+  assert.ok(start >= 0 && end > start, 'direct chat handler must exist');
+  const handler = appSource.slice(start, end);
+  assert.match(handler, /sendAssistantMessage/);
+  assert.doesNotMatch(handler, /runCouncilTask|resumeCouncilTask/);
+});
+
+test('custom agents are created from the in-app form', () => {
+  assert.match(appSource, /customAgentForm/);
+  assert.match(appSource, /agentCreatePanel/);
+  const start = appSource.indexOf('function createCustomAgent()');
+  const end = appSource.indexOf('function setupWorkspaceTabs()', start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(appSource.slice(start, end), /window\.prompt/);
+});

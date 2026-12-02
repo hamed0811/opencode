@@ -1001,57 +1001,145 @@ async function sendDirectChatMessage(event) {
   }
 }
 function createCustomAgent() {
-  const name = window.prompt('نام ایجنت جدید را وارد کنید:');
-  if (!name || !name.trim()) return;
-  const role = window.prompt('وظیفه ایجنت را کوتاه بنویسید:', 'دستیار تخصصی');
-  const agent = { id: 'agent-' + Date.now().toString(36), name: name.trim().slice(0,48), role: String(role || 'ایجنت سفارشی').trim().slice(0,160) };
-  agents.push({ ...agent, initial: agent.name.slice(0,1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true });
-  try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({id,name,role}) => ({id,name,role})))); } catch {}
-  agentCharacters[agent.id] = 'robot';
-  selectedChatAgentId = agent.id;
-  selectedCharacterAgent = agent.id;
-  renderAgents(); renderCharacterPicker(); renderDirectChat();
-  showToast('ایجنت جدید ساخته شد.');
+  const panel = document.getElementById('agentCreatePanel');
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) document.getElementById('newAgentName')?.focus();
 }
 function setupWorkspaceTabs() {
   const mainColumn = document.querySelector('.main-column');
   if (!mainColumn || document.getElementById('workspaceTabs')) return;
+  const tabKeys = ['chat', 'agents', 'projects', 'activity', 'settings', 'tools'];
+  const tabLabels = { chat: 'چت', agents: 'ایجنت‌ها', projects: 'پروژه‌ها', activity: 'فعالیت', settings: 'تنظیمات', tools: 'ابزارها' };
+  const pageCopy = {
+    agents: ['ایجنت‌های شما', 'ایجنت اصلی Tom را نگه دارید و هر تعداد ایجنت تخصصی که نیاز دارید بسازید.'],
+    projects: ['پروژه‌ها و مأموریت‌ها', 'کارهای چندمرحله‌ای را از گفت‌وگوی عادی جدا نگه دارید. هر پروژه حافظه و تاریخچه مستقل خود را دارد.'],
+    activity: ['فعالیت و تأییدها', 'وضعیت اجرای ایجنت‌ها، رویدادهای پروژه و درخواست‌های حساس را در یک جا ببینید.'],
+    settings: ['تنظیمات و اتصال‌ها', 'Provider، مدل‌های پیش‌فرض، کلیدها و دسترسی سرویس‌ها را مدیریت کنید.'],
+    tools: ['ابزارها', 'ابزارهای جانبی و اتصال‌های تخصصی در این بخش قرار دارند.']
+  };
   const nav = document.createElement('nav');
-  nav.id = 'workspaceTabs'; nav.className = 'workspace-tabs'; nav.setAttribute('aria-label','بخش‌های برنامه');
-  nav.innerHTML = '<button type="button" class="active" data-tab="chat">چت</button><button type="button" data-tab="missions">مأموریت‌ها</button><button type="button" data-tab="settings">تنظیمات</button><button type="button" data-tab="tools">ابزارها</button>';
+  nav.id = 'workspaceTabs';
+  nav.className = 'workspace-tabs';
+  nav.setAttribute('aria-label', 'بخش‌های اصلی Tom');
+  nav.setAttribute('role', 'tablist');
+  nav.innerHTML = tabKeys.map((key, index) => '<button type="button" role="tab" id="tab-' + key + '" aria-controls="tab-panel-' + key + '" aria-selected="' + (index === 0 ? 'true' : 'false') + '" class="' + (index === 0 ? 'active' : '') + '" data-tab="' + key + '">' + tabLabels[key] + '</button>').join('');
   mainColumn.prepend(nav);
+
   const panes = {};
-  for (const key of ['chat','missions','settings','tools']) {
-    panes[key] = document.createElement('div');
-    panes[key].className = 'workspace-tab-panel';
-    panes[key].dataset.tabPanel = key;
-    panes[key].hidden = key !== 'chat';
-    mainColumn.append(panes[key]);
+  for (const key of tabKeys) {
+    const pane = document.createElement('section');
+    pane.id = 'tab-panel-' + key;
+    pane.className = 'workspace-tab-panel';
+    pane.dataset.tabPanel = key;
+    pane.setAttribute('role', 'tabpanel');
+    pane.setAttribute('aria-labelledby', 'tab-' + key);
+    pane.hidden = key !== 'chat';
+    if (pageCopy[key]) {
+      const intro = document.createElement('header');
+      intro.className = 'workspace-page-intro';
+      const title = document.createElement('h2');
+      title.textContent = pageCopy[key][0];
+      const description = document.createElement('p');
+      description.textContent = pageCopy[key][1];
+      intro.append(title, description);
+      pane.append(intro);
+    }
+    panes[key] = pane;
+    mainColumn.append(pane);
   }
-  const move = (selector, tab) => { const node=document.querySelector(selector); if(node) panes[tab].append(node); };
-  move('#directChatWorkspace','chat');
-  move('.project-header','missions');
-  move('#omnirouteWorkspace','missions');
-  move('.progress-strip','missions');
-  move('.discussion','missions');
-  move('.gateway-panel','settings');
-  move('#geminiWorkspace','settings');
-  move('#connectorsWorkspace','settings');
-  move('#omniSetup','settings');
-  move('#extendedToolsPanel','settings');
-  move('#tradingRoom','tools');
-  nav.addEventListener('click',event=>{
-    const button=event.target.closest('[data-tab]');
-    if(!button)return;
-    nav.querySelectorAll('[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
-    Object.entries(panes).forEach(([key,pane])=>pane.hidden=key!==button.dataset.tab);
+
+  const move = (selector, tab) => {
+    const node = document.querySelector(selector);
+    if (node) panes[tab].append(node);
+  };
+  move('#directChatWorkspace', 'chat');
+  move('.sidebar', 'agents');
+  move('#omnirouteWorkspace', 'projects');
+  move('.project-header', 'projects');
+  move('.progress-strip', 'projects');
+  move('.discussion', 'projects');
+  move('.omni-agent-area', 'activity');
+  move('#connectorApprovals', 'activity');
+  move('.gateway-panel', 'settings');
+  move('#geminiWorkspace', 'settings');
+  move('#connectorsWorkspace', 'settings');
+  move('#omniSetup', 'settings');
+  move('.omni-controls', 'settings');
+  move('#extendedToolsPanel', 'settings');
+  move('#tradingRoom', 'tools');
+
+  panes.agents.insertAdjacentHTML('beforeend',
+    '<section class="agent-create-panel panel" id="agentCreatePanel" hidden>' +
+      '<form id="customAgentForm">' +
+        '<div><strong>ایجنت جدید</strong><p>نام و مسئولیت ایجنت را مشخص کنید.</p></div>' +
+        '<label for="newAgentName">نام ایجنت</label><input id="newAgentName" name="name" maxlength="48" required placeholder="مثلاً تحلیل‌گر داده">' +
+        '<label for="newAgentRole">مسئولیت</label><input id="newAgentRole" name="role" maxlength="160" placeholder="مثلاً بررسی داده و تهیه گزارش">' +
+        '<div class="agent-create-actions"><button type="submit">ساخت ایجنت</button><button type="button" id="cancelAgentCreate" class="omni-secondary">انصراف</button></div>' +
+      '</form>' +
+    '</section>'
+  );
+
+  const activateTab = key => {
+    if (!tabKeys.includes(key)) key = 'chat';
+    nav.querySelectorAll('[data-tab]').forEach(button => {
+      const active = button.dataset.tab === key;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    Object.entries(panes).forEach(([paneKey, pane]) => { pane.hidden = paneKey !== key; });
+    try { sessionStorage.setItem('tom-active-tab', key); } catch {}
+  };
+  nav.addEventListener('click', event => {
+    const button = event.target.closest('[data-tab]');
+    if (button) activateTab(button.dataset.tab);
   });
+  nav.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const buttons = [...nav.querySelectorAll('[data-tab]')];
+    const current = buttons.findIndex(button => button.getAttribute('aria-selected') === 'true');
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+      (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    event.preventDefault();
+    buttons[next].focus();
+    activateTab(buttons[next].dataset.tab);
+  });
+  let initialTab = 'chat';
+  try {
+    const savedTab = sessionStorage.getItem('tom-active-tab');
+    if (tabKeys.includes(savedTab)) initialTab = savedTab;
+  } catch {}
+  activateTab(initialTab);
 }
 document.getElementById('directChatComposer').addEventListener('submit', sendDirectChatMessage);
 document.getElementById('directChatPrompt').addEventListener('keydown', event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();document.getElementById('directChatComposer').requestSubmit();}});
 document.getElementById('chatProvider').addEventListener('change', loadDirectChatModels);
 document.getElementById('chatRefreshModels').addEventListener('click', loadDirectChatModels);
 document.getElementById('addAgentBtn').addEventListener('click', createCustomAgent);
+document.getElementById('customAgentForm')?.addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const name = String(form.elements.name.value || '').trim().slice(0, 48);
+  const role = String(form.elements.role.value || 'ایجنت سفارشی').trim().slice(0, 160) || 'ایجنت سفارشی';
+  if (!name) { form.elements.name.focus(); return; }
+  const agent = { id: 'agent-' + Date.now().toString(36), name, role };
+  agents.push({ ...agent, initial: name.slice(0, 1), cls: 'custom-agent-avatar', status: 'آماده', statusCls: '', custom: true });
+  try { localStorage.setItem('tom-custom-agents', JSON.stringify(agents.filter(item => item.custom).map(({ id, name, role }) => ({ id, name, role })))); } catch {}
+  agentCharacters[agent.id] = 'robot';
+  selectedChatAgentId = agent.id;
+  selectedCharacterAgent = agent.id;
+  form.reset();
+  document.getElementById('agentCreatePanel').hidden = true;
+  renderAgents(); renderCharacterPicker(); renderDirectChat();
+  showToast('ایجنت جدید ساخته شد.');
+});
+document.getElementById('cancelAgentCreate')?.addEventListener('click', () => {
+  const panel = document.getElementById('agentCreatePanel');
+  const form = document.getElementById('customAgentForm');
+  if (form) form.reset();
+  if (panel) panel.hidden = true;
+});
 document.getElementById('agentList').addEventListener('click',event=>{
   const button=event.target.closest('[data-agent]');
   if(!button)return;
