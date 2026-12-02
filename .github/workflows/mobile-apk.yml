@@ -1,6 +1,8 @@
 name: Build Mobile APK
 
 on:
+  push:
+    branches: [mission-agent-tom]
   workflow_dispatch:
 
 permissions:
